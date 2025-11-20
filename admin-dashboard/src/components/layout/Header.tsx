@@ -11,6 +11,9 @@ import {
   ShoppingCart,
   Users,
   Mail,
+  ChevronUp,
+  LayoutDashboard,
+  Building2,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +42,9 @@ import {
 
 const Header = () => {
   return (
-    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6 sticky top-0 z-50 bg-white shadow-sm">
+
+      {/* Mobile Menu Trigger */}
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="icon" className="shrink-0 md:hidden">
@@ -47,15 +52,14 @@ const Header = () => {
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
+
         <SheetContent side="left" className="flex flex-col">
           <nav className="grid gap-2 text-lg font-medium">
-            <Link
-              to="#"
-              className="flex items-center gap-2 text-lg font-semibold"
-            >
+            <Link to="#" className="flex items-center gap-2 text-lg font-semibold">
               <Package2 className="h-6 w-6" />
               <span className="sr-only">Green Track</span>
             </Link>
+
             <Link
               to="#"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
@@ -63,8 +67,9 @@ const Header = () => {
               <Home className="h-5 w-5" />
               Tổng Quan
             </Link>
+
             <Link
-              to="#"
+              to="/facilities"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl bg-muted px-3 py-2 text-foreground hover:text-foreground"
             >
               <ShoppingCart className="h-5 w-5" />
@@ -73,6 +78,7 @@ const Header = () => {
                 6
               </Badge>
             </Link>
+
             <Link
               to="#"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
@@ -80,6 +86,7 @@ const Header = () => {
               <Package className="h-5 w-5" />
               Khí thải
             </Link>
+
             <Link
               to="#"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
@@ -87,6 +94,7 @@ const Header = () => {
               <Users className="h-5 w-5" />
               Bù trừ phát thải
             </Link>
+
             <Link
               to="#"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
@@ -95,24 +103,24 @@ const Header = () => {
               Báo cáo
             </Link>
           </nav>
+
           <div className="mt-auto">
             <Card>
               <CardHeader>
                 <CardTitle>Upgrade to Pro</CardTitle>
                 <CardDescription>
-                  Unlock all features and get unlimited access to our support
-                  team.
+                  Unlock all features and get unlimited access to our support team.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button size="sm" className="w-full">
-                  Upgrade
-                </Button>
+                <Button size="sm" className="w-full">Upgrade</Button>
               </CardContent>
             </Card>
           </div>
         </SheetContent>
       </Sheet>
+
+      {/* Search Bar */}
       <div className="w-full flex-1">
         <form>
           <div className="relative">
@@ -125,49 +133,83 @@ const Header = () => {
           </div>
         </form>
       </div>
+
+      {/* === THAO TÁC NHANH === */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button className="hidden md:flex bg-blue-600 hover:bg-blue-700 text-white rounded-full gap-1 font-medium shadow-md transition-all uppercase text-xs px-4 h-9">
+            THAO TÁC NHANH
+            <ChevronUp className="ml-1 h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent align="end">
+
+          <DropdownMenuItem >
+            <div className="cursor-pointer p-2 flex items-center gap-3">
+              <div className="h-9 w-9 rounded bg-gray-100 flex items-center justify-center border border-gray-200">
+                <LayoutDashboard className="h-5 w-5 text-gray-500" />
+              </div>
+              <Link to="/dashboard" className="font-medium text-sm text-gray-700">Tổng Quan</Link>
+            </div>
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem >
+            <div className="cursor-pointer p-2 flex items-center gap-3">
+              <div className="h-9 w-9 rounded bg-gray-100 flex items-center justify-center border border-gray-200">
+                <Building2 className="h-5 w-5 text-gray-500" />
+              </div>
+              <Link to="/add-company" className="font-medium text-sm text-gray-700">Tạo công ty</Link>
+            </div>
+          </DropdownMenuItem>
+
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* Icons */}
       <Button variant="ghost" size="icon">
         <Bell className="h-5 w-5" />
       </Button>
+
       <Button variant="ghost" size="icon">
         <Mail className="h-5 w-5" />
       </Button>
+
+      {/* Language Selector */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="flex items-center gap-2">
-            {/* Placeholder for Vietnam flag */}
             <div className="h-4 w-6">
               <svg className="w-full h-full" viewBox="0 0 900 600">
                 <path fill="#da251d" d="M0 0h900v600H0z" />
-                <path
-                  fill="#ff0"
-                  d="m450 150 105 323.6-274.4-199.8h338.8L345 473.6z"
-                />
+                <path fill="#ff0" d="m450 150 105 323.6-274.4-199.8h338.8L345 473.6z" />
               </svg>
             </div>
             <span>VI</span>
           </Button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="end">
           <DropdownMenuItem>
-            {/* Placeholder for US flag */}
             <div className="h-4 w-6 mr-2 bg-gray-200" />
             <span>EN</span>
           </DropdownMenuItem>
+
           <DropdownMenuItem>
-            {/* Placeholder for Vietnam flag */}
             <div className="h-4 w-6 mr-2">
               <svg className="w-full h-full" viewBox="0 0 900 600">
                 <path fill="#da251d" d="M0 0h900v600H0z" />
-                <path
-                  fill="#ff0"
-                  d="m450 150 105 323.6-274.4-199.8h338.8L345 473.6z"
-                />
+                <path fill="#ff0" d="m450 150 105 323.6-274.4-199.8h338.8L345 473.6z" />
               </svg>
             </div>
             <span>VI</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* User Menu */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="icon" className="rounded-full">
@@ -175,12 +217,17 @@ const Header = () => {
             <span className="sr-only">Toggle user menu</span>
           </Button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
+
           <DropdownMenuSeparator />
+
           <DropdownMenuItem>Settings</DropdownMenuItem>
           <DropdownMenuItem>Support</DropdownMenuItem>
+
           <DropdownMenuSeparator />
+
           <DropdownMenuItem>Logout</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

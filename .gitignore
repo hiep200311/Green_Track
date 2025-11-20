@@ -1,0 +1,20 @@
+# Chặn thư mục node_modules (ở mọi nơi)
+node_modules/
+admin-dashboard/node_modules/
+
+# Chặn thư mục build (khi chạy npm run build) - Trong hình bạn có folder 'dist'
+dist/
+admin-dashboard/dist/
+
+# Chặn file môi trường (chứa key bảo mật)
+.env
+.env.local
+
+# Chặn file hệ thống của Mac/Windows (file rác)
+.DS_Store
+Thumbs.db
+
+# Chặn file log lỗi
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
