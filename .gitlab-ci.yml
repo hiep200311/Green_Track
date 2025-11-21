@@ -1,0 +1,218 @@
+image: node:20-alpine
+
+stages:
+  - setup
+  - lint
+  - test
+  - build
+  - deploy
+
+# Cache configuration
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - node_modules/
+    - .nx/cache/
+
+variables:
+  NX_BRANCH: $CI_COMMIT_REF_NAME
+  NX_CLOUD_DISTRIBUTED_EXECUTION: 'false'
+
+# ==========================================
+# SETUP STAGE
+# ==========================================
+
+install_dependencies:
+  stage: setup
+  script:
+    - npm ci
+  artifacts:
+    paths:
+      - node_modules/
+    expire_in: 1 hour
+  only:
+    - branches
+    - tags
+
+# ==========================================
+# LINT STAGE
+# ==========================================
+
+lint:affected:
+  stage: lint
+  needs: [install_dependencies]
+  script:
+    - npx nx affected -t lint --base=origin/main --head=HEAD --parallel=3
+  only:
+    - merge_requests
+    - develop
+    - main
+
+# ==========================================
+# TEST STAGE
+# ==========================================
+
+test:affected:
+  stage: test
+  needs: [install_dependencies]
+  script:
+    - npx nx affected -t test --base=origin/main --head=HEAD --parallel=3 --coverage
+  coverage: /All files[^|]*\|[^|]*\s+([\d\.]+)/
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/**/cobertura-coverage.xml
+  only:
+    - merge_requests
+    - develop
+    - main
+
+# ==========================================
+# BUILD STAGE - Development
+# ==========================================
+
+build:affected:dev:
+  stage: build
+  needs: [install_dependencies, lint:affected, test:affected]
+  script:
+    - npx nx affected -t build --base=origin/develop --head=HEAD --parallel=3
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 day
+  only:
+    - develop
+  environment:
+    name: development
+
+# ==========================================
+# BUILD STAGE - Production
+# ==========================================
+
+build:affected:prod:
+  stage: build
+  needs: [install_dependencies, lint:affected, test:affected]
+  script:
+    - npx nx affected -t build --base=origin/main --head=HEAD --parallel=3 --configuration=production
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 7 days
+  only:
+    - main
+  environment:
+    name: production
+
+# ==========================================
+# DEPLOY STAGE - Development
+# ==========================================
+
+deploy:dev:
+  stage: deploy
+  needs: [build:affected:dev]
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $DEV_SERVER_IP >> ~/.ssh/known_hosts
+  script:
+    # Deploy API
+    - |
+      if [ -d "dist/apps/api" ]; then
+        echo "📦 Deploying API to development server..."
+        ssh $DEV_SERVER_USER@$DEV_SERVER_IP "mkdir -p $DEV_DEPLOY_PATH/api"
+        scp -r dist/apps/api/* $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_DEPLOY_PATH/api/
+        scp package.json $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_DEPLOY_PATH/
+        scp .env.dev $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_DEPLOY_PATH/.env
+        
+        # Install dependencies và restart PM2
+        ssh $DEV_SERVER_USER@$DEV_SERVER_IP << 'EOF'
+          cd $DEV_DEPLOY_PATH
+          npm install --production
+          npx prisma generate
+          npx prisma migrate deploy
+          pm2 restart greentrack-api-dev || pm2 start ecosystem.config.js --only greentrack-api-dev
+        EOF
+      fi
+    
+    # Deploy Admin Dashboard
+    - |
+      if [ -d "dist/apps/admin-dashboard" ]; then
+        echo "📦 Deploying Admin Dashboard to development server..."
+        ssh $DEV_SERVER_USER@$DEV_SERVER_IP "mkdir -p $DEV_WEB_PATH"
+        scp -r dist/apps/admin-dashboard/* $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_WEB_PATH/
+      fi
+  only:
+    - develop
+  environment:
+    name: development
+    url: https://dev.yourdomain.com
+  when: manual
+
+# ==========================================
+# DEPLOY STAGE - Production
+# ==========================================
+
+deploy:prod:
+  stage: deploy
+  needs: [build:affected:prod]
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY_PROD" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $PROD_SERVER_IP >> ~/.ssh/known_hosts
+  script:
+    # Deploy API
+    - |
+      if [ -d "dist/apps/api" ]; then
+        echo "📦 Deploying API to production server..."
+        ssh $PROD_SERVER_USER@$PROD_SERVER_IP "mkdir -p $PROD_DEPLOY_PATH/api"
+        scp -r dist/apps/api/* $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_DEPLOY_PATH/api/
+        scp package.json $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_DEPLOY_PATH/
+        scp .env.prod $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_DEPLOY_PATH/.env
+        
+        # Install dependencies và restart PM2
+        ssh $PROD_SERVER_USER@$PROD_SERVER_IP << 'EOF'
+          cd $PROD_DEPLOY_PATH
+          npm install --production
+          npx prisma generate
+          npx prisma migrate deploy
+          pm2 restart greentrack-api-prod || pm2 start ecosystem.config.js --only greentrack-api-prod
+        EOF
+      fi
+    
+    # Deploy Admin Dashboard
+    - |
+      if [ -d "dist/apps/admin-dashboard" ]; then
+        echo "📦 Deploying Admin Dashboard to production server..."
+        ssh $PROD_SERVER_USER@$PROD_SERVER_IP "mkdir -p $PROD_WEB_PATH"
+        scp -r dist/apps/admin-dashboard/* $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_WEB_PATH/
+      fi
+  only:
+    - main
+  environment:
+    name: production
+    url: https://yourdomain.com
+  when: manual
+
+# ==========================================
+# PRISMA MIGRATION (Manual trigger)
+# ==========================================
+
+prisma:migrate:
+  stage: deploy
+  needs: []
+  script:
+    - npm ci
+    - npx prisma migrate deploy
+  only:
+    - main
+    - develop
+  when: manual

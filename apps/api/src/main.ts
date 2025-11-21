@@ -1,0 +1,58 @@
+/**
+ * Green Track API
+ * Production-ready NestJS backend with authentication, validation, and rate limiting
+ */
+
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
+import { AppModule } from './app/app.module';
+import helmet from 'helmet';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule, {
+    logger: ['log', 'error', 'warn', 'debug', 'verbose'],
+  });
+
+  const configService = app.get(ConfigService);
+
+  // Global prefix
+  const apiPrefix = configService.get<string>('app.apiPrefix') || 'api/v1';
+  app.setGlobalPrefix(apiPrefix);
+
+  // CORS Configuration
+  const corsOrigins = configService.get<string[]>('cors.origin') || ['http://localhost:5173'];
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: configService.get<boolean>('cors.credentials') || true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
+  // Security headers
+  app.use(helmet());
+
+  // Global validation pipe
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    })
+  );
+
+  const port = configService.get<number>('app.port') || 3000;
+  const nodeEnv = configService.get<string>('app.nodeEnv') || 'development';
+
+  await app.listen(port);
+
+  Logger.log(`🚀 Application is running on: http://localhost:${port}/${apiPrefix}`);
+  Logger.log(`📊 Environment: ${nodeEnv}`);
+  Logger.log(`🔐 CORS enabled for: ${corsOrigins.join(', ')}`);
+}
+
+bootstrap();
+
