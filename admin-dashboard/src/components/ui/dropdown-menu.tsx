@@ -128,8 +128,30 @@ const DropdownMenuContent = ({
   );
 };
 
-const DropdownMenuItem = ({ children }: { children: React.ReactNode }) => {
+const DropdownMenuItem = ({
+  children,
+  asChild = false,
+}: {
+  children: React.ReactNode;
+  asChild?: boolean;
+}) => {
   const { setIsOpen } = useContext(DropdownContext);
+
+  if (asChild && React.isValidElement(children)) {
+    const child = children as any;
+    const childProps = {
+      onClick: (e: any) => {
+        if (child.props.onClick) child.props.onClick(e);
+        setIsOpen(false);
+      },
+      onKeyDown: (e: any) => {
+        if (child.props.onKeyDown) child.props.onKeyDown(e);
+        if (e.key === "Enter" || e.key === " ") setIsOpen(false);
+      },
+    };
+    return React.cloneElement(child, childProps);
+  }
+
   return (
     <a
       href="#"

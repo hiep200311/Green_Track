@@ -1,70 +1,220 @@
 import {
-  LayoutDashboard,
-  Building,
-  Cloud,
-  Recycle,
+  LayoutGrid,
+  MapPin,
+  Wind,
+  Globe,
+  FileText,
   BarChart,
-  PieChart,
   Settings,
   Leaf,
+  ChevronLeft,
 } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import { useSidebar } from "@/contexts/SidebarContext";
+import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const navItems = [
-  { name: "Tổng Quan", icon: LayoutDashboard, href: "#", active: true },
-  { name: "Cơ sở", icon: Building, href: "#", active: false },
-  { name: "Khí thải", icon: Cloud, href: "#", active: false },
-  { name: "Bù trừ phát thải", icon: Recycle, href: "#", active: false },
-  { name: "Báo cáo", icon: BarChart, href: "#", active: false },
-  { name: "Phân tích", icon: PieChart, href: "#", active: false },
-  { name: "Cài đặt", icon: Settings, href: "#", active: false },
+  { name: "Tổng Quan", icon: LayoutGrid, href: "/" },
+  { name: "Cơ sở", icon: MapPin, href: "/facilities" },
+  { name: "Khí thải", icon: Wind, href: "/emissions" },
+  { name: "Bù trừ phát thải", icon: Globe, href: "/offsets" },
+  { name: "Báo cáo", icon: FileText, href: "/reports" },
+  { name: "Phân tích", icon: BarChart, href: "/analytics" },
+  { name: "Cài đặt", icon: Settings, href: "/settings" },
 ];
 
 const Sidebar = () => {
+  const { isOpen, toggle } = useSidebar();
+
   return (
-    <aside className="fixed left-0 top-0 flex h-screen w-[280px] flex-col border-r bg-white">
+    <aside
+      className={cn(
+        "fixed left-0 top-0 flex h-screen flex-col border-r bg-white transition-all duration-300 ease-in-out z-40",
+        isOpen ? "w-[280px]" : "w-[80px]"
+      )}
+    >
       {/* Logo Header */}
-      <div className="flex h-16 items-center justify-center border-b px-4">
-        <Leaf className="mr-2 h-6 w-6 text-green-600" />
-        <h1 className="text-xl font-bold">Green Track</h1>
+      <div
+        className={cn(
+          "flex h-16 items-center border-b px-4 transition-all duration-300",
+          isOpen ? "justify-between" : "justify-center"
+        )}
+      >
+        <div
+          className={cn(
+            "flex items-center",
+            !isOpen && "justify-center w-full"
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center justify-center rounded-lg bg-green-50 transition-all duration-300",
+              isOpen ? "h-8 w-8 mr-2" : "h-10 w-10"
+            )}
+          >
+            <Leaf
+              className={cn(
+                "text-green-600 transition-all duration-300",
+                isOpen ? "h-5 w-5" : "h-6 w-6"
+              )}
+            />
+          </div>
+          {isOpen && (
+            <h1 className="text-xl font-bold whitespace-nowrap">Green Track</h1>
+          )}
+        </div>
+
+        {isOpen && (
+          <button
+            onClick={toggle}
+            className="p-1.5 rounded-md hover:bg-gray-100 transition-colors"
+            aria-label="Toggle sidebar"
+          >
+            <ChevronLeft className="h-4 w-4 text-gray-600" />
+          </button>
+        )}
       </div>
 
+      {/* Collapsed toggle button */}
+      {!isOpen && (
+        <TooltipProvider delayDuration={0}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={toggle}
+                className="mx-auto mt-3 p-2 rounded-lg hover:bg-green-50 transition-colors group"
+                aria-label="Expand sidebar"
+              >
+                <ChevronLeft className="h-5 w-5 text-gray-600 rotate-180 group-hover:text-green-600 transition-colors" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right" className="font-medium">
+              Mở rộng menu
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+
       {/* Navigation */}
-      <nav className="flex-1 space-y-1 p-4">
-        <ul>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.name}>
-                <a
-                  href={item.href}
-                  className={`flex items-center rounded-md p-2 text-sm font-medium ${
-                    item.active
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  }`}
-                >
-                  <Icon className="mr-3 h-5 w-5" />
-                  <span>{item.name}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+      <nav className={cn("flex-1 p-3 overflow-y-auto", !isOpen && "px-2")}>
+        <TooltipProvider delayDuration={0}>
+          <ul className={cn("space-y-1", !isOpen && "space-y-2")}>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <li key={item.name}>
+                  <NavLink
+                    to={item.href}
+                    className={({ isActive }) =>
+                      cn(
+                        "relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 group",
+                        isOpen ? "p-2.5" : "p-3 justify-center",
+                        isActive
+                          ? "bg-primary text-white shadow-sm"
+                          : "text-gray-700 hover:bg-accent hover:text-accent-foreground",
+                        !isOpen &&
+                          !isActive &&
+                          "hover:shadow-sm hover:bg-green-50"
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {/* ACTIVE INDICATOR */}
+                        {!isOpen && isActive && (
+                          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full" />
+                        )}
+
+                        {/* ICON WITH PROPER COLORS */}
+                        <Icon
+                          className={cn(
+                            "flex-shrink-0 transition-all duration-200",
+                            isActive
+                              ? "text-white"
+                              : "text-gray-700 group-hover:text-gray-900",
+                            isOpen ? "h-5 w-5 mr-3" : "h-6 w-6"
+                          )}
+                          strokeWidth={2}
+                        />
+
+                        {isOpen && (
+                          <span className="whitespace-nowrap">{item.name}</span>
+                        )}
+
+                        {!isOpen && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="absolute inset-0" />
+                            </TooltipTrigger>
+                            <TooltipContent
+                              side="right"
+                              className="font-medium"
+                            >
+                              {item.name}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </TooltipProvider>
       </nav>
 
-      {/* User Profile Footer */}
-      <div className="border-t p-4">
-        <div className="flex items-center gap-3">
-          {/* Avatar Placeholder */}
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary font-bold text-secondary-foreground">
-            TU
+      {/* User Profile */}
+      <div
+        className={cn(
+          "border-t transition-all duration-300",
+          isOpen ? "p-4" : "p-3"
+        )}
+      >
+        <TooltipProvider delayDuration={0}>
+          <div
+            className={cn(
+              "flex items-center gap-3",
+              !isOpen && "justify-center"
+            )}
+          >
+            {!isOpen ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white cursor-pointer hover:shadow-lg hover:scale-105 transition">
+                    TU
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p className="font-semibold">Test User</p>
+                  <p className="text-xs text-muted-foreground">Admin</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <>
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white">
+                  TU
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">Test User</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Admin
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-green-500">
+                  Active
+                </span>
+              </>
+            )}
           </div>
-          <div className="flex-1">
-            <p className="font-semibold text-sm">Test User</p>
-            <p className="text-xs text-muted-foreground">Admin</p>
-          </div>
-          <span className="text-xs font-medium text-green-500">Active</span>
-        </div>
+        </TooltipProvider>
       </div>
     </aside>
   );

@@ -2,18 +2,18 @@ import { Link } from "react-router-dom";
 import {
   Bell,
   CircleUser,
-  Home,
-  LineChart,
   Menu,
-  Package,
   Package2,
   Search,
-  ShoppingCart,
-  Users,
   Mail,
+  LayoutGrid,
+  MapPin,
+  Wind,
+  Globe,
+  FileText,
+  BarChart,
+  Settings,
 } from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,15 +31,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useSidebar } from "@/contexts/SidebarContext";
 
 const Header = () => {
+  const { toggle } = useSidebar();
+
   return (
-    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+    <header className="flex h-16 items-center gap-4 border-b bg-white px-4 lg:px-6">
+      {/* Desktop Sidebar Toggle */}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="hidden lg:flex"
+        onClick={toggle}
+      >
+        <Menu className="h-5 w-5" />
+        <span className="sr-only">Toggle sidebar</span>
+      </Button>
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="icon" className="shrink-0 md:hidden">
@@ -50,49 +59,60 @@ const Header = () => {
         <SheetContent side="left" className="flex flex-col">
           <nav className="grid gap-2 text-lg font-medium">
             <Link
-              to="#"
+              to="/"
               className="flex items-center gap-2 text-lg font-semibold"
             >
               <Package2 className="h-6 w-6" />
               <span className="sr-only">Green Track</span>
             </Link>
             <Link
-              to="#"
+              to="/"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
             >
-              <Home className="h-5 w-5" />
+              <LayoutGrid className="h-5 w-5" />
               Tổng Quan
             </Link>
             <Link
-              to="#"
-              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl bg-muted px-3 py-2 text-foreground hover:text-foreground"
-            >
-              <ShoppingCart className="h-5 w-5" />
-              Cơ sở
-              <Badge className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
-                6
-              </Badge>
-            </Link>
-            <Link
-              to="#"
+              to="/facilities"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
             >
-              <Package className="h-5 w-5" />
+              <MapPin className="h-5 w-5" />
+              Cơ sở
+            </Link>
+            <Link
+              to="/emissions"
+              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+            >
+              <Wind className="h-5 w-5" />
               Khí thải
             </Link>
             <Link
-              to="#"
+              to="/offsets"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
             >
-              <Users className="h-5 w-5" />
+              <Globe className="h-5 w-5" />
               Bù trừ phát thải
             </Link>
             <Link
-              to="#"
+              to="/reports"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
             >
-              <LineChart className="h-5 w-5" />
+              <FileText className="h-5 w-5" />
               Báo cáo
+            </Link>
+            <Link
+              to="/analytics"
+              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+            >
+              <BarChart className="h-5 w-5" />
+              Phân tích
+            </Link>
+            <Link
+              to="/settings"
+              className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+            >
+              <Settings className="h-5 w-5" />
+              Cài đặt
             </Link>
           </nav>
           <div className="mt-auto">
@@ -113,6 +133,7 @@ const Header = () => {
           </div>
         </SheetContent>
       </Sheet>
+      {/* Desktop nav removed — primary navigation lives in the Sidebar. */}
       <div className="w-full flex-1">
         <form>
           <div className="relative">
@@ -178,10 +199,22 @@ const Header = () => {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Settings</DropdownMenuItem>
-          <DropdownMenuItem>Support</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/settings" className="block w-full">
+              Settings
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/support" className="block w-full">
+              Support
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Logout</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/logout" className="block w-full">
+              Logout
+            </Link>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>
