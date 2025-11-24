@@ -16,7 +16,7 @@ export const ReportDocument = React.forwardRef<
   return (
     <div
       ref={ref}
-      className="bg-white text-black p-8 md:p-12 max-w-[210mm] mx-auto min-h-[297mm] shadow-lg print:shadow-none print:w-full print:max-w-none print:p-0 print:m-0"
+      className="bg-white text-black p-8 md:p-12 w-full mx-auto shadow-lg print:shadow-none print:w-full print:max-w-none print:p-0 print:m-0"
       style={{ fontFamily: "Arial, sans-serif" }}
     >
       <style type="text/css" media="print">

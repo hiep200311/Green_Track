@@ -103,9 +103,11 @@ const DropdownMenuTrigger = ({
 const DropdownMenuContent = ({
   children,
   align = "start",
+  className,
 }: {
   children: React.ReactNode;
   align?: "start" | "end";
+  className?: string;
 }) => {
   const { isOpen, triggerId } = useContext(DropdownContext);
   if (!isOpen) return null;
@@ -114,7 +116,9 @@ const DropdownMenuContent = ({
 
   return (
     <div
-      className={`origin-top-right absolute ${positionClass} mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5`}
+      className={`origin-top-right absolute ${positionClass} mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 ${
+        className ?? ""
+      }`}
     >
       <div
         className="py-1"
@@ -170,9 +174,19 @@ const DropdownMenuItem = ({
   );
 };
 
-const DropdownMenuLabel = ({ children }: { children: React.ReactNode }) => {
+const DropdownMenuLabel = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => {
   return (
-    <div className="px-4 py-2 text-sm font-semibold text-gray-900">
+    <div
+      className={`px-4 py-2 text-sm font-semibold text-gray-900 ${
+        className ?? ""
+      }`}
+    >
       {children}
     </div>
   );

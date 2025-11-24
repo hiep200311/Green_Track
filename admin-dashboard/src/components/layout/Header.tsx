@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Bell,
   CircleUser,
   Menu,
   Package2,
   Search,
-  Mail,
   LayoutGrid,
   MapPin,
   Wind,
@@ -13,7 +13,14 @@ import {
   FileText,
   BarChart,
   Settings,
+  ChevronUp,
+  ChevronDown,
+  LayoutDashboard,
+  Building2,
+  LifeBuoy,
+  LogOut,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -36,9 +43,11 @@ import { useSidebar } from "@/contexts/SidebarContext";
 
 const Header = () => {
   const { toggle } = useSidebar();
+  const [language, setLanguage] = useState<"en" | "vi">("vi");
+  const navigate = useNavigate();
 
   return (
-    <header className="flex h-16 items-center gap-4 border-b bg-white px-4 lg:px-6">
+    <header className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-white px-4 lg:px-6">
       {/* Desktop Sidebar Toggle */}
       <Button
         variant="ghost"
@@ -49,6 +58,8 @@ const Header = () => {
         <Menu className="h-5 w-5" />
         <span className="sr-only">Toggle sidebar</span>
       </Button>
+
+      {/* Mobile Sidebar */}
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="icon" className="shrink-0 md:hidden">
@@ -56,6 +67,7 @@ const Header = () => {
             <span className="sr-only">Toggle navigation menu</span>
           </Button>
         </SheetTrigger>
+
         <SheetContent side="left" className="flex flex-col">
           <nav className="grid gap-2 text-lg font-medium">
             <Link
@@ -65,6 +77,8 @@ const Header = () => {
               <Package2 className="h-6 w-6" />
               <span className="sr-only">Green Track</span>
             </Link>
+
+            {/* Navigation links (same as Sidebar) */}
             <Link
               to="/"
               className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
@@ -115,6 +129,8 @@ const Header = () => {
               Cài đặt
             </Link>
           </nav>
+
+          {/* Upgrade Card */}
           <div className="mt-auto">
             <Card>
               <CardHeader>
@@ -133,8 +149,9 @@ const Header = () => {
           </div>
         </SheetContent>
       </Sheet>
-      {/* Desktop nav removed — primary navigation lives in the Sidebar. */}
-      <div className="w-full flex-1">
+
+      {/* Search */}
+      <div className="flex-1">
         <form>
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -146,49 +163,120 @@ const Header = () => {
           </div>
         </form>
       </div>
-      <Button variant="ghost" size="icon">
-        <Bell className="h-5 w-5" />
-      </Button>
-      <Button variant="ghost" size="icon">
-        <Mail className="h-5 w-5" />
-      </Button>
+
+      {/* Quick Actions */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="flex items-center gap-2">
-            {/* Placeholder for Vietnam flag */}
-            <div className="h-4 w-6">
-              <svg className="w-full h-full" viewBox="0 0 900 600">
-                <path fill="#da251d" d="M0 0h900v600H0z" />
-                <path
-                  fill="#ff0"
-                  d="m450 150 105 323.6-274.4-199.8h338.8L345 473.6z"
-                />
-              </svg>
-            </div>
-            <span>VI</span>
+          <Button className="hidden md:flex bg-blue-600 hover:bg-blue-700 text-white rounded-full gap-1 font-medium shadow-md transition-all uppercase text-xs px-4 h-9">
+            THAO TÁC NHANH
+            <ChevronUp className="ml-1 h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="end">
           <DropdownMenuItem>
-            {/* Placeholder for US flag */}
-            <div className="h-4 w-6 mr-2 bg-gray-200" />
-            <span>EN</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem>
-            {/* Placeholder for Vietnam flag */}
-            <div className="h-4 w-6 mr-2">
-              <svg className="w-full h-full" viewBox="0 0 900 600">
-                <path fill="#da251d" d="M0 0h900v600H0z" />
-                <path
-                  fill="#ff0"
-                  d="m450 150 105 323.6-274.4-199.8h338.8L345 473.6z"
-                />
-              </svg>
+            <div className="cursor-pointer p-2 flex items-center gap-3">
+              <div className="h-9 w-9 rounded bg-gray-100 flex items-center justify-center border border-gray-200">
+                <LayoutDashboard className="h-5 w-5 text-gray-500" />
+              </div>
+              <Link
+                to="/dashboard"
+                className="font-medium text-sm text-gray-700"
+              >
+                Tổng Quan
+              </Link>
             </div>
-            <span>VI</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuItem>
+            <div className="cursor-pointer p-2 flex items-center gap-3">
+              <div className="h-9 w-9 rounded bg-gray-100 flex items-center justify-center border border-gray-200">
+                <Building2 className="h-5 w-5 text-gray-500" />
+              </div>
+              <Link
+                to="/add-company"
+                className="font-medium text-sm text-gray-700"
+              >
+                Tạo công ty
+              </Link>
+            </div>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* Icons */}
+      <Button variant="ghost" size="icon">
+        <Bell className="h-5 w-5" />
+      </Button>
+      {/* Language Selector – Professional UI with real flags */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            className="flex items-center gap-2"
+            aria-label="Select language"
+          >
+            <img
+              src={
+                language === "en"
+                  ? "https://flagcdn.com/gb.svg"
+                  : "https://flagcdn.com/vn.svg"
+              }
+              alt={language === "en" ? "English" : "Vietnamese"}
+              className="h-5 w-8"
+            />
+            <span className="hidden sm:inline">
+              {language === "en" ? "English" : "Vietnamese"}
+            </span>
+            <ChevronDown className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="end"
+          className="w-48 bg-white rounded-md shadow-lg border border-gray-200"
+        >
+          {/* English */}
+          <DropdownMenuItem asChild>
+            <button
+              className="flex items-center gap-2 w-full px-3 py-2 hover:bg-gray-100 rounded"
+              onClick={() => {
+                setLanguage("en");
+                navigate("/en", { replace: true });
+              }}
+            >
+              <img
+                src="https://flagcdn.com/gb.svg"
+                alt="English"
+                className="h-5 w-8"
+              />
+              <span>English</span>
+            </button>
+          </DropdownMenuItem>
+
+          {/* Vietnamese */}
+          <DropdownMenuItem asChild>
+            <button
+              className="flex items-center gap-2 w-full px-3 py-2 hover:bg-gray-100 rounded"
+              onClick={() => {
+                setLanguage("vi");
+                navigate("/vi", { replace: true });
+              }}
+            >
+              <img
+                src="https://flagcdn.com/vn.svg"
+                alt="Vietnamese"
+                className="h-5 w-8"
+              />
+              <span>Vietnamese</span>
+            </button>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/* User Menu */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="secondary" size="icon" className="rounded-full">
@@ -196,22 +284,40 @@ const Header = () => {
             <span className="sr-only">Toggle user menu</span>
           </Button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            <div className="flex items-center gap-2">
+              <CircleUser className="h-5 w-5" />
+              My Account
+            </div>
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link to="/settings" className="block w-full">
+            <Link
+              to="/settings"
+              className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted rounded"
+            >
+              <Settings className="h-4 w-4" />
               Settings
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link to="/support" className="block w-full">
+            <Link
+              to="/support"
+              className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted rounded"
+            >
+              <LifeBuoy className="h-4 w-4" />
               Support
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link to="/logout" className="block w-full">
+            <Link
+              to="/logout"
+              className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted rounded text-destructive"
+            >
+              <LogOut className="h-4 w-4" />
               Logout
             </Link>
           </DropdownMenuItem>

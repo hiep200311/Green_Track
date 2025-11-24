@@ -1,3 +1,5 @@
+import React from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   LayoutGrid,
   MapPin,
@@ -20,7 +22,7 @@ import {
 } from "@/components/ui/tooltip";
 
 const navItems = [
-  { name: "Tổng Quan", icon: LayoutGrid, href: "/" },
+  { name: "Tổng Quan", icon: LayoutGrid, href: "/dashboard" },
   { name: "Cơ sở", icon: MapPin, href: "/facilities" },
   { name: "Khí thải", icon: Wind, href: "/emissions" },
   { name: "Bù trừ phát thải", icon: Globe, href: "/offsets" },

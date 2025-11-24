@@ -3,43 +3,38 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 import { SidebarProvider, useSidebar } from "@/contexts/SidebarContext";
 import { cn } from "@/lib/utils";
+import { Outlet } from "react-router-dom";
 
-type MainLayoutProps = {
-  children: React.ReactNode;
-};
+// No props are required for the layout component
+type MainLayoutProps = {};
 
-const MainLayoutContent: React.FC<MainLayoutProps> = ({ children }) => {
+const MainLayoutContent: React.FC<MainLayoutProps> = () => {
   const { isOpen } = useSidebar();
-
   return (
-    <div className="bg-gray-50 min-h-screen">
+    <div className="bg-gray-50 min-h-screen flex">
       <Sidebar />
       <div
         className={cn(
-          "transition-all duration-300 ease-in-out",
-          isOpen ? "lg:ml-[280px]" : "lg:ml-[80px]"
+          "transition-all duration-300 ease-in-out flex flex-col flex-1",
+          isOpen ? "ml-[280px]" : "ml-[80px]"
         )}
       >
-        <div className="h-16">
-          <Header />
-        </div>
+        <Header />
         <main
           className="p-6 overflow-y-auto"
           style={{ height: "calc(100vh - 64px)" }}
         >
-          {children}
+          <Outlet />
         </main>
       </div>
     </div>
   );
 };
 
-const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
-  return (
-    <SidebarProvider>
-      <MainLayoutContent>{children}</MainLayoutContent>
-    </SidebarProvider>
-  );
-};
+const MainLayout: React.FC = () => (
+  <SidebarProvider>
+    <MainLayoutContent />
+  </SidebarProvider>
+);
 
 export default MainLayout;
