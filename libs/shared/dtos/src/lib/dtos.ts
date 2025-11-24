@@ -3,28 +3,32 @@
 // ==========================================
 
 export interface CreateUserDto {
+  companyId?: bigint;
   email: string;
   password: string;
-  firstName?: string;
-  lastName?: string;
-  role?: 'ADMIN' | 'MANAGER' | 'USER';
+  fullName?: string;
+  phone?: string;
+  role?: 'COMPANY_ADMIN' | 'SYSTEM_ADMIN';
 }
 
 export interface UpdateUserDto {
+  companyId?: bigint;
   email?: string;
-  firstName?: string;
-  lastName?: string;
-  role?: 'ADMIN' | 'MANAGER' | 'USER';
+  fullName?: string;
+  phone?: string;
+  role?: 'COMPANY_ADMIN' | 'SYSTEM_ADMIN';
   isActive?: boolean;
 }
 
 export interface UserResponseDto {
-  id: string;
+  id: bigint;
+  companyId?: bigint | null;
   email: string;
-  firstName?: string;
-  lastName?: string;
+  fullName?: string;
+  phone?: string;
   role: string;
   isActive: boolean;
+  lastLogin?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,8 +45,9 @@ export interface LoginDto {
 export interface RegisterDto {
   email: string;
   password: string;
-  firstName?: string;
-  lastName?: string;
+  fullName?: string;
+  phone?: string;
+  companyId?: bigint;
 }
 
 export interface AuthResponseDto {
@@ -52,7 +57,7 @@ export interface AuthResponseDto {
 }
 
 export interface JwtPayloadDto {
-  sub: string;
+  sub: bigint;
   email: string;
   role: string;
   iat?: number;
@@ -65,98 +70,43 @@ export interface JwtPayloadDto {
 
 export interface CreateCompanyDto {
   name: string;
-  description?: string;
+  sector?: string;
+  country?: string;
+  state?: string;
+  city?: string;
   address?: string;
+  latitude?: number;
+  longitude?: number;
+  postalCode?: string;
 }
 
 export interface UpdateCompanyDto {
   name?: string;
-  description?: string;
+  sector?: string;
+  country?: string;
+  state?: string;
+  city?: string;
   address?: string;
-  isActive?: boolean;
+  latitude?: number;
+  longitude?: number;
+  postalCode?: string;
 }
 
 export interface CompanyResponseDto {
-  id: string;
+  id: bigint;
   name: string;
-  description?: string;
+  sector?: string;
+  country?: string;
+  state?: string;
+  city?: string;
   address?: string;
-  isActive: boolean;
+  latitude?: number;
+  longitude?: number;
+  postalCode?: string;
   createdAt: Date;
   updatedAt: Date;
 }
 
-// ==========================================
-// FACILITY DTOs
-// ==========================================
-
-export interface CreateFacilityDto {
-  name: string;
-  companyId: string;
-  address?: string;
-  type?: string;
-  capacity?: number;
-  description?: string;
-}
-
-export interface UpdateFacilityDto {
-  name?: string;
-  address?: string;
-  type?: string;
-  capacity?: number;
-  description?: string;
-  isActive?: boolean;
-}
-
-export interface FacilityResponseDto {
-  id: string;
-  name: string;
-  companyId: string;
-  address?: string;
-  type?: string;
-  capacity?: number;
-  description?: string;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-// ==========================================
-// EMISSION DTOs
-// ==========================================
-
-export interface CreateEmissionRecordDto {
-  facilityId: string;
-  date: Date;
-  scope: number;
-  category: string;
-  amount: number;
-  unit: string;
-  description?: string;
-}
-
-export interface UpdateEmissionRecordDto {
-  date?: Date;
-  scope?: number;
-  category?: string;
-  amount?: number;
-  unit?: string;
-  description?: string;
-}
-
-export interface EmissionRecordResponseDto {
-  id: string;
-  facilityId: string;
-  userId: string;
-  date: Date;
-  scope: number;
-  category: string;
-  amount: number;
-  unit: string;
-  description?: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
 
 // ==========================================
 // COMMON DTOs

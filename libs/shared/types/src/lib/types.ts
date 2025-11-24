@@ -3,18 +3,19 @@
 // ==========================================
 
 export enum UserRole {
-  ADMIN = 'ADMIN',
-  MANAGER = 'MANAGER',
-  USER = 'USER',
+  COMPANY_ADMIN = 'COMPANY_ADMIN',
+  SYSTEM_ADMIN = 'SYSTEM_ADMIN',
 }
 
 export interface User {
-  id: string;
+  id: bigint;
+  companyId?: bigint | null;
   email: string;
-  firstName?: string;
-  lastName?: string;
+  fullName?: string;
+  phone?: string;
   role: UserRole;
   isActive: boolean;
+  lastLogin?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

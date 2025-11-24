@@ -9,6 +9,9 @@ module.exports = {
       devtoolModuleFilenameTemplate: '[absolute-resource-path]',
     }),
   },
+  externals: {
+    '@prisma/client': 'commonjs2 @prisma/client',
+  },
   plugins: [
     new NxAppWebpackPlugin({
       target: 'node',

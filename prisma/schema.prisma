@@ -1,5 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client-js"
@@ -8,6 +6,7 @@ generator client {
 
 datasource db {
   provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 // ==========================================
@@ -15,106 +14,49 @@ datasource db {
 // ==========================================
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  firstName String?  @map("first_name")
-  lastName  String?  @map("last_name")
-  role      UserRole @default(USER)
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id           BigInt    @id @default(autoincrement())
+  companyId    BigInt?   @map("companies_id")
+  email        String    @unique @db.VarChar(150)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  fullName     String?   @map("full_name") @db.VarChar(150)
+  phone        String?   @db.VarChar(50)
+  role         UserRole  @default(COMPANY_ADMIN)
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLogin    DateTime? @map("last_login")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   // Relations
-  companies       CompanyUser[]
-  facilities      Facility[]
-  emissionRecords EmissionRecord[]
+  company         Company?         @relation(fields: [companyId], references: [id], onDelete: SetNull)
 
   @@map("users")
 }
 
 enum UserRole {
-  ADMIN
-  MANAGER
-  USER
+  COMPANY_ADMIN
+  SYSTEM_ADMIN
 }
 
 // ==========================================
-// COMPANY & FACILITIES
+// COMPANY
 // ==========================================
 
 model Company {
-  id          String   @id @default(uuid())
-  name        String
-  description String?  @db.Text
-  address     String?
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id         BigInt    @id @default(autoincrement())
+  name       String    @db.VarChar(255)
+  sector     String?   @db.VarChar(100)
+  country    String?   @db.VarChar(100)
+  state      String?   @db.VarChar(100)
+  city       String?   @db.VarChar(100)
+  address    String?   @db.Text
+  latitude   Decimal?  @db.Decimal(10, 6)
+  longitude  Decimal?  @db.Decimal(10, 6)
+  postalCode String?   @map("postal_code") @db.VarChar(20)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
 
   // Relations
-  users      CompanyUser[]
-  facilities Facility[]
+  users      User[]
 
   @@map("companies")
-}
-
-model CompanyUser {
-  id        String   @id @default(uuid())
-  companyId String   @map("company_id")
-  userId    String   @map("user_id")
-  role      String   @default("member")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  // Relations
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([companyId, userId])
-  @@map("company_users")
-}
-
-model Facility {
-  id          String   @id @default(uuid())
-  name        String
-  companyId   String   @map("company_id")
-  userId      String   @map("user_id")
-  address     String?
-  type        String?
-  capacity    Float?
-  description String?  @db.Text
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  // Relations
-  company         Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user            User             @relation(fields: [userId], references: [id])
-  emissionRecords EmissionRecord[]
-
-  @@map("facilities")
-}
-
-// ==========================================
-// EMISSION TRACKING
-// ==========================================
-
-model EmissionRecord {
-  id          String   @id @default(uuid())
-  facilityId  String   @map("facility_id")
-  userId      String   @map("user_id")
-  date        DateTime
-  scope       Int // Scope 1, 2, or 3
-  category    String
-  amount      Float
-  unit        String
-  description String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  // Relations
-  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-  user     User     @relation(fields: [userId], references: [id])
-
-  @@map("emission_records")
 }

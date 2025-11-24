@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto, RegisterDto, AuthResponseDto } from '@green-track/shared/dtos';
+import { LoginDto, RegisterDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -13,7 +13,7 @@ export class AuthService {
     private configService: ConfigService
   ) {}
 
-  async register(registerDto: RegisterDto): Promise<AuthResponseDto> {
+  async register(registerDto: RegisterDto) {
     const existingUser = await this.prismaService.user.findUnique({
       where: { email: registerDto.email },
     });
@@ -27,31 +27,35 @@ export class AuthService {
     const user = await this.prismaService.user.create({
       data: {
         email: registerDto.email,
-        password: hashedPassword,
-        firstName: registerDto.firstName,
-        lastName: registerDto.lastName,
-        role: 'USER',
+        passwordHash: hashedPassword,
+        fullName: registerDto.fullName,
+        phone: registerDto.phone,
+        companyId: registerDto.companyId,
+        role: 'COMPANY_ADMIN',
+        isActive: true,
       },
     });
 
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
+    const tokens = await this.generateTokens(user.id.toString(), user.email, user.role);
 
     return {
       ...tokens,
       user: {
-        id: user.id,
+        id: user.id.toString(),
+        companyId: user.companyId?.toString(),
         email: user.email,
-        firstName: user.firstName || undefined,
-        lastName: user.lastName || undefined,
+        fullName: user.fullName,
+        phone: user.phone,
         role: user.role,
         isActive: user.isActive,
+        lastLogin: user.lastLogin,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       },
     };
   }
 
-  async login(loginDto: LoginDto): Promise<AuthResponseDto> {
+  async login(loginDto: LoginDto) {
     const user = await this.prismaService.user.findUnique({
       where: { email: loginDto.email },
     });
@@ -64,23 +68,31 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive');
     }
 
-    const isPasswordValid = await bcrypt.compare(loginDto.password, user.password);
+    const isPasswordValid = await bcrypt.compare(loginDto.password, user.passwordHash);
 
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const tokens = await this.generateTokens(user.id, user.email, user.role);
+    // Update last login
+    await this.prismaService.user.update({
+      where: { id: user.id },
+      data: { lastLogin: new Date() },
+    });
+
+    const tokens = await this.generateTokens(user.id.toString(), user.email, user.role);
 
     return {
       ...tokens,
       user: {
-        id: user.id,
+        id: user.id.toString(),
+        companyId: user.companyId?.toString(),
         email: user.email,
-        firstName: user.firstName || undefined,
-        lastName: user.lastName || undefined,
+        fullName: user.fullName,
+        phone: user.phone,
         role: user.role,
         isActive: user.isActive,
+        lastLogin: user.lastLogin,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       },
@@ -88,17 +100,38 @@ export class AuthService {
   }
 
   async validateUser(userId: string) {
-    return this.prismaService.user.findUnique({
-      where: { id: userId },
+    const user = await this.prismaService.user.findUnique({
+      where: { id: BigInt(userId) },
       select: {
         id: true,
+        companyId: true,
         email: true,
-        firstName: true,
-        lastName: true,
+        fullName: true,
+        phone: true,
         role: true,
         isActive: true,
+        lastLogin: true,
+        createdAt: true,
+        updatedAt: true,
       },
     });
+
+    if (!user) {
+      return null;
+    }
+
+    return {
+      id: user.id.toString(),
+      companyId: user.companyId?.toString(),
+      email: user.email,
+      fullName: user.fullName,
+      phone: user.phone,
+      role: user.role,
+      isActive: user.isActive,
+      lastLogin: user.lastLogin,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
   }
 
   private async generateTokens(userId: string, email: string, role: string) {
@@ -107,12 +140,12 @@ export class AuthService {
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('jwt.secret'),
-        expiresIn: this.configService.get<string>('jwt.expiresIn'),
-      }),
+        expiresIn: this.configService.get('jwt.expiresIn') || '7d',
+      } as any),
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('jwt.refreshSecret'),
-        expiresIn: this.configService.get<string>('jwt.refreshExpiresIn'),
-      }),
+        expiresIn: this.configService.get('jwt.refreshExpiresIn') || '30d',
+      } as any),
     ]);
 
     return {
