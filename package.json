@@ -76,6 +76,7 @@
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/throttler": "^6.4.0",
     "@prisma/client": "^5.22.0",
+    "@radix-ui/react-select": "^2.2.6",
     "axios": "^1.6.0",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",

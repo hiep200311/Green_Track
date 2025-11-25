@@ -13,7 +13,7 @@ import RegisterPage from "../pages/login-logout/RegisterPage";
 // --- DASHBOARD PAGES ---
 import Dashboard from "../pages/Dashboard/Dashboard";
 import FacilitiesPage from "../pages/Dashboard/Facilities/FacilitiesPage";
-import AddFacilityPage from "../pages/Dashboard/Facilities/AddFacilityPage";
+import AddFacilityPage from "../pages/Dashboard/Facilities/AddFacilityPageNew";
 import AddCompany from "../pages/Dashboard/addcompany/CreateCompanyPage";
 const AppRoutes = () => {
     return (
