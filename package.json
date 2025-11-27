@@ -25,7 +25,7 @@
     "db:setup": "npm run prisma:generate && npm run prisma:migrate && npm run prisma:seed"
   },
   "prisma": {
-    "seed": "ts-node --transpile-only prisma/seed.ts"
+    "seed": "npx ts-node --transpile-only --project tsconfig.base.json prisma/seed.ts"
   },
   "devDependencies": {
     "@nestjs/schematics": "^11.0.0",

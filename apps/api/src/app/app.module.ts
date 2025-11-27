@@ -6,6 +6,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { Scope1Module } from './scope1/scope1.module';
 import { allConfig } from '@green-track/shared/config';
 
 @Module({
@@ -23,6 +24,7 @@ import { allConfig } from '@green-track/shared/config';
     ]),
     PrismaModule,
     AuthModule,
+    Scope1Module,
   ],
   controllers: [AppController],
   providers: [
