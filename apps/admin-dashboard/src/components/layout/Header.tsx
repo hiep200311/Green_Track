@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Bell,
   CircleUser,
@@ -14,6 +15,9 @@ import {
   ChevronUp,
   LayoutDashboard,
   Building2,
+  LogOut,
+  Settings,
+  HelpCircle,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +45,14 @@ import {
 } from "@/components/ui/sheet";
 
 const Header = () => {
+  const { user, logout, isSystemAdmin } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
   return (
     <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6 sticky top-0 z-50 bg-white shadow-sm">
 
@@ -156,14 +168,17 @@ const Header = () => {
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem >
-            <div className="cursor-pointer p-2 flex items-center gap-3">
-              <div className="h-9 w-9 rounded bg-gray-100 flex items-center justify-center border border-gray-200">
-                <Building2 className="h-5 w-5 text-gray-500" />
+          {/* Only show Add Company for SYSTEM_ADMIN */}
+          {isSystemAdmin && (
+            <DropdownMenuItem >
+              <div className="cursor-pointer p-2 flex items-center gap-3">
+                <div className="h-9 w-9 rounded bg-gray-100 flex items-center justify-center border border-gray-200">
+                  <Building2 className="h-5 w-5 text-gray-500" />
+                </div>
+                <Link to="/add-company" className="font-medium text-sm text-gray-700">Tạo công ty</Link>
               </div>
-              <Link to="/add-company" className="font-medium text-sm text-gray-700">Tạo công ty</Link>
-            </div>
-          </DropdownMenuItem>
+            </DropdownMenuItem>
+          )}
 
         </DropdownMenuContent>
       </DropdownMenu>
@@ -219,16 +234,34 @@ const Header = () => {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            <div>
+              <p className="font-medium">{user?.fullName}</p>
+              <p className="text-xs text-gray-500 font-normal">{user?.email}</p>
+              <p className="text-xs text-blue-600 font-medium mt-1">{user?.role}</p>
+            </div>
+          </DropdownMenuLabel>
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem>Settings</DropdownMenuItem>
-          <DropdownMenuItem>Support</DropdownMenuItem>
+          <DropdownMenuItem>
+            <Settings className="h-4 w-4 mr-2" />
+            Settings
+          </DropdownMenuItem>
+          
+          <DropdownMenuItem>
+            <HelpCircle className="h-4 w-4 mr-2" />
+            Support
+          </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem>Logout</DropdownMenuItem>
+          <DropdownMenuItem>
+            <div onClick={handleLogout} className="flex items-center cursor-pointer text-red-600 focus:text-red-600">
+              <LogOut className="h-4 w-4 mr-2" />
+              Logout
+            </div>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

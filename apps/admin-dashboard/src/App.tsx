@@ -1,10 +1,13 @@
+import { AuthProvider } from "./contexts/AuthContext";
 import AppRoutes from "./routes";
 
 function App() {
   return (
-    <div className="App">
-      <AppRoutes />
-    </div>
+    <AuthProvider>
+      <div className="App">
+        <AppRoutes />
+      </div>
+    </AuthProvider>
   )
 }
 

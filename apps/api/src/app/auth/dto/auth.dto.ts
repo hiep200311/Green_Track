@@ -36,6 +36,11 @@ export class RegisterDto {
   @MaxLength(50)
   phone?: string;
 
-  @IsNotEmpty({ message: 'CompanyId is required' })
-  companyId: bigint;
+  @IsOptional()
+  companyId?: bigint;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(200)
+  companyName?: string;
 }

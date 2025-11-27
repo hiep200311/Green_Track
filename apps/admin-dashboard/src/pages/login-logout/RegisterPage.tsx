@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Package2,
   Mail,
@@ -14,12 +15,49 @@ import {
 const RegisterPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    name: '',
+    companyName: '',
+    email: '',
+    password: ''
+  });
 
-  const handleRegister = (e: React.FormEvent) => {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agreed) return;
+    if (!agreed) {
+      setError('Vui lòng đồng ý với điều khoản dịch vụ');
+      return;
+    }
+    
+    setError(null);
     setIsLoading(true);
-    setTimeout(() => setIsLoading(false), 2000);
+
+    try {
+      // Auto-create company with the provided companyName
+      await register({
+        email: formData.email,
+        password: formData.password,
+        fullName: formData.name,
+        companyName: formData.companyName || `Company_${Date.now()}` // Auto-generate if empty
+      });
+      navigate('/dashboard', { replace: true });
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Đăng ký thất bại. Vui lòng thử lại.');
+      console.error('Registration error:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData(prev => ({
+      ...prev,
+      [e.target.name]: e.target.value
+    }));
   };
 
   return (
@@ -72,6 +110,13 @@ const RegisterPage = () => {
             </p>
           </div>
 
+          {/* Error Message */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
+              <p className="text-sm">{error}</p>
+            </div>
+          )}
+
           {/* Form */}
           <form onSubmit={handleRegister} className="space-y-4">
 
@@ -82,9 +127,12 @@ const RegisterPage = () => {
                 <User className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
                   id="name"
+                  name="name"
                   type="text"
                   placeholder="Nguyễn Văn A"
                   required
+                  value={formData.name}
+                  onChange={handleChange}
                   className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
                 />
               </div>
@@ -92,14 +140,17 @@ const RegisterPage = () => {
 
             {/* Company Name */}
             <div className="space-y-2">
-              <label htmlFor="company" className="text-sm font-medium">Tên doanh nghiệp</label>
+              <label htmlFor="companyName" className="text-sm font-medium">Tên doanh nghiệp</label>
               <div className="relative">
                 <Building2 className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
-                  id="company"
+                  id="companyName"
+                  name="companyName"
                   type="text"
                   placeholder="Công ty Cổ phần ABC"
                   required
+                  value={formData.companyName}
+                  onChange={handleChange}
                   className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
                 />
               </div>
@@ -112,9 +163,12 @@ const RegisterPage = () => {
                 <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
                   id="email"
+                  name="email"
                   type="email"
                   placeholder="name@company.com"
                   required
+                  value={formData.email}
+                  onChange={handleChange}
                   className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
                 />
               </div>
@@ -127,10 +181,13 @@ const RegisterPage = () => {
                 <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 <input
                   id="password"
+                  name="password"
                   type="password"
                   placeholder="Tối thiểu 8 ký tự"
                   required
                   minLength={8}
+                  value={formData.password}
+                  onChange={handleChange}
                   className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
                 />
               </div>

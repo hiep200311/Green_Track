@@ -24,13 +24,34 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
+    let companyId = registerDto.companyId;
+
+    // Auto-create company if companyId not provided
+    if (!companyId && registerDto.companyName) {
+      const newCompany = await this.prismaService.company.create({
+        data: {
+          name: registerDto.companyName,
+          // Other fields will be updated later by user
+        },
+      });
+      companyId = newCompany.id;
+    } else if (!companyId) {
+      // If no companyId and no companyName, create a placeholder company
+      const newCompany = await this.prismaService.company.create({
+        data: {
+          name: `Company_${Date.now()}`, // Temporary name
+        },
+      });
+      companyId = newCompany.id;
+    }
+
     const user = await this.prismaService.user.create({
       data: {
         email: registerDto.email,
         passwordHash: hashedPassword,
         fullName: registerDto.fullName,
         phone: registerDto.phone,
-        companyId: registerDto.companyId,
+        companyId: companyId,
         role: 'COMPANY_ADMIN',
         isActive: true,
       },

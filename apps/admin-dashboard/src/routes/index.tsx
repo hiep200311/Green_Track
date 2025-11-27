@@ -1,5 +1,8 @@
 import { Route, Routes, Navigate, Outlet } from "react-router-dom";
 
+// --- COMPONENTS ---
+import { ProtectedRoute } from "../components/ProtectedRoute";
+
 // --- LAYOUTS ---
 import MainLayout from "../components/layout/MainLayout";
 
@@ -29,14 +32,22 @@ const AppRoutes = () => {
             {/* ==================================================== */}
             {/* 2. PROTECTED ROUTES (Yêu cầu đăng nhập, Có Sidebar)  */}
             {/* ==================================================== */}
-            <Route element={<MainLayout />}>
+            <Route element={
+                <ProtectedRoute>
+                    <MainLayout />
+                </ProtectedRoute>
+            }>
                 {/* Dashboard Overview */}
                 <Route path="/dashboard" element={<Dashboard />} />
                 {/* Facilities Management */}
                 <Route path="/facilities" element={<FacilitiesPage />} />
                 <Route path="/facilities/new" element={<AddFacilityPage />} />
-                {/* Add Company */}
-                <Route path="/add-company" element={<AddCompany />} />
+                {/* Add Company - Only SYSTEM_ADMIN can access */}
+                <Route path="/add-company" element={
+                    <ProtectedRoute requiredRole="SYSTEM_ADMIN">
+                        <AddCompany />
+                    </ProtectedRoute>
+                } />
                 {/* <Route path="/reports" element={<ReportsPage />} /> */}
             </Route>
 
