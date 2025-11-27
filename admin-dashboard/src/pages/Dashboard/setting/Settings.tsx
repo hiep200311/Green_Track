@@ -1,106 +1,94 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  CardFooter,
-} from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CreditCard, User, Globe, FileText, Shield, Bell } from "lucide-react";
+import BasicInfoTab from "@/components/setting/BasicInfoTab";
+import ProfileTab from "@/components/setting/ProfileTab";
+import OrganizationBoundariesTab from "@/components/setting/OrganizationBoundariesTab";
+import LogsTab from "@/components/setting/LogsTab";
+import SecurityTab from "@/components/setting/SecurityTab";
+import NotificationsTab from "@/components/setting/NotificationsTab";
 
 const Settings = () => {
   return (
-    <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Cài đặt</h1>
+    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <div className="flex items-center justify-between space-y-2">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Cài đặt</h2>
+          <p className="text-muted-foreground">
+            Quản lý thông tin và cấu hình hệ thống của bạn.
+          </p>
+        </div>
       </div>
 
-      <div className="space-y-4">
-        <Tabs defaultValue="general">
-          <TabsList>
-            <TabsTrigger value="general">Chung</TabsTrigger>
-            <TabsTrigger value="account">Tài khoản</TabsTrigger>
-            <TabsTrigger value="notifications">Thông báo</TabsTrigger>
-          </TabsList>
-          <TabsContent value="general">
-            <Card>
-              <CardHeader>
-                <CardTitle>Thông tin doanh nghiệp</CardTitle>
-                <CardDescription>
-                  Cập nhật thông tin chung về doanh nghiệp của bạn.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <label htmlFor="company-name" className="text-sm font-medium">
-                    Tên doanh nghiệp
-                  </label>
-                  <Input id="company-name" defaultValue="Green Track Corp" />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="industry" className="text-sm font-medium">
-                    Ngành nghề
-                  </label>
-                  <Input id="industry" defaultValue="Sản xuất" />
-                </div>
-              </CardContent>
-              <CardFooter className="border-t px-6 py-4">
-                <Button>Lưu thay đổi</Button>
-              </CardFooter>
-            </Card>
-          </TabsContent>
-          <TabsContent value="account">
-            <Card>
-              <CardHeader>
-                <CardTitle>Tài khoản</CardTitle>
-                <CardDescription>
-                  Quản lý thông tin đăng nhập và bảo mật.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <label htmlFor="email" className="text-sm font-medium">
-                    Email
-                  </label>
-                  <Input id="email" defaultValue="admin@greentrack.com" />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="password" className="text-sm font-medium">
-                    Mật khẩu hiện tại
-                  </label>
-                  <Input id="password" type="password" />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="new-password" className="text-sm font-medium">
-                    Mật khẩu mới
-                  </label>
-                  <Input id="new-password" type="password" />
-                </div>
-              </CardContent>
-              <CardFooter className="border-t px-6 py-4">
-                <Button>Đổi mật khẩu</Button>
-              </CardFooter>
-            </Card>
-          </TabsContent>
-          <TabsContent value="notifications">
-            <Card>
-              <CardHeader>
-                <CardTitle>Thông báo</CardTitle>
-                <CardDescription>
-                  Cấu hình cách bạn nhận thông báo từ hệ thống.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-center h-32 text-muted-foreground">
-                  Chức năng cấu hình thông báo đang được phát triển.
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </div>
+      <Tabs defaultValue="basic-info" className="space-y-4">
+        <TabsList className="w-full justify-start h-auto p-1 bg-muted/20 overflow-x-auto">
+          <TabsTrigger
+            value="basic-info"
+            className="flex items-center gap-2 px-6 py-3 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+          >
+            <CreditCard className="h-4 w-4" />
+            Thông tin cơ bản
+          </TabsTrigger>
+          <TabsTrigger
+            value="profile"
+            className="flex items-center gap-2 px-6 py-3 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+          >
+            <User className="h-4 w-4" />
+            Hồ sơ cá nhân
+          </TabsTrigger>
+          <TabsTrigger
+            value="organization"
+            className="flex items-center gap-2 px-6 py-3 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+          >
+            <Globe className="h-4 w-4" />
+            Ranh giới tổ chức
+          </TabsTrigger>
+          <TabsTrigger
+            value="security"
+            className="flex items-center gap-2 px-6 py-3 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+          >
+            <Shield className="h-4 w-4" />
+            Bảo mật
+          </TabsTrigger>
+          <TabsTrigger
+            value="notifications"
+            className="flex items-center gap-2 px-6 py-3 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+          >
+            <Bell className="h-4 w-4" />
+            Thông báo
+          </TabsTrigger>
+          <TabsTrigger
+            value="logs"
+            className="flex items-center gap-2 px-6 py-3 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+          >
+            <FileText className="h-4 w-4" />
+            Nhật ký
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="basic-info" className="space-y-4">
+          <BasicInfoTab />
+        </TabsContent>
+
+        <TabsContent value="profile">
+          <ProfileTab />
+        </TabsContent>
+
+        <TabsContent value="organization">
+          <OrganizationBoundariesTab />
+        </TabsContent>
+
+        <TabsContent value="security">
+          <SecurityTab />
+        </TabsContent>
+
+        <TabsContent value="notifications">
+          <NotificationsTab />
+        </TabsContent>
+
+        <TabsContent value="logs">
+          <LogsTab />
+        </TabsContent>
+      </Tabs>
     </main>
   );
 };

@@ -21,7 +21,7 @@ const MainLayoutContent: React.FC<MainLayoutProps> = () => {
       >
         <Header />
         <main
-          className="p-6 overflow-y-auto"
+          className="p-6 overflow-y-scroll"
           style={{ height: "calc(100vh - 64px)" }}
         >
           <Outlet />

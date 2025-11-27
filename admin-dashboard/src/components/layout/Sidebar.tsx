@@ -31,8 +31,11 @@ const navItems = [
   { name: "Cài đặt", icon: Settings, href: "/settings" },
 ];
 
+import { useCompany } from "@/contexts/CompanyContext";
+
 const Sidebar = () => {
   const { isOpen, toggle } = useSidebar();
+  const { companyName, logo, userName, userRole, userAvatar } = useCompany();
 
   return (
     <aside
@@ -56,19 +59,29 @@ const Sidebar = () => {
         >
           <div
             className={cn(
-              "flex items-center justify-center rounded-lg bg-green-50 transition-all duration-300",
+              "flex items-center justify-center rounded-lg bg-green-50 transition-all duration-300 overflow-hidden",
               isOpen ? "h-8 w-8 mr-2" : "h-10 w-10"
             )}
           >
-            <Leaf
-              className={cn(
-                "text-green-600 transition-all duration-300",
-                isOpen ? "h-5 w-5" : "h-6 w-6"
-              )}
-            />
+            {logo ? (
+              <img
+                src={logo}
+                alt="Logo"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <Leaf
+                className={cn(
+                  "text-green-600 transition-all duration-300",
+                  isOpen ? "h-5 w-5" : "h-6 w-6"
+                )}
+              />
+            )}
           </div>
           {isOpen && (
-            <h1 className="text-xl font-bold whitespace-nowrap">Green Track</h1>
+            <h1 className="text-xl font-bold whitespace-nowrap">
+              {companyName}
+            </h1>
           )}
         </div>
 
@@ -190,24 +203,50 @@ const Sidebar = () => {
             {!isOpen ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white cursor-pointer hover:shadow-lg hover:scale-105 transition">
-                    TU
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white cursor-pointer hover:shadow-lg hover:scale-105 transition overflow-hidden">
+                    {userAvatar ? (
+                      <img
+                        src={userAvatar}
+                        alt={userName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      userName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")
+                        .substring(0, 2)
+                        .toUpperCase()
+                    )}
                   </div>
                 </TooltipTrigger>
                 <TooltipContent side="right">
-                  <p className="font-semibold">Test User</p>
-                  <p className="text-xs text-muted-foreground">Admin</p>
+                  <p className="font-semibold">{userName}</p>
+                  <p className="text-xs text-muted-foreground">{userRole}</p>
                 </TooltipContent>
               </Tooltip>
             ) : (
               <>
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white">
-                  TU
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white overflow-hidden">
+                  {userAvatar ? (
+                    <img
+                      src={userAvatar}
+                      alt={userName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    userName
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .substring(0, 2)
+                      .toUpperCase()
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">Test User</p>
+                  <p className="font-semibold text-sm truncate">{userName}</p>
                   <p className="text-xs text-muted-foreground truncate">
-                    Admin
+                    {userRole}
                   </p>
                 </div>
                 <span className="text-xs font-medium text-green-500">
