@@ -1,0 +1,225 @@
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// USER & AUTHENTICATION
+// ==========================================
+
+model User {
+  id           BigInt    @id @default(autoincrement())
+  companyId    BigInt?   @map("companies_id")
+  email        String    @unique @db.VarChar(150)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  fullName     String?   @map("full_name") @db.VarChar(150)
+  phone        String?   @db.VarChar(50)
+  role         UserRole  @default(COMPANY_ADMIN)
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLogin    DateTime? @map("last_login")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  company         Company?         @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@map("users")
+}
+
+enum UserRole {
+  COMPANY_ADMIN
+  SYSTEM_ADMIN
+}
+
+// ==========================================
+// COMPANY
+// ==========================================
+
+model Company {
+  id         BigInt    @id @default(autoincrement())
+  name       String    @db.VarChar(255)
+  sector     String?   @db.VarChar(100)
+  country    String?   @db.VarChar(100)
+  state      String?   @db.VarChar(100)
+  city       String?   @db.VarChar(100)
+  address    String?   @db.Text
+  latitude   Decimal?  @db.Decimal(10, 6)
+  longitude  Decimal?  @db.Decimal(10, 6)
+  postalCode String?   @map("postal_code") @db.VarChar(20)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  users      User[]
+  facilities Facility[]
+
+  @@map("companies")
+}
+
+// ==========================================
+// FACILITY
+// ==========================================
+
+model Facility {
+  id              BigInt    @id @default(autoincrement())
+  companyId       BigInt    @map("company_id")
+  name            String    @db.VarChar(255)
+  capacity        String?   @db.VarChar(255)
+  address         String?   @db.Text
+  businessLicense String?   @map("business_license") @db.VarChar(255)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  company                      Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ghgReports                   GhgReport[]
+
+  @@map("facilities")
+}
+
+// ==========================================
+// GHG REPORTS (Báo cáo kiểm kê)
+// ==========================================
+
+model GhgReport {
+  id            BigInt   @id @default(autoincrement())
+  facilityId    BigInt   @map("facility_id")
+  reportYear    Int      @map("report_year")
+  periodStart   DateTime @map("period_start") @db.Date
+  periodEnd     DateTime @map("period_end") @db.Date
+  controlMethod String   @map("control_method") @db.VarChar(20)  // 'control' | 'operation'
+  description   String?  @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility                     Facility                     @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  scope1StationaryCombustions  Scope1StationaryCombustion[]
+  scope1MobileCombustions      Scope1MobileCombustion[]
+
+  @@map("ghg_reports")
+}
+
+// ==========================================
+// FUEL EMISSION FACTORS (Hệ số phát thải)
+// ==========================================
+
+model FuelEmissionFactor {
+  id             BigInt   @id @default(autoincrement())
+  fuelType       String   @map("fuel_type") @db.VarChar(100)
+  combustionType String   @map("combustion_type") @db.VarChar(20)  // 'stationary' | 'mobile'
+  defaultUnit    String   @map("default_unit") @db.VarChar(20)
+
+  density        Decimal  @db.Decimal(20, 6)  // B - khối lượng riêng
+  nvc            Decimal  @db.Decimal(20, 6)  // D - nhiệt trị (TJ/Gg)
+  efCo2          Decimal  @map("ef_co2") @db.Decimal(20, 6)  // F1 - kgCO2/TJ
+  efCh4          Decimal  @map("ef_ch4") @db.Decimal(20, 6)  // F2 - kgCH4/TJ
+  efN2o          Decimal  @map("ef_n2o") @db.Decimal(20, 6)  // F3 - kgN2O/TJ
+
+  gwpCh4         Decimal? @map("gwp_ch4") @db.Decimal(10, 2)  // GWP CH4 (~27.9)
+  gwpN2o         Decimal? @map("gwp_n2o") @db.Decimal(10, 2)  // GWP N2O (~273)
+
+  country        String?  @db.VarChar(50)  // 'VN' hoặc null
+  year           Int?
+  source         String?  @db.Text  // IPCC, Bộ TNMT,...
+  isActive       Boolean  @default(true) @map("is_active")
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  scope1StationaryCombustions  Scope1StationaryCombustion[]
+  scope1MobileCombustions      Scope1MobileCombustion[]
+
+  @@map("fuel_emission_factors")
+}
+
+// ==========================================
+// SCOPE 1 - STATIONARY COMBUSTION (Đốt cháy cố định)
+// ==========================================
+
+model Scope1StationaryCombustion {
+  id                    BigInt   @id @default(autoincrement())
+  ghgReportId           BigInt   @map("ghg_report_id")
+  fuelEmissionFactorId  BigInt   @map("fuel_emission_factor_id")
+
+  // User input
+  amount     Decimal  @db.Decimal(20, 4)
+  unit       String   @db.VarChar(50)
+  dataSource String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot (lưu lại tại thời điểm tính toán)
+  density    Decimal  @db.Decimal(20, 6)  // B - khối lượng riêng
+  nvc        Decimal  @db.Decimal(20, 6)  // D - NVC (TJ/Gg)
+  efCo2      Decimal  @map("ef_co2") @db.Decimal(20, 6)  // F1
+  efCh4      Decimal  @map("ef_ch4") @db.Decimal(20, 6)  // F2
+  efN2o      Decimal  @map("ef_n2o") @db.Decimal(20, 6)  // F3
+  gwpCh4     Decimal  @map("gwp_ch4") @db.Decimal(10, 2)  // GWP CH4
+  gwpN2o     Decimal  @map("gwp_n2o") @db.Decimal(10, 2)  // GWP N2O
+
+  // Kết quả tính toán
+  mass              Decimal  @db.Decimal(20, 6)  // C = A * B / 1000000
+  energyConsumed    Decimal  @map("energy_consumed") @db.Decimal(20, 6)  // E = C * D
+  emissionCo2       Decimal  @map("emission_co2") @db.Decimal(20, 6)  // G1 = E * F1
+  emissionCh4       Decimal  @map("emission_ch4") @db.Decimal(20, 6)  // G2 = E * F2
+  emissionN2o       Decimal  @map("emission_n2o") @db.Decimal(20, 6)  // G3 = E * F3
+  emissionCo2e      Decimal  @map("emission_co2e") @db.Decimal(20, 6)  // G = G1 + G2*gwpCh4 + G3*gwpN2o
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport          @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  fuelEmissionFactor FuelEmissionFactor @relation(fields: [fuelEmissionFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope1_stationary_combustion")
+}
+
+// ==========================================
+// SCOPE 1 - MOBILE COMBUSTION (Đốt cháy di động)
+// ==========================================
+
+model Scope1MobileCombustion {
+  id                    BigInt   @id @default(autoincrement())
+  ghgReportId           BigInt   @map("ghg_report_id")
+  fuelEmissionFactorId  BigInt   @map("fuel_emission_factor_id")
+
+  // User input
+  amount     Decimal  @db.Decimal(20, 4)
+  unit       String   @db.VarChar(50)
+  dataSource String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot (lưu lại tại thời điểm tính toán)
+  density    Decimal  @db.Decimal(20, 6)  // B - khối lượng riêng
+  nvc        Decimal  @db.Decimal(20, 6)  // D - nhiệt trị
+  efCo2      Decimal  @map("ef_co2") @db.Decimal(20, 6)  // F1
+  efCh4      Decimal  @map("ef_ch4") @db.Decimal(20, 6)  // F2
+  efN2o      Decimal  @map("ef_n2o") @db.Decimal(20, 6)  // F3
+  gwpCh4     Decimal  @map("gwp_ch4") @db.Decimal(10, 2)  // GWP CH4
+  gwpN2o     Decimal  @map("gwp_n2o") @db.Decimal(10, 2)  // GWP N2O
+
+  // Kết quả tính toán
+  mass              Decimal  @db.Decimal(20, 6)  // C = A * B / 1000000
+  energyConsumed    Decimal  @map("energy_consumed") @db.Decimal(20, 6)  // E = C * D
+  emissionCo2       Decimal  @map("emission_co2") @db.Decimal(20, 6)  // G1 = E * F1
+  emissionCh4       Decimal  @map("emission_ch4") @db.Decimal(20, 6)  // G2 = E * F2
+  emissionN2o       Decimal  @map("emission_n2o") @db.Decimal(20, 6)  // G3 = E * F3
+  emissionCo2e      Decimal  @map("emission_co2e") @db.Decimal(20, 6)  // G = G1 + G2*gwpCh4 + G3*gwpN2o
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport          @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  fuelEmissionFactor FuelEmissionFactor @relation(fields: [fuelEmissionFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope1_mobile_combustion")
+}
+
+

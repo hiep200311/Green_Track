@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 import {
     Package2,
@@ -14,12 +14,39 @@ import {
 
 const LoginPage = () => {
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [formData, setFormData] = useState({
+        email: '',
+        password: ''
+    });
+    
+    const { login } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
+    
+    const from = (location.state as any)?.from?.pathname || '/dashboard';
 
-    const handleLogin = (e: React.FormEvent) => {
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
+        setError(null);
         setIsLoading(true);
-        // Giả lập gọi API
-        setTimeout(() => setIsLoading(false), 2000);
+
+        try {
+            await login(formData.email, formData.password);
+            navigate(from, { replace: true });
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.');
+            console.error('Login error:', err);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setFormData(prev => ({
+            ...prev,
+            [e.target.name]: e.target.value
+        }));
     };
 
     return (
@@ -33,6 +60,13 @@ const LoginPage = () => {
 
                         </Link>
                     </Button>
+
+                    {/* Error Message */}
+                    {error && (
+                        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
+                            <p className="text-sm">{error}</p>
+                        </div>
+                    )}
 
                     {/* Header */}
                     <div className="text-center lg:text-left">
@@ -56,9 +90,12 @@ const LoginPage = () => {
                                 <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                                 <input
                                     id="email"
+                                    name="email"
                                     type="email"
                                     placeholder="name@company.com"
                                     required
+                                    value={formData.email}
+                                    onChange={handleChange}
                                     className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-10 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50"
                                 />
                             </div>
@@ -75,9 +112,12 @@ const LoginPage = () => {
                                 <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                                 <input
                                     id="password"
+                                    name="password"
                                     type="password"
                                     placeholder="••••••••"
                                     required
+                                    value={formData.password}
+                                    onChange={handleChange}
                                     className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-10 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50"
                                 />
                             </div>

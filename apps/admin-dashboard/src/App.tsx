@@ -1,14 +1,14 @@
+import { AuthProvider } from "./contexts/AuthContext";
 import AppRoutes from "./routes";
-import { CompanyProvider } from "@/contexts/CompanyContext";
 
 function App() {
   return (
-    <CompanyProvider>
+    <AuthProvider>
       <div className="App">
         <AppRoutes />
       </div>
-    </CompanyProvider>
-  );
+    </AuthProvider>
+  )
 }
 
 export default App;
