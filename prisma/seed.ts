@@ -291,6 +291,86 @@ async function main() {
 
   console.log(`\n✅ Seeded ${stationaryFactors.length + mobileFactors.length} fuel emission factors`);
 
+  // ==========================================
+  // SEED REFRIGERANT FACTORS
+  // ==========================================
+  console.log('\n❄️  Seeding Refrigerant Factors...');
+
+  const refrigerantFactors = [
+    { refrigerantType: 'R23', gwp: 14600, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R32', gwp: 771, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R(134a)', gwp: 1530, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R22', gwp: 1810, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R123', gwp: 79, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R410A', gwp: 2256, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R404A', gwp: 4728, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R407C', gwp: 1908, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'CO2', gwp: 1, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R125', gwp: 3740, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R(143a)', gwp: 4810, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R41', gwp: 135, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+    { refrigerantType: 'R152A', gwp: 164, hscd: 0.001, country: 'VN', year: 2024, source: 'IPCC AR5' },
+  ];
+
+  for (const factor of refrigerantFactors) {
+    await prisma.refrigerantFactor.create({
+      data: factor,
+    });
+    console.log(`✅ Created refrigerant factor: ${factor.refrigerantType}`);
+  }
+
+  console.log(`\n✅ Seeded ${refrigerantFactors.length} refrigerant factors`);
+
+  // ==========================================
+  // SEED WASTEWATER FACTORS
+  // ==========================================
+  console.log('\n💧 Seeding Wastewater Factors...');
+
+  const wastewaterFactors = [
+    {
+      wastewaterType: 'domestic',
+      waterPerEmpDay: 0.1,  // A*B trong công thức C=0.1*A*B (m³/người/ngày)
+      efCo2ePerM3: 0.0004,  // Hệ số D trong công thức D=C*0.0004 (tCO2e/m³)
+      country: 'VN',
+      year: 2024,
+      source: 'Hướng dẫn kiểm kê khí nhà kính - Bộ TN&MT',
+    },
+  ];
+
+  for (const factor of wastewaterFactors) {
+    await prisma.wastewaterFactor.create({
+      data: factor,
+    });
+    console.log(`✅ Created wastewater factor: ${factor.wastewaterType}`);
+  }
+
+  console.log(`\n✅ Seeded ${wastewaterFactors.length} wastewater factors`);
+
+  // ==========================================
+  // SEED ELECTRICITY EMISSION FACTORS
+  // ==========================================
+  console.log('\n⚡ Seeding Electricity Emission Factors...');
+
+  const electricityFactors = [
+    {
+      country: 'VN',
+      region: 'National Grid',
+      year: 2023,
+      efCo2PerKwh: 0.6592,  // tCO2/MWh = 0.6592 kgCO2/kWh
+      unitType: 'kgCO2/kWh',
+      source: 'Quyết định Bộ TN&MT về hệ số phát thải lưới điện quốc gia',
+    },
+  ];
+
+  for (const factor of electricityFactors) {
+    await prisma.electricityEmissionFactor.create({
+      data: factor,
+    });
+    console.log(`✅ Created electricity factor: ${factor.region} ${factor.year}`);
+  }
+
+  console.log(`\n✅ Seeded ${electricityFactors.length} electricity emission factors`);
+
   console.log('\n🎉 Database seeding completed successfully!');
   console.log('\n📧 Test Credentials:');
   console.log('   System Admin: admin@greentrack.com / Password123!');

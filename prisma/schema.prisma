@@ -102,6 +102,9 @@ model GhgReport {
   facility                     Facility                     @relation(fields: [facilityId], references: [id], onDelete: Cascade)
   scope1StationaryCombustions  Scope1StationaryCombustion[]
   scope1MobileCombustions      Scope1MobileCombustion[]
+  scope1RefrigerantLeakages    Scope1RefrigerantLeakage[]
+  domesticWastewaterEmissions  DomesticWastewaterEmission[]
+  scope2ElectricityEmissions   Scope2ElectricityEmission[]
 
   @@map("ghg_reports")
 }
@@ -220,6 +223,176 @@ model Scope1MobileCombustion {
   fuelEmissionFactor FuelEmissionFactor @relation(fields: [fuelEmissionFactorId], references: [id], onDelete: Restrict)
 
   @@map("scope1_mobile_combustion")
+}
+
+// ==========================================
+// REFRIGERANT FACTORS (Hệ số môi chất lạnh)
+// ==========================================
+
+model RefrigerantFactor {
+  id               BigInt   @id @default(autoincrement())
+  refrigerantType  String   @map("refrigerant_type") @db.VarChar(50)  // R23, R32, R134a, R22, R410A,...
+  gwp              Decimal  @db.Decimal(20, 6)  // GWP
+  hscd             Decimal  @db.Decimal(20, 6)  // HSCD [tấn/kg], thường 0.001
+
+  country          String?  @db.VarChar(50)  // 'VN' hoặc null = mặc định
+  year             Int?
+  source           String?  @db.Text  // IPCC AR4 / AR5 / QĐ Bộ TNMT...
+  isActive         Boolean  @default(true) @map("is_active")
+
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  scope1RefrigerantLeakages Scope1RefrigerantLeakage[]
+
+  @@map("refrigerant_factors")
+}
+
+// ==========================================
+// SCOPE 1 - REFRIGERANT LEAKAGE (Rò rỉ môi chất lạnh)
+// ==========================================
+
+model Scope1RefrigerantLeakage {
+  id                    BigInt   @id @default(autoincrement())
+  ghgReportId           BigInt   @map("ghg_report_id")
+  refrigerantFactorId   BigInt?  @map("refrigerant_factor_id")
+
+  // User input
+  month              Int      @db.Int
+  sourceName         String?  @map("source_name") @db.VarChar(255)  // Nguồn phát tán (khu vực, thiết bị...)
+  refrigerantType    String   @map("refrigerant_type") @db.VarChar(50)  // R23, R32, R134a, R22, R410A,...
+  rechargeAmount     Decimal  @map("recharge_amount") @db.Decimal(20, 4)  // Lượng nạp bổ sung (kg)
+  equipmentCount     Int?     @map("equipment_count") @db.Int  // Số lượng thiết bị
+  dataSource         String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot
+  gwp                Decimal? @db.Decimal(20, 6)  // GWP (B)
+  hscd               Decimal? @db.Decimal(20, 6)  // HSCD [tấn/kg], thường = 0.001 (C)
+
+  // Kết quả tính toán
+  emissionCo2e       Decimal? @map("emission_co2e") @db.Decimal(20, 6)  // D = A * B * C (tCO2e/năm)
+
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport          @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  refrigerantFactor  RefrigerantFactor? @relation(fields: [refrigerantFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope1_refrigerant_leakage")
+}
+
+// ==========================================
+// WASTEWATER FACTORS (Hệ số nước thải)
+// ==========================================
+
+model WastewaterFactor {
+  id                BigInt   @id @default(autoincrement())
+  wastewaterType    String   @map("wastewater_type") @db.VarChar(100)  // 'domestic', 'industrial'...
+  waterPerEmpDay    Decimal  @map("water_per_emp_day") @db.Decimal(20, 6)  // 0.1 m³/người/ngày
+  efCo2ePerM3       Decimal  @map("ef_co2e_per_m3") @db.Decimal(20, 6)  // 0.0004 tCO2e/m³
+
+  country           String?  @db.VarChar(50)  // 'VN'...
+  year              Int?
+  source            String?  @db.Text  // Tài liệu: hướng dẫn KT KNK,...
+  isActive          Boolean  @default(true) @map("is_active")
+
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  domesticWastewaterEmissions DomesticWastewaterEmission[]
+
+  @@map("wastewater_factors")
+}
+
+// ==========================================
+// DOMESTIC WASTEWATER EMISSIONS (Nước thải sinh hoạt)
+// ==========================================
+
+model DomesticWastewaterEmission {
+  id                   BigInt   @id @default(autoincrement())
+  ghgReportId          BigInt   @map("ghg_report_id")
+  wastewaterFactorId   BigInt?  @map("wastewater_factor_id")
+
+  // User input
+  month              Int      @db.Int
+  workingDays        Int      @map("working_days") @db.Int  // A - Số ngày làm việc
+  employeeCount      Int      @map("employee_count") @db.Int  // B - Số lượng nhân viên
+  dataSource         String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot
+  waterPerEmpDay     Decimal? @map("water_per_emp_day") @db.Decimal(20, 6)  // 0.1 m³/người/ngày
+  efCo2ePerM3        Decimal? @map("ef_co2e_per_m3") @db.Decimal(20, 6)  // 0.0004 tCO2e/m³
+
+  // Kết quả tính toán
+  wastewaterVolume   Decimal? @map("wastewater_volume") @db.Decimal(20, 6)  // C = waterPerEmpDay * A * B (m³)
+  emissionCo2e       Decimal? @map("emission_co2e") @db.Decimal(20, 6)  // D = C * efCo2ePerM3
+
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport         @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  wastewaterFactor   WastewaterFactor? @relation(fields: [wastewaterFactorId], references: [id], onDelete: Restrict)
+
+  @@map("domestic_wastewater_emissions")
+}
+
+// ==========================================
+// ELECTRICITY EMISSION FACTORS (Hệ số phát thải điện)
+// ==========================================
+
+model ElectricityEmissionFactor {
+  id             BigInt   @id @default(autoincrement())
+  country        String   @db.VarChar(50)  // 'VN'
+  region         String?  @db.VarChar(50)  // 'National Grid', 'MB', 'MN'... nếu tách theo miền
+  year           Int      @db.Int  // Năm áp dụng (vd: 2023)
+  efCo2PerKwh    Decimal  @map("ef_co2_per_kwh") @db.Decimal(20, 6)  // B - tCO2e/MWh hoặc kgCO2/kWh
+
+  unitType       String?  @map("unit_type") @db.VarChar(20)  // 'tCO2/MWh' hoặc 'kgCO2/kWh'
+  source         String?  @db.Text  // Quyết định/Báo cáo công bố EF điện
+  isActive       Boolean  @default(true) @map("is_active")
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  scope2ElectricityEmissions Scope2ElectricityEmission[]
+
+  @@map("electricity_emission_factors")
+}
+
+// ==========================================
+// SCOPE 2 - ELECTRICITY EMISSIONS (Phát thải điện)
+// ==========================================
+
+model Scope2ElectricityEmission {
+  id                      BigInt   @id @default(autoincrement())
+  ghgReportId             BigInt   @map("ghg_report_id")
+  electricityFactorId     BigInt?  @map("electricity_factor_id")
+
+  // User input
+  month                Int      @db.Int
+  electricityAmount    Decimal  @map("electricity_amount") @db.Decimal(20, 4)  // A - Lượng điện (kWh)
+  unit                 String   @db.VarChar(20)  // 'kWh'
+  dataSource           String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot
+  efCo2PerKwh          Decimal? @map("ef_co2_per_kwh") @db.Decimal(20, 6)  // B - Hệ số phát thải
+
+  // Kết quả tính toán
+  emissionCo2e         Decimal? @map("emission_co2e") @db.Decimal(20, 6)  // C = (A/1000) * B (tCO2e)
+
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport               GhgReport                   @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  electricityFactor       ElectricityEmissionFactor?  @relation(fields: [electricityFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope2_electricity_emissions")
 }
 
 

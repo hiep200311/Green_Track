@@ -41,4 +41,28 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.scope1MobileCombustion;
   }
 
+  get refrigerantFactor() {
+    return this.prisma.refrigerantFactor;
+  }
+
+  get scope1RefrigerantLeakage() {
+    return this.prisma.scope1RefrigerantLeakage;
+  }
+
+  get wastewaterFactor() {
+    return this.prisma.wastewaterFactor;
+  }
+
+  get domesticWastewaterEmission() {
+    return this.prisma.domesticWastewaterEmission;
+  }
+
+  get electricityEmissionFactor() {
+    return this.prisma.electricityEmissionFactor;
+  }
+
+  get scope2ElectricityEmission() {
+    return this.prisma.scope2ElectricityEmission;
+  }
+
 }
