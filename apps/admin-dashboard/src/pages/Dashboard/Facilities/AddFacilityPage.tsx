@@ -25,40 +25,6 @@ import {
 /* 1. CONSTANTS & TYPES                                  */
 /* ===================================================== */
 
-// --- Options ---
-const FIXED_FUELS = [
-  { name: "Dầu DO (Diesel)", unit: "Lít", factor: 2.68 }, 
-  { name: "Dầu FO (Mazut)", unit: "Lít", factor: 3.1 },
-  { name: "Dầu thô", unit: "Lít", factor: 3.0 },
-  { name: "Xăng (Gasoline)", unit: "Lít", factor: 2.3 },
-  { name: "Khí hóa lỏng (LPG)", unit: "Kg", factor: 2.9 },
-  { name: "Khí tự nhiên (NG)", unit: "m3", factor: 1.9 },
-  { name: "Than đá (Antraxit)", unit: "Kg", factor: 2.4 },
-  { name: "Than sub-bitum", unit: "Kg", factor: 2.2 },
-  { name: "Sinh khối (Biomass)", unit: "Kg", factor: 0.1 }, 
-  { name: "Than củi (Charcoal)", unit: "Kg", factor: 0.5 },
-];
-
-const MOBILE_FUELS = [
-  { name: "Xăng (Gasoline)", unit: "Lít", factor: 2.3 },
-  { name: "Dầu DO (Diesel)", unit: "Lít", factor: 2.68 },
-  { name: "Khí hóa lỏng (LPG)", unit: "Kg", factor: 2.9 },
-  { name: "Khí tự nhiên (NG)", unit: "Kg", factor: 2.7 },
-];
-
-const REFRIGERANTS = [
-  { name: "R23", gwp: 14800 },
-  { name: "R32", gwp: 675 },
-  { name: "R134a", gwp: 1430 },
-  { name: "R22", gwp: 1810 },
-  { name: "R123", gwp: 77 },
-  { name: "R410A", gwp: 2088 },
-  { name: "R404A", gwp: 3922 },
-  { name: "R407C", gwp: 1774 },
-  { name: "CO2", gwp: 1 },
-];
-
-const DATA_SOURCES = ["Hóa đơn GTGT", "Sổ nhật ký vận hành", "Đồng hồ đo đếm", "Báo cáo kho", "Khác"];
 
 // --- Interfaces ---
 

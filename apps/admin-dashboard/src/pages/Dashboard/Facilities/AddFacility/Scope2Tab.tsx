@@ -82,15 +82,6 @@ const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange }) => {
               </tfoot>
             </table>
           </div>
-          <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <p className="text-xs text-slate-600">
-              <strong className="text-blue-700">Lưu ý:</strong> Hệ số phát thải lưới điện Việt Nam hiện tại: 
-              <span className="font-bold text-blue-800"> 0.7221 kgCO2e/kWh</span> (theo MONRE)
-            </p>
-            <p className="text-xs text-slate-500 mt-1 italic">
-              Phát thải ước tính = Tổng điện tiêu thụ × 0.7221 / 1000 = <strong>{(totalElectricity * 0.7221 / 1000).toFixed(2)} tCO2e</strong>
-            </p>
-          </div>
         </div>
 
       </SectionCard>

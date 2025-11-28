@@ -17,7 +17,7 @@ export const MOBILE_FUELS = [
   { name: "Xăng (Gasoline)", unit: "Lít", factor: 2.3 },
   { name: "Dầu DO (Diesel)", unit: "Lít", factor: 2.68 },
   { name: "Khí hóa lỏng (LPG)", unit: "Kg", factor: 2.9 },
-  { name: "Khí tự nhiên (NG)", unit: "Kg", factor: 2.7 },
+  { name: "Khí tự nhiên (CNG)", unit: "Kg", factor: 2.7 },
 ];
 
 // Refrigerants with GWP values
