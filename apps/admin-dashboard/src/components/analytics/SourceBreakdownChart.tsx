@@ -4,7 +4,7 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 import {
   PieChart,
   Pie,
@@ -12,8 +12,8 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-} from "recharts";
-import { pieChartData } from "../../data/analyticsData";
+} from 'recharts';
+import { pieChartData } from '@/mocks/analyticsData';
 
 export const SourceBreakdownChart = () => {
   return (
@@ -50,10 +50,10 @@ export const SourceBreakdownChart = () => {
               </Pie>
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#fff",
-                  borderRadius: "8px",
-                  border: "1px solid #e2e8f0",
-                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                  backgroundColor: '#fff',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
                 }}
               />
               <Legend
@@ -61,7 +61,7 @@ export const SourceBreakdownChart = () => {
                 verticalAlign="bottom"
                 align="center"
                 iconType="circle"
-                wrapperStyle={{ paddingTop: "20px", fontSize: "12px" }}
+                wrapperStyle={{ paddingTop: '20px', fontSize: '12px' }}
               />
             </PieChart>
           </ResponsiveContainer>

@@ -4,7 +4,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -12,9 +12,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { scopeData } from "@/data/reportData";
-import { Layers } from "lucide-react";
+} from '@/components/ui/table';
+import { scopeData } from '@/mocks/dashboardData';
+import { Layers } from 'lucide-react';
 
 export const ScopeBreakdown = () => {
   return (

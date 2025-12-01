@@ -1,0 +1,85 @@
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { ArrowLeft, Plus, FileText } from 'lucide-react';
+import { EmissionCategory, scopes } from '@/mocks/emissionsData';
+import StationaryEmissionTable from './categories/StationaryEmissionTable';
+import MobileEmissionTable from './categories/MobileEmissionTable';
+import FugitiveEmissionTable from './categories/FugitiveEmissionTable';
+import WastewaterEmissionTable from './categories/WastewaterEmissionTable';
+import ElectricityEmissionTable from './categories/ElectricityEmissionTable';
+
+interface DetailViewProps {
+  category: EmissionCategory;
+  onBack: () => void;
+}
+
+const DetailView = ({ category, onBack }: DetailViewProps) => {
+  const scope = scopes.find((s) => s.id === category.scopeId);
+
+  const renderContent = () => {
+    switch (category.id) {
+      case 'stationary':
+        return <StationaryEmissionTable />;
+      case 'transport':
+        return <MobileEmissionTable />;
+      case 'refrigerant':
+        return <FugitiveEmissionTable />;
+      case 'wastewater':
+        return <WastewaterEmissionTable />;
+      case 'electricity':
+        return <ElectricityEmissionTable />;
+      default:
+        return (
+          <div className="p-8 text-center text-slate-500">
+            Chưa có dữ liệu chi tiết cho danh mục này.
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="w-full min-w-0 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onBack}
+            className="hover:bg-slate-100 -ml-2"
+          >
+            <ArrowLeft className="h-5 w-5 text-slate-600" />
+          </Button>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-slate-900">
+              {category.title}
+            </h1>
+            <Badge className={`${scope?.badgeColor} text-white border-0`}>
+              {scope?.title}
+            </Badge>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button className="bg-slate-900 hover:bg-slate-800 text-white shadow-md">
+            <Plus className="mr-2 h-4 w-4" />
+            THÊM THIẾT BỊ / HOẠT ĐỘNG
+          </Button>
+        </div>
+      </div>
+
+      {/* Main Content Card */}
+      <Card className="border-slate-200 shadow-sm overflow-hidden w-full">
+        <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
+          <FileText className="h-4 w-4 text-slate-500" />
+          <span className="text-sm font-medium text-slate-700">
+            Chi tiết số liệu hoạt động
+          </span>
+        </div>
+        <div className="w-full relative">{renderContent()}</div>
+      </Card>
+    </div>
+  );
+};
+
+export default DetailView;

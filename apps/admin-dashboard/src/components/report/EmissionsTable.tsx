@@ -4,7 +4,7 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -12,9 +12,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { emissionsData } from "@/data/reportData";
-import { ArrowUpRight, CloudFog } from "lucide-react";
+} from '@/components/ui/table';
+import { emissionsData } from '@/mocks/dashboardData';
+import { ArrowUpRight, CloudFog } from 'lucide-react';
 
 export const EmissionsTable = () => {
   const emissionGases = Object.keys(emissionsData);
@@ -61,18 +61,18 @@ export const EmissionsTable = () => {
           </TableHeader>
           <TableBody>
             {emissionGases.map((gas) => {
-              const isTotalRow = gas === "Tổng CO₂e";
+              const isTotalRow = gas === 'Tổng CO₂e';
               return (
                 <TableRow
                   key={gas}
                   className={
                     isTotalRow
-                      ? "bg-primary/5 font-semibold hover:bg-primary/10"
-                      : ""
+                      ? 'bg-primary/5 font-semibold hover:bg-primary/10'
+                      : ''
                   }
                 >
                   <TableCell className="font-medium">
-                    {gas === "Tổng CO₂e" ? "TỔNG CỘNG" : gas}
+                    {gas === 'Tổng CO₂e' ? 'TỔNG CỘNG' : gas}
                   </TableCell>
                   <TableCell className="text-right font-bold text-primary">
                     {emissionsData[gas].total}

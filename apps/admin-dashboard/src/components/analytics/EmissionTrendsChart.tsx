@@ -4,7 +4,7 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 import {
   AreaChart,
   Area,
@@ -14,8 +14,8 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
-} from "recharts";
-import { areaChartData } from "../../data/analyticsData";
+} from 'recharts';
+import { areaChartData } from '@/mocks/analyticsData';
 
 export const EmissionTrendsChart = () => {
   return (
@@ -55,25 +55,25 @@ export const EmissionTrendsChart = () => {
                 dataKey="name"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#64748b", fontSize: 12 }}
+                tick={{ fill: '#64748b', fontSize: 12 }}
                 dy={10}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "#64748b", fontSize: 12 }}
+                tick={{ fill: '#64748b', fontSize: 12 }}
                 unit=" t"
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#fff",
-                  borderRadius: "8px",
-                  border: "1px solid #e2e8f0",
-                  boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                  backgroundColor: '#fff',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
                 }}
-                itemStyle={{ fontSize: "12px", fontWeight: 500 }}
+                itemStyle={{ fontSize: '12px', fontWeight: 500 }}
               />
-              <Legend wrapperStyle={{ paddingTop: "20px" }} iconType="circle" />
+              <Legend wrapperStyle={{ paddingTop: '20px' }} iconType="circle" />
               <Area
                 type="monotone"
                 dataKey="myCompany"
