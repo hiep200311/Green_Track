@@ -35,13 +35,13 @@ export const ElectricityTable = ({ data }: ElectricityTableProps) => {
             <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-slate-50 border-r border-slate-200 text-left px-4 min-w-[150px]">
               Cơ sở
             </TableHead>
-            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 border-t-2 border-t-orange-400 text-center min-w-[150px]">
+            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center min-w-[150px]">
               Điện năng tiêu thụ (kWh)
             </TableHead>
-            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-emerald-50 border-r border-slate-200 border-t-2 border-t-emerald-500 text-center min-w-[150px]">
+            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-emerald-50 border-r border-slate-200 text-center min-w-[150px]">
               Hệ số phát thải lưới điện
             </TableHead>
-            <TableHead className="h-auto py-2 font-bold text-rose-700 whitespace-nowrap bg-rose-50 border-t-2 border-t-rose-500 text-center min-w-[150px]">
+            <TableHead className="h-auto py-2 font-bold text-rose-700 whitespace-nowrap bg-rose-50 text-center min-w-[150px]">
               Phát thải (tCO2e)
             </TableHead>
           </TableRow>

@@ -104,7 +104,7 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                 {/* Activity Data Group - Professional Orange Theme */}
                 <TableHead
                   rowSpan={2}
-                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 border-t-2 border-t-orange-400 text-center align-middle min-w-[120px]"
+                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center align-middle min-w-[120px]"
                 >
                   Lượng
                   <br />
@@ -112,13 +112,13 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                 </TableHead>
                 <TableHead
                   rowSpan={2}
-                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 border-t-2 border-t-orange-400 text-center align-middle min-w-[80px]"
+                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center align-middle min-w-[80px]"
                 >
                   Đơn vị
                 </TableHead>
                 <TableHead
                   rowSpan={2}
-                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 border-t-2 border-t-orange-400 text-center align-middle min-w-[100px]"
+                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center align-middle min-w-[100px]"
                 >
                   KL
                   <br />
@@ -126,13 +126,13 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                 </TableHead>
                 <TableHead
                   rowSpan={2}
-                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 border-t-2 border-t-orange-400 text-center align-middle min-w-[120px]"
+                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center align-middle min-w-[120px]"
                 >
                   Khối lượng (GG)
                 </TableHead>
                 <TableHead
                   rowSpan={2}
-                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 border-t-2 border-t-orange-400 text-center align-middle min-w-[120px]"
+                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center align-middle min-w-[120px]"
                 >
                   HSCDNL
                   <br />
@@ -144,13 +144,13 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                 {/* Emission Factors Group - Professional Emerald Theme */}
                 <TableHead
                   rowSpan={2}
-                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-emerald-50 border-r border-slate-200 border-t-2 border-t-emerald-500 text-center align-middle min-w-[120px]"
+                  className="h-auto py-3 font-semibold text-slate-700 whitespace-nowrap bg-emerald-50 border-r border-slate-200 text-center align-middle min-w-[120px]"
                 >
                   NL tiêu thụ
                 </TableHead>
                 <TableHead
                   colSpan={3}
-                  className="h-auto py-2 font-bold text-slate-700 whitespace-nowrap bg-emerald-50 border-r border-slate-200 border-t-2 border-t-emerald-500 text-center border-b border-slate-200"
+                  className="h-auto py-2 font-bold text-slate-700 whitespace-nowrap bg-emerald-50 border-r border-slate-200 text-center border-b border-slate-200"
                 >
                   Hệ số phát thải
                 </TableHead>
@@ -158,7 +158,7 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                 {/* Emissions Output Group - Professional Violet Theme */}
                 <TableHead
                   colSpan={3}
-                  className="h-auto py-2 font-bold text-slate-700 whitespace-nowrap bg-violet-50 border-r border-slate-200 border-t-2 border-t-violet-500 text-center border-b border-slate-200"
+                  className="h-auto py-2 font-bold text-slate-700 whitespace-nowrap bg-violet-50 border-r border-slate-200 text-center border-b border-slate-200"
                 >
                   Lượng Phát thải
                 </TableHead>
@@ -166,7 +166,7 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                 {/* Total CO2 - Professional Rose Theme */}
                 <TableHead
                   rowSpan={2}
-                  className="h-auto py-3 font-bold text-slate-700 whitespace-nowrap bg-rose-50 border-t-2 border-t-rose-500 text-center align-middle min-w-[140px]"
+                  className="h-auto py-3 font-bold text-slate-700 whitespace-nowrap bg-rose-50 text-center align-middle min-w-[140px]"
                 >
                   Phát thải CO2
                   <br />
