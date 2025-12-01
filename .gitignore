@@ -160,3 +160,11 @@ temp/
 !.yarn/releases
 !.yarn/plugins
 .pnp.*
+
+
+# ==========================================
+# Imgaes and Media
+# ==========================================
+*.psd
+uploads/
+media/

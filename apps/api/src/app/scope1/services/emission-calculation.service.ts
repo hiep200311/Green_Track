@@ -37,7 +37,7 @@ export interface EmissionCalculationResult {
 }
 
 @Injectable()
-export class EmissionCalculationService {
+export class Scope1EmissionCalculationService {
   /**
    * Tính toán phát thải theo công thức từ hình ảnh
    * 

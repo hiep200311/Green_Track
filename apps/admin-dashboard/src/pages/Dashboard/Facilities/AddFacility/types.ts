@@ -51,6 +51,15 @@ export interface EmissionSourceItem {
 
 // Main Facility Form Data
 export interface FacilityFormData {
+  // ========== NEW: Facility & Report Selection ==========
+  selectedFacilityId?: string; // For selecting existing facility
+  reportYear: number; // Year for GHG report (e.g., 2024, 2025)
+  reportPeriodStart: string; // Date (YYYY-MM-DD)
+  reportPeriodEnd: string; // Date (YYYY-MM-DD)
+  reportControlMethod: 'control' | 'operation';
+  reportDescription: string;
+
+  // ========== FACILITY-LEVEL DATA (persists across years) ==========
   // 1. Thông tin chung
   facilityName: string; 
   capacity: string; 
@@ -63,10 +72,25 @@ export interface FacilityFormData {
   repNationality: string; 
   repTitle: string; 
   repContactAddress: string;
+
+  // 3. Danh mục thiết bị
+  machineList: MachineItem[];
+
+  // 4. Quy trình sản xuất
+  productionImage: File | null;
+  productionImageUrl?: string; // For displaying existing images
+  productionDescription: string;
+
+  // 5. Xử lý nước thải
+  hasWastewaterTreatment: boolean;
+  wastewaterTreatmentImage: File | null;
+  wastewaterTreatmentImageUrl?: string;
+  wastewaterTreatmentDescription: string;
   
-  // 3. Quy mô & Ranh giới
+  // ========== REPORT-LEVEL DATA (reset each year) ==========
+  // 6. Quy mô & Ranh giới
   landArea: string;
-  boundaryMethod: 'control' | 'financial';
+  boundaryMethod: 'OPERATIONAL_CONTROL' | 'FINANCIAL_CONTROL';
   projectLocation: string;
   reportBoundaryDescription: string;
   emissionSources: EmissionSourceItem[]; // Phạm vi nhận diện nguồn phát thải
@@ -74,32 +98,27 @@ export interface FacilityFormData {
   designCapacity: string;
   initialCapital: string;
 
-  // 4. Ranh giới địa lý
+  // 7. Ranh giới địa lý
   boundaryEast: string; 
   boundaryWest: string; 
   boundarySouth: string; 
   boundaryNorth: string;
   
-  // 5. Hạ tầng
+  // 8. Hạ tầng
   infrastructureList: InfrastructureItem[];
-  
-  // 6. Danh mục thiết bị
-  machineList: MachineItem[];
-  productionImage: File | null;
-  productionDescription: string;
 
-  // 7. Scope 1 Data
+  // 9. Scope 1 Data
   fixedCombustion: CombustionItem[];
   mobileCombustion: CombustionItem[];
   fugitiveEmissions: FugitiveItem[];
   wastewater: MonthlyData[];
 
-  // 8. Scope 2 Data
+  // 10. Scope 2 Data
   electricity: MonthlyData[];
 }
 
 // Tab Navigation
-export type TabType = 'general' | 'scope1' | 'scope2' | 'output';
+export type TabType = 'general' | 'scope1' | 'scope2' | 'overview' | 'output';
 
 // Emission Results
 export interface EmissionResults {

@@ -2,6 +2,7 @@ import React, { ChangeEvent, useState } from "react";
 import { Building2, Scale, Factory, ImageIcon, Trash2, Plus } from "lucide-react";
 import { FacilityFormData } from "./types";
 import { EMISSION_SOURCE_CONFIG } from "./emissionSourceConfig";
+import { uploadProcessImage } from "../../../../services/facility.service";
 
 interface GeneralInfoTabProps {
   form: FacilityFormData;
@@ -38,17 +39,135 @@ const InputField: React.FC<any> = ({ label, className = "", ...props }) => (
 
 const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepChange, onAddRow, onRemoveRow }) => {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [wastewaterPreview, setWastewaterPreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       onChange('productionImage', file);
       setPreviewImage(URL.createObjectURL(file));
+      
+      // Upload immediately
+      setIsUploading(true);
+      try {
+        const result = await uploadProcessImage(file);
+        onChange('productionImageUrl', result.url);
+      } catch (error) {
+        console.error('Failed to upload image:', error);
+        alert('❌ Lỗi khi upload ảnh');
+      } finally {
+        setIsUploading(false);
+      }
+    }
+  };
+
+  const handleWastewaterImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      onChange('wastewaterTreatmentImage', file);
+      setWastewaterPreview(URL.createObjectURL(file));
+      
+      // Upload immediately
+      setIsUploading(true);
+      try {
+        const result = await uploadProcessImage(file);
+        onChange('wastewaterTreatmentImageUrl', result.url);
+      } catch (error) {
+        console.error('Failed to upload wastewater image:', error);
+        alert('❌ Lỗi khi upload ảnh xử lý nước thải');
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
 
   return (
     <div>
+      {/* 0. CHỌN CƠ SỞ & NĂM BÁO CÁO */}
+      <SectionCard title="0. Chọn Cơ sở & Năm Báo cáo" icon={Building2} subtitle="Chọn cơ sở hiện có hoặc tạo mới, và chỉ định năm kiểm kê">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+          {/* Facility Selection */}
+          <div className="w-full">
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Cơ sở</label>
+            <select
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              value={form.selectedFacilityId || ''}
+              onChange={(e) => {
+                const facilityId = e.target.value;
+                onChange('selectedFacilityId', facilityId || undefined);
+                // TODO: If facility selected, fetch and prefill facility-level data
+                // TODO: Call API: GET /api/facilities/:id/with-data
+              }}
+            >
+              <option value="">➕ Tạo cơ sở mới</option>
+              {/* TODO: Map existing facilities from API */}
+              {/* <option value="1">Facility 1</option> */}
+            </select>
+          </div>
+
+          {/* Report Year */}
+          <div className="w-full">
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Năm Báo cáo</label>
+            <select
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              value={form.reportYear}
+              onChange={(e) => {
+                const year = parseInt(e.target.value);
+                onChange('reportYear', year);
+                onChange('reportPeriodStart', `${year}-01-01`);
+                onChange('reportPeriodEnd', `${year}-12-31`);
+                // TODO: Check if report exists for this facility + year
+                // TODO: If exists, warn user or load existing report data
+              }}
+            >
+              {[...Array(5)].map((_, i) => {
+                const year = new Date().getFullYear() - i;
+                return <option key={year} value={year}>{year}</option>;
+              })}
+            </select>
+          </div>
+        </div>
+
+        {/* Report Period */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <InputField
+            type="date"
+            label="Ngày bắt đầu kỳ kiểm kê"
+            value={form.reportPeriodStart}
+            onChange={(e: any) => onChange('reportPeriodStart', e.target.value)}
+          />
+          <InputField
+            type="date"
+            label="Ngày kết thúc kỳ kiểm kê"
+            value={form.reportPeriodEnd}
+            onChange={(e: any) => onChange('reportPeriodEnd', e.target.value)}
+          />
+          <div className="w-full">
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Phương pháp Kiểm soát</label>
+            <select
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              value={form.reportControlMethod}
+              onChange={(e: any) => onChange('reportControlMethod', e.target.value)}
+            >
+              <option value="control">Kiểm soát hoạt động</option>
+              <option value="operation">Vận hành</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="block text-sm font-semibold text-slate-700 mb-1.5">Mô tả Báo cáo</label>
+          <textarea
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            rows={3}
+            value={form.reportDescription}
+            onChange={(e) => onChange('reportDescription', e.target.value)}
+            placeholder="Mô tả ngắn gọn về báo cáo kiểm kê này..."
+          />
+        </div>
+      </SectionCard>
+
       {/* 1. THÔNG TIN CƠ SỞ */}
       <SectionCard title="1. Thông tin chung & Pháp lý" icon={Building2}>
         <div className="mb-6">
@@ -175,7 +294,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
           <div>
             <label className="text-sm font-bold text-slate-700 mb-2 block">2.2 Sơ đồ quy trình sản xuất</label>
             <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 cursor-pointer relative h-64 transition-colors">
-              {previewImage ? (
+              {isUploading ? (
+                <div className="text-center text-slate-600">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-3"></div>
+                  <p className="text-sm font-medium">Đang upload ảnh...</p>
+                </div>
+              ) : previewImage ? (
                 <img src={previewImage} className="h-full object-contain" alt="Process diagram" />
               ) : (
                 <div className="text-center text-slate-400">
@@ -188,12 +312,17 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 type="file" 
                 className="absolute inset-0 opacity-0 cursor-pointer" 
                 onChange={handleImageUpload} 
-                accept="image/*" 
+                accept="image/*"
+                disabled={isUploading}
               />
             </div>
-            {previewImage && (
+            {previewImage && !isUploading && (
               <button 
-                onClick={() => { setPreviewImage(null); onChange('productionImage', null); }} 
+                onClick={() => { 
+                  setPreviewImage(null); 
+                  onChange('productionImage', null);
+                  onChange('productionImageUrl', undefined);
+                }} 
                 className="mt-2 text-xs text-red-600 hover:underline"
               >
                 Xóa ảnh
@@ -214,6 +343,88 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               Mô tả chi tiết các công đoạn sản xuất, nguyên liệu đầu vào/ra, năng lượng sử dụng
             </p>
           </div>
+        </div>
+
+        {/* 2.4 Quy trình xử lý nước thải */}
+        <div className="border-t border-slate-100 pt-6 mt-6">
+          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4">2.4 Quy trình xử lý nước thải</h4>
+          
+          {/* Checkbox: Has wastewater treatment */}
+          <div className="mb-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.hasWastewaterTreatment}
+                onChange={(e) => onChange('hasWastewaterTreatment', e.target.checked)}
+                className="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500"
+              />
+              <span className="text-sm font-medium text-slate-700">
+                Cơ sở có hệ thống xử lý nước thải
+              </span>
+            </label>
+          </div>
+
+          {form.hasWastewaterTreatment && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Upload ảnh quy trình xử lý nước thải */}
+              <div>
+                <label className="text-sm font-semibold text-slate-700 mb-2 block">Sơ đồ quy trình xử lý</label>
+                <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 cursor-pointer relative h-64 transition-colors">
+                  {isUploading ? (
+                    <div className="text-center text-slate-600">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-3"></div>
+                      <p className="text-sm font-medium">Đang upload ảnh...</p>
+                    </div>
+                  ) : form.wastewaterTreatmentImageUrl || form.wastewaterTreatmentImage ? (
+                    <img 
+                      src={form.wastewaterTreatmentImage ? URL.createObjectURL(form.wastewaterTreatmentImage) : form.wastewaterTreatmentImageUrl} 
+                      className="h-full object-contain" 
+                      alt="Wastewater treatment diagram" 
+                    />
+                  ) : (
+                    <div className="text-center text-slate-400">
+                      <ImageIcon className="mx-auto mb-3" size={48} strokeWidth={1.5} />
+                      <p className="text-sm font-medium">Nhấn để tải ảnh sơ đồ quy trình</p>
+                      <p className="text-xs mt-1">PNG, JPG, JPEG (tối đa 5MB)</p>
+                    </div>
+                  )}
+                  <input 
+                    type="file" 
+                    className="absolute inset-0 opacity-0 cursor-pointer" 
+                    onChange={handleWastewaterImageUpload}
+                    accept="image/*"
+                    disabled={isUploading}
+                  />
+                </div>
+                {(form.wastewaterTreatmentImageUrl || form.wastewaterTreatmentImage) && !isUploading && (
+                  <button 
+                    onClick={() => { 
+                      setWastewaterPreview(null);
+                      onChange('wastewaterTreatmentImage', null); 
+                      onChange('wastewaterTreatmentImageUrl', undefined); 
+                    }} 
+                    className="mt-2 text-xs text-red-600 hover:underline"
+                  >
+                    Xóa ảnh
+                  </button>
+                )}
+              </div>
+
+              {/* Thuyết minh quy trình xử lý */}
+              <div>
+                <label className="text-sm font-semibold text-slate-700 mb-2 block">Thuyết minh quy trình xử lý</label>
+                <textarea 
+                  className="w-full h-64 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm" 
+                  placeholder="Mô tả quy trình xử lý nước thải: công nghệ, công suất, các bước xử lý..."
+                  value={form.wastewaterTreatmentDescription} 
+                  onChange={(e) => onChange("wastewaterTreatmentDescription", e.target.value)}
+                />
+                <p className="text-xs text-slate-500 mt-1.5">
+                  Mô tả chi tiết công nghệ xử lý, công suất xử lý, và hiệu quả xử lý
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </SectionCard>
 
@@ -272,11 +483,11 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
             <label className="block text-sm font-bold text-slate-700 mb-2">Ranh giới tổ chức</label>
             <div className="flex gap-4 mt-2">
               <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
-                <input type="radio" name="method" checked={form.boundaryMethod === 'control'} onChange={() => onChange('boundaryMethod', 'control')} className="text-emerald-600 focus:ring-emerald-500"/>
+                <input type="radio" name="method" checked={form.boundaryMethod === 'OPERATIONAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'OPERATIONAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500"/>
                 <span className="text-sm">Kiểm soát vận hành</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
-                <input type="radio" name="method" checked={form.boundaryMethod === 'financial'} onChange={() => onChange('boundaryMethod', 'financial')} className="text-emerald-600 focus:ring-emerald-500"/>
+                <input type="radio" name="method" checked={form.boundaryMethod === 'FINANCIAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'FINANCIAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500"/>
                 <span className="text-sm">Kiểm soát tài chính</span>
               </label>
             </div>

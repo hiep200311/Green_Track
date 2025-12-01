@@ -7,14 +7,21 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app/app.module';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 import helmet from 'helmet';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['log', 'error', 'warn', 'debug', 'verbose'],
   });
 
   const configService = app.get(ConfigService);
+
+  // Static files for uploads
+  app.useStaticAssets(join(__dirname, '..', '..', '..', 'uploads'), {
+    prefix: '/uploads',
+  });
 
   // Global prefix
   const apiPrefix = configService.get<string>('app.apiPrefix') || 'api/v1';

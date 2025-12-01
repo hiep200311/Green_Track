@@ -11,7 +11,11 @@ import TabNavigation from "./AddFacility/TabNavigation";
 import GeneralInfoTab from "./AddFacility/GeneralInfoTab";
 import Scope1Tab from "./AddFacility/Scope1Tab";
 import Scope2Tab from "./AddFacility/Scope2Tab";
+import OverviewTab from "./AddFacility/OverviewTab";
 import OutputTab from "./AddFacility/OutputTab";
+
+// Services
+import { saveCompleteFacility } from "../../../services/facility.service";
 
 const AddFacilityPage: React.FC = () => {
   const navigate = useNavigate();
@@ -20,31 +24,52 @@ const AddFacilityPage: React.FC = () => {
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
+    // NEW: Facility & Report Selection
+    selectedFacilityId: undefined,
+    reportYear: new Date().getFullYear(),
+    reportPeriodStart: `${new Date().getFullYear()}-01-01`,
+    reportPeriodEnd: `${new Date().getFullYear()}-12-31`,
+    reportControlMethod: 'control',
+    reportDescription: '',
+
+    // FACILITY-LEVEL DATA (persists across years)
     // 1. Thông tin chung
     facilityName: "", capacity: "", address: "", businessLicense: "",
     repName: "", repDob: "", repNationality: "Việt Nam", repTitle: "", repContactAddress: "",
     
-    // 2. Quy mô
-    landArea: "", boundaryMethod: 'control', projectLocation: "", reportBoundaryDescription: "", 
+    // 2. Danh mục thiết bị
+    machineList: [],
+
+    // 3. Quy trình sản xuất
+    productionImage: null,
+    productionImageUrl: undefined,
+    productionDescription: "",
+
+    // 4. Xử lý nước thải
+    hasWastewaterTreatment: false,
+    wastewaterTreatmentImage: null,
+    wastewaterTreatmentImageUrl: undefined,
+    wastewaterTreatmentDescription: "",
+    
+    // REPORT-LEVEL DATA (reset each year)
+    // 5. Quy mô
+    landArea: "", boundaryMethod: 'OPERATIONAL_CONTROL', projectLocation: "", reportBoundaryDescription: "", 
     emissionSources: [], // Phạm vi nhận diện nguồn phát thải
     workerCount: "", designCapacity: "", initialCapital: "",
     
-    // 3. Địa lý
+    // 6. Địa lý
     boundaryEast: "", boundaryWest: "", boundarySouth: "", boundaryNorth: "",
-    infrastructureList: [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
-    
-    // 4. Danh mục thiết bị
-    machineList: [],
-    productionImage: null,
-    productionDescription: "",
 
-    // 5. Scope 1 Data
+    // 7. Hạ tầng
+    infrastructureList: [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
+
+    // 8. Scope 1 Data
     fixedCombustion: [],
     mobileCombustion: [],
     fugitiveEmissions: [],
     wastewater: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "" })),
 
-    // 6. Scope 2 Data
+    // 9. Scope 2 Data
     electricity: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "", dataSource: "Hóa đơn điện lực" })),
   });
 
@@ -80,6 +105,8 @@ const AddFacilityPage: React.FC = () => {
         return form.fixedCombustion.length > 0 || form.mobileCombustion.length > 0 || form.fugitiveEmissions.length > 0;
       case 'scope2':
         return form.electricity.some(item => parseFloat(item.val1) > 0);
+      case 'overview':
+        return true; // Just a review page
       default:
         return true;
     }
@@ -96,7 +123,7 @@ const AddFacilityPage: React.FC = () => {
     if (validateTab(currentTab)) {
       setCompletedTabs(prev => new Set([...prev, currentTab]));
       
-      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'output'];
+      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'overview', 'output'];
       const currentIndex = tabs.indexOf(currentTab);
       if (currentIndex < tabs.length - 1) {
         setCurrentTab(tabs[currentIndex + 1]);
@@ -160,6 +187,8 @@ const AddFacilityPage: React.FC = () => {
             onDeepChange={handleDeepChange}
           />
         );
+      case 'overview':
+        return <OverviewTab form={form} />;
       case 'output':
         return <OutputTab results={results} />;
       default:
@@ -167,12 +196,21 @@ const AddFacilityPage: React.FC = () => {
     }
   };
 
-  const handleSave = () => {
-    // TODO: Call API to save data
+  const handleSave = async () => {
+    // TODO: Get actual company ID from auth context
+    const companyId = 1;
+
     console.log('Saving facility data:', form);
     console.log('Emission results:', results);
-    alert('Dữ liệu đã được lưu thành công! (Mock - chưa kết nối API)');
-    navigate('/facilities');
+
+    const result = await saveCompleteFacility(form, companyId);
+
+    if (result.success) {
+      alert('✅ Dữ liệu đã được lưu thành công!');
+      navigate('/facilities');
+    } else {
+      alert(`❌ Lỗi khi lưu dữ liệu: ${result.error}`);
+    }
   };
 
   return (
@@ -212,14 +250,25 @@ const AddFacilityPage: React.FC = () => {
         <div className="flex justify-between items-center pt-6 border-t border-slate-200">
           <button 
             type="button" 
-            onClick={() => navigate("/facilities")} 
+            onClick={() => {
+              if (currentTab === 'general') {
+                navigate("/facilities");
+              } else {
+                // Navigate back to previous tab
+                const tabs: TabType[] = ['general', 'scope1', 'scope2', 'overview', 'output'];
+                const currentIndex = tabs.indexOf(currentTab);
+                if (currentIndex > 0) {
+                  setCurrentTab(tabs[currentIndex - 1]);
+                }
+              }
+            }}
             className="px-6 py-3 bg-white border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
           >
-            Hủy bỏ
+            {currentTab === 'general' ? 'Hủy bỏ' : 'Quay lại'}
           </button>
           
           <div className="flex gap-3">
-            {currentTab !== 'output' && (
+            {currentTab !== 'output' && currentTab !== 'overview' && (
               <button 
                 type="button" 
                 onClick={handleNext}
@@ -228,14 +277,24 @@ const AddFacilityPage: React.FC = () => {
                 Tiếp theo <ChevronRight size={18}/>
               </button>
             )}
-            
-            {currentTab === 'output' && (
+
+            {currentTab === 'overview' && (
               <button 
                 type="button" 
                 onClick={handleSave}
                 className="px-8 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center gap-2 transition-all"
               >
                 <Save size={18}/> Lưu & Hoàn thành
+              </button>
+            )}
+            
+            {currentTab === 'output' && (
+              <button 
+                type="button" 
+                onClick={handleNext}
+                className="px-6 py-3 bg-slate-600 text-white rounded-lg font-bold hover:bg-slate-700 shadow-lg flex items-center gap-2 transition-all"
+              >
+                Xem kết quả <ChevronRight size={18}/>
               </button>
             )}
           </div>

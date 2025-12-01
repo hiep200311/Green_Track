@@ -8,6 +8,6 @@ import { PrismaModule } from '../prisma/prisma.module';
   imports: [PrismaModule],
   controllers: [ElectricityEmissionController],
   providers: [Scope2EmissionCalculationService, ElectricityEmissionService],
-  exports: [ElectricityEmissionService],
+  exports: [Scope2EmissionCalculationService, ElectricityEmissionService],
 })
 export class Scope2Module {}

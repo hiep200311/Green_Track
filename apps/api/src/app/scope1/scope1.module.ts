@@ -3,7 +3,7 @@ import { Scope1Controller } from './scope1.controller';
 import { RefrigerantLeakageController } from './controllers/refrigerant-leakage.controller';
 import { WastewaterEmissionController } from './controllers/wastewater-emission.controller';
 import { Scope1Service } from './services/scope1.service';
-import { Scope1EmissionCalculationService } from './services/scope1-emission-calculation.service';
+import { Scope1EmissionCalculationService } from './services/emission-calculation.service';
 import { RefrigerantLeakageService } from './services/refrigerant-leakage.service';
 import { WastewaterEmissionService } from './services/wastewater-emission.service';
 import { PrismaModule } from '../prisma/prisma.module';

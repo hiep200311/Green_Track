@@ -10,6 +10,8 @@ import { Scope1Module } from './scope1/scope1.module';
 import { Scope2Module } from './scope2/scope2.module';
 import { GhgReportModule } from './ghg-report/ghg-report.module';
 import { FacilityModule } from './facility/facility.module';
+import { UploadModule } from './upload/upload.module';
+import { ReportModule } from './report/report.module';
 import { allConfig } from '@green-track/shared/config';
 
 @Module({
@@ -31,6 +33,8 @@ import { allConfig } from '@green-track/shared/config';
     Scope2Module,
     GhgReportModule,
     FacilityModule,
+    UploadModule,
+    ReportModule,
   ],
   controllers: [AppController],
   providers: [

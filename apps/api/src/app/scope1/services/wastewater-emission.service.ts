@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { Scope1EmissionCalculationService } from './scope1-emission-calculation.service';
+import { Scope1EmissionCalculationService } from './emission-calculation.service';
 import {
   CreateWastewaterEmissionDto,
   WastewaterEmissionResponseDto,

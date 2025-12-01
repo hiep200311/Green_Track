@@ -13,6 +13,11 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.$disconnect();
   }
 
+  // Expose transaction method
+  get $transaction() {
+    return this.prisma.$transaction.bind(this.prisma);
+  }
+
   get user() {
     return this.prisma.user;
   }
@@ -63,6 +68,38 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
 
   get scope2ElectricityEmission() {
     return this.prisma.scope2ElectricityEmission;
+  }
+
+  get ghgEmissionScope() {
+    return this.prisma.ghgEmissionScope;
+  }
+
+  get legalRepresentative() {
+    return this.prisma.legalRepresentative;
+  }
+
+  get equipment() {
+    return this.prisma.equipment;
+  }
+
+  get productionProcess() {
+    return this.prisma.productionProcess;
+  }
+
+  get wastewaterTreatmentProcess() {
+    return this.prisma.wastewaterTreatmentProcess;
+  }
+
+  get reportGeographicBoundary() {
+    return this.prisma.reportGeographicBoundary;
+  }
+
+  get reportConstructionItem() {
+    return this.prisma.reportConstructionItem;
+  }
+
+  get reportScale() {
+    return this.prisma.reportScale;
   }
 
 }

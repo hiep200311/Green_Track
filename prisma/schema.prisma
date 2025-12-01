@@ -79,8 +79,94 @@ model Facility {
   // Relations
   company                      Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   ghgReports                   GhgReport[]
+  legalRepresentatives         LegalRepresentative[]
+  equipments                   Equipment[]
+  productionProcesses          ProductionProcess[]
+  wastewaterTreatmentProcesses WastewaterTreatmentProcess[]
 
   @@map("facilities")
+}
+
+// ==========================================
+// LEGAL REPRESENTATIVE (Đại diện pháp luật)
+// ==========================================
+
+model LegalRepresentative {
+  id             BigInt    @id @default(autoincrement())
+  facilityId     BigInt    @map("facility_id")
+  fullName       String    @map("full_name") @db.VarChar(255)
+  dateOfBirth    DateTime? @map("date_of_birth") @db.Date
+  nationality    String?   @db.VarChar(100)
+  positionTitle  String?   @map("position_title") @db.VarChar(255)
+  contactAddress String?   @map("contact_address") @db.Text
+  phone          String?   @db.VarChar(50)
+  email          String?   @db.VarChar(150)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  facility       Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("legal_representatives")
+}
+
+// ==========================================
+// EQUIPMENT (Danh mục thiết bị)
+// ==========================================
+
+model Equipment {
+  id            BigInt   @id @default(autoincrement())
+  facilityId    BigInt   @map("facility_id")
+  equipmentName String   @map("equipment_name") @db.VarChar(255)
+  brand         String?  @db.VarChar(255)
+  capacity      String?  @db.VarChar(255)
+  fuelType      String?  @map("fuel_type") @db.VarChar(255)
+  quantity      Int?     @db.Int
+  notes         String?  @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility      Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("equipments")
+}
+
+// ==========================================
+// PRODUCTION PROCESS (Quy trình sản xuất)
+// ==========================================
+
+model ProductionProcess {
+  id              BigInt   @id @default(autoincrement())
+  facilityId      BigInt   @map("facility_id")
+  processImageUrl String?  @map("process_image_url") @db.VarChar(500)
+  description     String?  @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility        Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("production_processes")
+}
+
+// ==========================================
+// WASTEWATER TREATMENT PROCESS (Quy trình xử lý nước thải)
+// ==========================================
+
+model WastewaterTreatmentProcess {
+  id              BigInt   @id @default(autoincrement())
+  facilityId      BigInt   @map("facility_id")
+  hasTreatment    Boolean  @map("has_treatment") @default(false)
+  processImageUrl String?  @map("process_image_url") @db.VarChar(500)
+  description     String?  @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility        Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("wastewater_treatment_processes")
 }
 
 // ==========================================
@@ -106,8 +192,81 @@ model GhgReport {
   domesticWastewaterEmissions  DomesticWastewaterEmission[]
   scope2ElectricityEmissions   Scope2ElectricityEmission[]
   ghgEmissionScopes            GhgEmissionScope[]
+  reportGeographicBoundaries   ReportGeographicBoundary[]
+  reportConstructionItems      ReportConstructionItem[]
+  reportScales                 ReportScale[]
 
   @@map("ghg_reports")
+}
+
+// ==========================================
+// REPORT GEOGRAPHIC BOUNDARY (Ranh giới địa lý của cơ sở)
+// ==========================================
+
+model ReportGeographicBoundary {
+  id            BigInt   @id @default(autoincrement())
+  ghgReportId   BigInt   @map("ghg_report_id")
+  eastBoundary  String?  @map("east_boundary") @db.Text
+  westBoundary  String?  @map("west_boundary") @db.Text
+  southBoundary String?  @map("south_boundary") @db.Text
+  northBoundary String?  @map("north_boundary") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport     GhgReport @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("report_geographic_boundaries")
+}
+
+// ==========================================
+// REPORT CONSTRUCTION ITEM (Hạng mục công trình)
+// ==========================================
+
+model ReportConstructionItem {
+  id          BigInt   @id @default(autoincrement())
+  ghgReportId BigInt   @map("ghg_report_id")
+  sortOrder   Int      @map("sort_order") @db.Int
+  itemName    String   @map("item_name") @db.VarChar(255)
+  areaM2      Decimal  @map("area_m2") @db.Decimal(20, 2)
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport   GhgReport @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("report_construction_items")
+}
+
+// ==========================================
+// REPORT SCALE (Quy mô cơ sở/dự án trong kỳ kiểm kê)
+// ==========================================
+
+enum BoundaryMethod {
+  OPERATIONAL_CONTROL
+  FINANCIAL_CONTROL
+
+  @@map("boundary_method")
+}
+
+model ReportScale {
+  id                      BigInt         @id @default(autoincrement())
+  ghgReportId             BigInt         @unique @map("ghg_report_id")
+  facilityAreaM2          Decimal?       @map("facility_area_m2") @db.Decimal(12, 2)
+  boundaryMethod          BoundaryMethod? @map("boundary_method")
+  projectLocation         String?        @map("project_location") @db.Text
+  emissionBoundaryDesc    String?        @map("emission_boundary_desc") @db.Text
+  laborCount              Int?           @map("labor_count") @db.Int
+  designCapacity          String?        @map("design_capacity") @db.VarChar(255)
+  initialCharterCapital   Decimal?       @map("initial_charter_capital") @db.Decimal(18, 2)
+  createdAt               DateTime       @default(now()) @map("created_at")
+  updatedAt               DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport               GhgReport      @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("report_scales")
 }
 
 // ==========================================
@@ -406,7 +565,7 @@ model GhgEmissionScope {
   scope             String   @db.VarChar(10)  // '1' | '2'
   category          String   @db.VarChar(255)  // 'stationary-combustion', 'mobile-combustion', 'wastewater', 'fugitive', 'electricity'
   sourceName        String?  @map("source_name") @db.VarChar(255)  // 'Dầu DO', 'Xăng', 'R23', 'Điện'...
-  activityOrEquipment Text?  @map("activity_or_equipment")  // Mô tả hoạt động/thiết bị
+  activityOrEquipment String? @map("activity_or_equipment") @db.Text  // Mô tả hoạt động/thiết bị
   ghgEmitted        String   @map("ghg_emitted") @db.VarChar(255)  // 'CO₂', 'CH₄, N₂O', 'HFCs'...
   notes             String?  @db.Text
   createdAt         DateTime @default(now()) @map("created_at")
