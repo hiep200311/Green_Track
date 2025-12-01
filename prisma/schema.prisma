@@ -105,6 +105,7 @@ model GhgReport {
   scope1RefrigerantLeakages    Scope1RefrigerantLeakage[]
   domesticWastewaterEmissions  DomesticWastewaterEmission[]
   scope2ElectricityEmissions   Scope2ElectricityEmission[]
+  ghgEmissionScopes            GhgEmissionScope[]
 
   @@map("ghg_reports")
 }
@@ -393,6 +394,28 @@ model Scope2ElectricityEmission {
   electricityFactor       ElectricityEmissionFactor?  @relation(fields: [electricityFactorId], references: [id], onDelete: Restrict)
 
   @@map("scope2_electricity_emissions")
+}
+
+// ==========================================
+// GHG EMISSION SCOPES (Phạm vi phát thải KNK)
+// ==========================================
+
+model GhgEmissionScope {
+  id                BigInt   @id @default(autoincrement())
+  ghgReportId       BigInt   @map("ghg_report_id")
+  scope             String   @db.VarChar(10)  // '1' | '2'
+  category          String   @db.VarChar(255)  // 'stationary-combustion', 'mobile-combustion', 'wastewater', 'fugitive', 'electricity'
+  sourceName        String?  @map("source_name") @db.VarChar(255)  // 'Dầu DO', 'Xăng', 'R23', 'Điện'...
+  activityOrEquipment Text?  @map("activity_or_equipment")  // Mô tả hoạt động/thiết bị
+  ghgEmitted        String   @map("ghg_emitted") @db.VarChar(255)  // 'CO₂', 'CH₄, N₂O', 'HFCs'...
+  notes             String?  @db.Text
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport         GhgReport @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("ghg_emission_scopes")
 }
 
 

@@ -285,26 +285,30 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
 
         {/* Phạm vi nhận diện nguồn phát thải */}
         <div className="mt-6">
-          <div className="flex justify-between items-center mb-3">
-            <label className="block text-sm font-bold text-slate-700">Phạm vi nhận diện nguồn phát thải khí nhà kính</label>
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 uppercase mb-1 tracking-wide">Phạm vi nhận diện nguồn phát thải khí nhà kính</h4>
+              <p className="text-xs text-slate-500">Bảng này giúp nhận diện các nguồn phát thải khí nhà kính trong phạm vi hoạt động của cơ sở</p>
+            </div>
             <button 
               type="button" 
               onClick={() => onAddRow('emissionSources', { scope: 'scope1', category: '', source: '', activity: '', ghg: '' })} 
-              className="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm"
+              className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
-              <Plus size={14} /> Thêm nguồn
+              <Plus size={16} /> Thêm nguồn
             </button>
           </div>
           
           <div className="overflow-x-auto border rounded-lg">
-            <table className="w-full text-sm text-left min-w-[800px]">
-              <thead className="bg-slate-50 font-semibold text-slate-600">
+            <table className="w-full text-xs text-left min-w-[1000px]">
+              <thead className="bg-slate-50 font-bold text-slate-700 border-b border-slate-200">
                 <tr>
                   <th className="p-3 w-32">Phạm vi</th>
-                  <th className="p-3">Nguồn phát thải</th>
-                  <th className="p-3">Hoạt động/thiết bị</th>
-                  <th className="p-3 w-32">GHG phát sinh</th>
-                  <th className="p-3 w-10"></th>
+                  <th className="p-3 w-32">Loại nguồn</th>
+                  <th className="p-3 w-32">Nguồn phát thải</th>
+                  <th className="p-3 flex-1">Hoạt động/Thiết bị</th>
+                  <th className="p-3 w-40">GHG phát sinh</th>
+                  <th className="p-3 w-12 text-center">Xóa</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -313,12 +317,13 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                   const categories = scopeConfig?.categories || {};
                   const categoryConfig = item.category ? (categories as any)[item.category] : null;
                   const sources = categoryConfig?.sources || [];
+                  const hasSourceName = categoryConfig?.hasSourceName || false;
 
                   return (
                     <tr key={idx} className="hover:bg-slate-50">
-                      <td className="p-3">
+                      <td className="p-3 w-24">
                         <select 
-                          className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500"
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                           value={item.scope}
                           onChange={(e) => {
                             const newScope = e.target.value as 'scope1' | 'scope2';
@@ -331,67 +336,84 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                           <option value="scope2">Phạm vi 2</option>
                         </select>
                       </td>
-                      <td className="p-3">
-                        <div className="space-y-2">
-                          {/* Category Selection */}
+                      <td className="p-3 w-32">
+                        <select 
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
+                          value={item.category}
+                          onChange={(e) => {
+                            const newCategory = e.target.value;
+                            const newCategoryConfig = (categories as any)[newCategory];
+                            const newItems = [...form.emissionSources];
+                            
+                            // If no source name, auto-set GHG from first source
+                            if (!newCategoryConfig?.hasSourceName && newCategoryConfig?.sources[0]) {
+                              newItems[idx] = { 
+                                ...newItems[idx], 
+                                category: newCategory, 
+                                source: '', 
+                                ghg: newCategoryConfig.sources[0].ghg 
+                              };
+                            } else {
+                              newItems[idx] = { ...newItems[idx], category: newCategory, source: '', ghg: '' };
+                            }
+                            onChange('emissionSources', newItems);
+                          }}
+                        >
+                          <option value="">-- Chọn loại --</option>
+                          {Object.entries(categories).map(([key, cat]: [string, any]) => (
+                            <option key={key} value={key}>{cat.label}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="p-3 w-32">
+                        {hasSourceName ? (
                           <select 
-                            className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500"
-                            value={item.category}
+                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
+                            value={item.source}
                             onChange={(e) => {
+                              const selectedSource = sources.find((s: any) => s.value === e.target.value);
                               const newItems = [...form.emissionSources];
-                              newItems[idx] = { ...newItems[idx], category: e.target.value, source: '', ghg: '' };
+                              newItems[idx] = { 
+                                ...newItems[idx], 
+                                source: e.target.value,
+                                ghg: selectedSource?.ghg || ''
+                              };
                               onChange('emissionSources', newItems);
                             }}
+                            disabled={!item.category}
                           >
-                            <option value="">-- Chọn loại nguồn --</option>
-                            {Object.entries(categories).map(([key, cat]: [string, any]) => (
-                              <option key={key} value={key}>{cat.label}</option>
+                            <option value="">-- Chọn --</option>
+                            {sources.map((src: any) => (
+                              <option key={src.value} value={src.value}>{src.label}</option>
                             ))}
                           </select>
-                          
-                          {/* Source Selection */}
-                          {item.category && (
-                            <select 
-                              className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500"
-                              value={item.source}
-                              onChange={(e) => {
-                                const selectedSource = sources.find((s: any) => s.value === e.target.value);
-                                const newItems = [...form.emissionSources];
-                                newItems[idx] = { 
-                                  ...newItems[idx], 
-                                  source: e.target.value,
-                                  ghg: selectedSource?.ghg || ''
-                                };
-                                onChange('emissionSources', newItems);
-                              }}
-                            >
-                              <option value="">-- Chọn nguồn phát thải --</option>
-                              {sources.map((src: any) => (
-                                <option key={src.value} value={src.value}>{src.label}</option>
-                              ))}
-                            </select>
-                          )}
-                        </div>
+                        ) : (
+                          <input 
+                            disabled
+                            className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center text-slate-500"
+                            value="(Không có)"
+                          />
+                        )}
                       </td>
-                      <td className="p-3">
+                      <td className="p-3 flex-1">
                         <input 
-                          className="w-full border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500"
-                          placeholder="Nhập tên hoạt động/thiết bị..."
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                          placeholder="Nhập hoạt động/thiết bị..."
                           value={item.activity}
                           onChange={(e) => onDeepChange('emissionSources', idx, 'activity', e.target.value)}
                         />
                       </td>
-                      <td className="p-3">
+                      <td className="p-3 w-40">
                         <input 
                           disabled
-                          className="w-full bg-slate-100 border border-slate-200 rounded px-2 py-1.5 text-xs text-center"
+                          className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center font-semibold text-slate-700"
                           value={item.ghg}
                         />
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="p-3 w-12 text-center">
                         <button 
                           onClick={() => onRemoveRow('emissionSources', idx)} 
-                          className="text-slate-400 hover:text-red-600"
+                          className="text-slate-400 hover:text-red-600 transition-colors inline-flex items-center justify-center"
                         >
                           <Trash2 size={16}/>
                         </button>
@@ -401,7 +423,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 })}
                 {form.emissionSources.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-slate-400 italic">
+                    <td colSpan={6} className="p-8 text-center text-slate-400 italic">
                       Chưa có dữ liệu. Nhấn "Thêm nguồn" để bắt đầu nhận diện nguồn phát thải.
                     </td>
                   </tr>
@@ -409,9 +431,6 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-500 mt-2 italic">
-            * Bảng này giúp nhận diện các nguồn phát thải khí nhà kính trong phạm vi hoạt động của cơ sở
-          </p>
         </div>
       </SectionCard>
     </div>
