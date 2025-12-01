@@ -3,13 +3,13 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateStationaryCombustionDto } from '../dto/create-stationary-combustion.dto';
 import { CreateMobileCombustionDto } from '../dto/create-mobile-combustion.dto';
 import { CombustionResponseDto } from '../dto/combustion-response.dto';
-import { EmissionCalculationService } from './emission-calculation.service';
+import { Scope1EmissionCalculationService } from './scope1-emission-calculation.service';
 
 @Injectable()
 export class Scope1Service {
   constructor(
     private prisma: PrismaService,
-    private calculationService: EmissionCalculationService
+    private calculationService: Scope1EmissionCalculationService
   ) {}
 
   /**

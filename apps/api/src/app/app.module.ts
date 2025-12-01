@@ -7,9 +7,9 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { Scope1Module } from './scope1/scope1.module';
+import { Scope2Module } from './scope2/scope2.module';
 import { GhgReportModule } from './ghg-report/ghg-report.module';
 import { FacilityModule } from './facility/facility.module';
-import { EmissionsModule } from './emissions/emissions.module';
 import { allConfig } from '@green-track/shared/config';
 
 @Module({
@@ -28,9 +28,9 @@ import { allConfig } from '@green-track/shared/config';
     PrismaModule,
     AuthModule,
     Scope1Module,
+    Scope2Module,
     GhgReportModule,
     FacilityModule,
-    EmissionsModule,
   ],
   controllers: [AppController],
   providers: [
