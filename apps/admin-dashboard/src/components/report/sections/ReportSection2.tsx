@@ -1,7 +1,7 @@
 import React from 'react';
 import { ReportData } from '@/mocks/reportData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import productionProcessImg from '@/assets/production_process.png';
+import productionProcessImg from '../../../assets/production_process.png';
 
 interface ReportSection2Props {
   data: Pick<

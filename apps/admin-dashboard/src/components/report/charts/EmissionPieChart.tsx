@@ -46,7 +46,10 @@ export const EmissionPieChart: React.FC<EmissionPieChartProps> = ({ data }) => {
     <div className="w-full h-[350px] flex flex-col items-center justify-center font-sans relative">
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-8">
         <span className="text-3xl font-bold text-slate-900">
-          {total.toLocaleString('vi-VN')}
+          {total.toLocaleString('vi-VN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
         </span>
         <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">
           TOTAL tCO₂e
@@ -61,11 +64,11 @@ export const EmissionPieChart: React.FC<EmissionPieChartProps> = ({ data }) => {
             cy="50%"
             innerRadius={90}
             outerRadius={120}
-            paddingAngle={5}
+            paddingAngle={2}
             dataKey="value"
             onMouseEnter={onPieEnter}
             onMouseLeave={onPieLeave}
-            cornerRadius={10}
+            cornerRadius={8}
             stroke="none"
           >
             {data.map((entry, index) => (
@@ -83,7 +86,7 @@ export const EmissionPieChart: React.FC<EmissionPieChartProps> = ({ data }) => {
         </PieChart>
       </ResponsiveContainer>
 
-      <div className="flex flex-wrap justify-center gap-6 mt-[-20px]">
+      <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 mt-[-20px]">
         {data.map((entry, index) => (
           <div
             key={index}
