@@ -62,14 +62,17 @@ export const EmissionPieChart = ({
         </div>
 
         {/* Custom Legend */}
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mt-2 px-2">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-4 px-2">
           {data.map((entry, index) => (
-            <div key={index} className="flex items-center gap-1.5">
+            <div key={index} className="flex items-center gap-2 min-w-0">
               <div
-                className="w-2.5 h-2.5 rounded-full shrink-0"
+                className="w-3 h-3 rounded-full shrink-0"
                 style={{ backgroundColor: entry.color }}
               />
-              <span className="text-xs font-medium text-slate-600">
+              <span
+                className="text-xs font-medium text-slate-600 truncate"
+                title={entry.name}
+              >
                 {entry.name}
               </span>
             </div>
