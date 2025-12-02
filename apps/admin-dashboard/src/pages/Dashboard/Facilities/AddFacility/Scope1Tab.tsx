@@ -95,7 +95,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                         onChange={(e) => onDeepChange('fixedCombustion', idx, 'dataSource', e.target.value)}
                       >
                         <option value="">-- Chọn nguồn --</option>
-                        {DATA_SOURCES.map(d => <option key={d} value={d}>{d}</option>)}
+                        {DATA_SOURCES.map(d => <option key={d.code} value={d.code}>{d.label}</option>)}
                       </select>
                     </td>
                     <td className="p-3 text-center">
@@ -175,7 +175,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                         onChange={(e) => onDeepChange('mobileCombustion', idx, 'dataSource', e.target.value)}
                       >
                         <option value="">-- Chọn nguồn --</option>
-                        {DATA_SOURCES.map(d => <option key={d} value={d}>{d}</option>)}
+                        {DATA_SOURCES.map(d => <option key={d.code} value={d.code}>{d.label}</option>)}
                       </select>
                     </td>
                     <td className="p-3 text-center">
@@ -269,7 +269,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                         onChange={(e) => onDeepChange('fugitiveEmissions', idx, 'dataSource', e.target.value)}
                       >
                         <option value="">-- Chọn nguồn --</option>
-                        {DATA_SOURCES.map(d => <option key={d} value={d}>{d}</option>)}
+                        {DATA_SOURCES.map(d => <option key={d.code} value={d.code}>{d.label}</option>)}
                       </select>
                     </td>
                     <td className="p-3 text-center">

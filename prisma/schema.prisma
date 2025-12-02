@@ -195,6 +195,7 @@ model GhgReport {
   reportGeographicBoundaries   ReportGeographicBoundary[]
   reportConstructionItems      ReportConstructionItem[]
   reportScales                 ReportScale[]
+  reportUncertaintyItems       ReportUncertaintyItem[]
 
   @@map("ghg_reports")
 }
@@ -275,7 +276,7 @@ model ReportScale {
 
 model FuelEmissionFactor {
   id             BigInt   @id @default(autoincrement())
-  fuelType       String   @map("fuel_type") @db.VarChar(100)
+  fuelType       String   @map("fuel_type") @db.VarChar(100) //xăng, dầu DO, than cục,...
   combustionType String   @map("combustion_type") @db.VarChar(20)  // 'stationary' | 'mobile'
   defaultUnit    String   @map("default_unit") @db.VarChar(20)
 
@@ -291,6 +292,7 @@ model FuelEmissionFactor {
   country        String?  @db.VarChar(50)  // 'VN' hoặc null
   year           Int?
   source         String?  @db.Text  // IPCC, Bộ TNMT,...
+  fSourceCode    String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
   isActive       Boolean  @default(true) @map("is_active")
 
   createdAt      DateTime @default(now()) @map("created_at")
@@ -398,6 +400,7 @@ model RefrigerantFactor {
   country          String?  @db.VarChar(50)  // 'VN' hoặc null = mặc định
   year             Int?
   source           String?  @db.Text  // IPCC AR4 / AR5 / QĐ Bộ TNMT...
+  fSourceCode      String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
   isActive         Boolean  @default(true) @map("is_active")
 
   createdAt        DateTime @default(now()) @map("created_at")
@@ -456,6 +459,7 @@ model WastewaterFactor {
   country           String?  @db.VarChar(50)  // 'VN'...
   year              Int?
   source            String?  @db.Text  // Tài liệu: hướng dẫn KT KNK,...
+  fSourceCode       String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
   isActive          Boolean  @default(true) @map("is_active")
 
   createdAt         DateTime @default(now()) @map("created_at")
@@ -513,6 +517,7 @@ model ElectricityEmissionFactor {
 
   unitType       String?  @map("unit_type") @db.VarChar(20)  // 'tCO2/MWh' hoặc 'kgCO2/kWh'
   source         String?  @db.Text  // Quyết định/Báo cáo công bố EF điện
+  fSourceCode    String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
   isActive       Boolean  @default(true) @map("is_active")
 
   createdAt      DateTime @default(now()) @map("created_at")
@@ -575,6 +580,88 @@ model GhgEmissionScope {
   ghgReport         GhgReport @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
 
   @@map("ghg_emission_scopes")
+}
+
+// ==========================================
+// UNCERTAINTY ASSESSMENT (Đánh giá độ không chắc chắn)
+// ==========================================
+
+// Phương pháp thống kê số liệu -> Điểm M
+model UncertaintyMMethod {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50)  // 'continuous_meter', 'meter_reading', 'billing', 'estimate'
+  description String   @db.Text  // Mô tả: "Đo liên tục qua thiết bị đo lường..."
+  mScore      Int      @map("m_score") @db.Int  // 1,2,3,4
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportUncertaintyItems ReportUncertaintyItem[]
+
+  @@map("uncertainty_m_methods")
+}
+
+// Loại hệ số phát thải -> Điểm F
+model UncertaintyFSource {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50)  // 'direct_calc', 'company_adjusted', 'country_adjusted', 'ipcc', 'estimate'
+  description String   @db.Text  // Mô tả: "Hệ số phát thải có điều chỉnh theo đặc thù của Quốc gia..."
+  fScore      Int      @map("f_score") @db.Int  // 1..5
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportUncertaintyItems ReportUncertaintyItem[]
+
+  @@map("uncertainty_f_sources")
+}
+
+// Mức độ không chắc chắn tổng hợp theo U
+model UncertaintyLevel {
+  id            BigInt   @id @default(autoincrement())
+  level         Int      @db.Int  // 1..4
+  uMin          Decimal  @map("u_min") @db.Decimal(10, 2)  // Ngưỡng min
+  uMax          Decimal? @map("u_max") @db.Decimal(10, 2)  // Ngưỡng max (null nếu không giới hạn trên)
+  descriptionVi String   @map("description_vi") @db.VarChar(255)  // "Rất tốt", "Tốt", "Trung bình", "Kém"
+  descriptionEn String   @map("description_en") @db.VarChar(255)  // "Very Good", "Good", ...
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("uncertainty_levels")
+}
+
+// Đánh giá độ không chắc chắn theo từng hạng mục cho 1 báo cáo
+model ReportUncertaintyItem {
+  id                   BigInt   @id @default(autoincrement())
+  ghgReportId          BigInt   @map("ghg_report_id")
+  mMethodId            BigInt   @map("m_method_id")
+  fSourceId            BigInt   @map("f_source_id")
+
+  // Thông tin hạng mục
+  fuelName             String   @map("fuel_name") @db.VarChar(255)  // Tên nhiên liệu: Dầu DO, Xăng, R23, Điện...
+  emissionCategory     String   @map("emission_category") @db.VarChar(255)  // stationary-combustion, mobile-combustion, refrigerant, wastewater, electricity
+  statisticalMethod    String   @map("statistical_method") @db.VarChar(255)  // Phương pháp thống kê (từ data_source)
+  emissionFactorSource String   @map("emission_factor_source") @db.VarChar(255)  // Nguồn hệ số phát thải
+
+  // Điểm số
+  mScore               Int      @map("m_score") @db.Int  // Điểm M
+  fScore               Int      @map("f_score") @db.Int  // Điểm F
+  pScore               Decimal  @map("p_score") @db.Decimal(10, 4)  // P = SQRT(M * F)
+  sharePercentK        Decimal  @map("share_percent_k") @db.Decimal(10, 6)  // K - Tỷ lệ % KNK theo hạng mục (0-100)
+  uScore               Decimal  @map("u_score") @db.Decimal(10, 6)  // U_i = |P * K|
+
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport            GhgReport           @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  mMethod              UncertaintyMMethod  @relation(fields: [mMethodId], references: [id], onDelete: Restrict)
+  fSource              UncertaintyFSource  @relation(fields: [fSourceId], references: [id], onDelete: Restrict)
+
+  @@map("report_uncertainty_items")
 }
 
 

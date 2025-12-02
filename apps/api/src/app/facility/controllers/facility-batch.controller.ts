@@ -8,7 +8,7 @@ export class FacilityBatchController {
   @Post('complete')
   @HttpCode(HttpStatus.CREATED)
   async createCompleteFacility(@Body() dto: CompleteFacilityDto) {
-    const result = await this.batchService.createCompleteFacility(dto);
+    const result = await this.batchService.createCompleteFacilityWithUncertainty(dto);
     
     // Convert BigInt to string for JSON serialization
     return JSON.parse(

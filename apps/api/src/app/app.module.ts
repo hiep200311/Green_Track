@@ -12,6 +12,8 @@ import { GhgReportModule } from './ghg-report/ghg-report.module';
 import { FacilityModule } from './facility/facility.module';
 import { UploadModule } from './upload/upload.module';
 import { ReportModule } from './report/report.module';
+import { UncertaintyModule } from './uncertainty/uncertainty.module';
+import { EmissionFactorsModule } from './emission-factors/emission-factors.module';
 import { allConfig } from '@green-track/shared/config';
 
 @Module({
@@ -35,6 +37,8 @@ import { allConfig } from '@green-track/shared/config';
     FacilityModule,
     UploadModule,
     ReportModule,
+    UncertaintyModule,
+    EmissionFactorsModule,
   ],
   controllers: [AppController],
   providers: [

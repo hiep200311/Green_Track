@@ -44,6 +44,24 @@ export class FacilityService {
             name: true,
           },
         },
+        ghgReports: {
+          select: {
+            id: true,
+            reportYear: true,
+            periodStart: true,
+            periodEnd: true,
+          },
+          orderBy: {
+            reportYear: 'desc',
+          },
+        },
+        legalRepresentatives: {
+          select: {
+            id: true,
+            fullName: true,
+          },
+          take: 1,
+        },
       },
       orderBy: {
         createdAt: 'desc',
@@ -126,6 +144,16 @@ export class FacilityService {
       businessLicense: facility.businessLicense,
       createdAt: facility.createdAt,
       updatedAt: facility.updatedAt,
+      ghgReports: facility.ghgReports?.map((report: any) => ({
+        id: report.id.toString(),
+        reportYear: report.reportYear,
+        periodStart: report.periodStart,
+        periodEnd: report.periodEnd,
+      })),
+      legalRepresentatives: facility.legalRepresentatives?.map((rep: any) => ({
+        id: rep.id?.toString(),
+        fullName: rep.fullName,
+      })),
     };
   }
 }

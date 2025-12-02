@@ -21,6 +21,7 @@ const AddFacilityPage: React.FC = () => {
   const navigate = useNavigate();
   const [currentTab, setCurrentTab] = useState<TabType>('general');
   const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(new Set());
+  const [ghgReportId, setGhgReportId] = useState<string | undefined>(undefined);
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
@@ -190,7 +191,7 @@ const AddFacilityPage: React.FC = () => {
       case 'overview':
         return <OverviewTab form={form} />;
       case 'output':
-        return <OutputTab results={results} />;
+        return <OutputTab results={results} ghgReportId={ghgReportId} />;
       default:
         return null;
     }
@@ -206,8 +207,14 @@ const AddFacilityPage: React.FC = () => {
     const result = await saveCompleteFacility(form, companyId);
 
     if (result.success) {
+      // Store ghgReportId from the response
+      if (result.data?.ghgReport?.id) {
+        setGhgReportId(result.data.ghgReport.id.toString());
+      }
+      
       alert('✅ Dữ liệu đã được lưu thành công!');
-      navigate('/facilities');
+      // Chuyển sang tab Output để xem kết quả
+      setCurrentTab('output');
     } else {
       alert(`❌ Lỗi khi lưu dữ liệu: ${result.error}`);
     }

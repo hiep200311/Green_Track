@@ -116,9 +116,9 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
           <Image className="text-slate-700" size={20} />
           <h3 className="text-lg font-semibold text-slate-900">Quy trình sản xuất</h3>
         </div>
-        {form.productionImageUrl && (
+        {(form.productionImageUrl || form.productionImage) && (
           <img 
-            src={form.productionImageUrl} 
+            src={form.productionImageUrl || (form.productionImage ? URL.createObjectURL(form.productionImage) : undefined)} 
             alt="Production process" 
             className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
           />
@@ -135,9 +135,9 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
             <Droplets className="text-slate-700" size={20} />
             <h3 className="text-lg font-semibold text-slate-900">Hệ thống xử lý nước thải</h3>
           </div>
-          {form.wastewaterTreatmentImageUrl && (
+          {(form.wastewaterTreatmentImageUrl || form.wastewaterTreatmentImage) && (
             <img 
-              src={form.wastewaterTreatmentImageUrl} 
+              src={form.wastewaterTreatmentImageUrl || (form.wastewaterTreatmentImage ? URL.createObjectURL(form.wastewaterTreatmentImage) : undefined)} 
               alt="Wastewater treatment" 
               className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
             />

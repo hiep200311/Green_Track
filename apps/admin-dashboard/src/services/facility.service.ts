@@ -1,6 +1,57 @@
 import { api } from './api';
 import { FacilityFormData } from '../pages/Dashboard/Facilities/AddFacility/types';
 
+// Helper: Map fuel name to emission factor ID
+const getFuelFactorId = async (fuelName: string, combustionType: 'stationary' | 'mobile'): Promise<number> => {
+  try {
+    const response = await api.get('/fuel-emission-factors', {
+      params: { combustionType }
+    });
+    const factors = response.data;
+    
+    // Map frontend fuel names to backend fuelType
+    const fuelMapping: Record<string, string> = {
+      'Dầu DO (Diesel)': 'Dầu DO',
+      'Dầu FO (Mazut)': 'Dầu FO',
+      'Dầu thô': 'Dầu thô',
+      'Xăng (Gasoline)': 'Xăng',
+      'Khí hóa lỏng (LPG)': 'Khí Hóa Lỏng', // Fixed: match database casing
+      'Khí tự nhiên (NG)': 'Khí tự nhiên',
+      'Khí tự nhiên (CNG)': 'Khí tự nhiên',
+      'Than đá (Antraxit)': 'Antraxit',
+      'Than sub-bitum': 'Than sub-bitum',
+      'Sinh khối (Biomass)': 'Sinh khối',
+      'Than củi (Charcoal)': 'Than củi',
+    };
+    
+    const mappedName = fuelMapping[fuelName] || fuelName;
+    const factor = factors.find((f: any) => f.fuelType === mappedName);
+    
+    if (!factor) {
+      console.warn(`Fuel factor not found for: ${fuelName} (mapped: ${mappedName})`);
+      return 1; // Fallback
+    }
+    
+    return factor.id;
+  } catch (error) {
+    console.error('Error fetching fuel factors:', error);
+    return 1; // Fallback
+  }
+};
+
+// Helper: Map refrigerant name to factor ID
+const getRefrigerantFactorId = async (refrigerantType: string): Promise<number> => {
+  try {
+    const response = await api.get('/refrigerant-factors');
+    const factors = response.data;
+    const factor = factors.find((f: any) => f.refrigerantType === refrigerantType);
+    return factor?.id || 1;
+  } catch (error) {
+    console.error('Error fetching refrigerant factors:', error);
+    return 1;
+  }
+};
+
 export interface CompleteFacilityPayload {
   companyId: number;
   facilityName: string;
@@ -126,7 +177,20 @@ export interface CompleteFacilityPayload {
 /**
  * Transform frontend form data to API payload
  */
-export const transformFormToPayload = (form: FacilityFormData, companyId: number): CompleteFacilityPayload => {
+export const transformFormToPayload = async (form: FacilityFormData, companyId: number): Promise<CompleteFacilityPayload> => {
+  // Fetch factor IDs for all fuels
+  const stationaryFactorIds = await Promise.all(
+    form.fixedCombustion.map(item => getFuelFactorId(item.fuelType, 'stationary'))
+  );
+  
+  const mobileFactorIds = await Promise.all(
+    form.mobileCombustion.map(item => getFuelFactorId(item.fuelType, 'mobile'))
+  );
+  
+  const refrigerantFactorIds = await Promise.all(
+    form.fugitiveEmissions.map(item => getRefrigerantFactorId(item.refrigerant))
+  );
+
   return {
     companyId,
     facilityName: form.facilityName,
@@ -214,14 +278,14 @@ export const transformFormToPayload = (form: FacilityFormData, companyId: number
     },
 
     scope1Data: {
-      stationaryCombustion: form.fixedCombustion.map(item => ({
-        fuelEmissionFactorId: 1, // TODO: Map actual factor ID
+      stationaryCombustion: form.fixedCombustion.map((item, index) => ({
+        fuelEmissionFactorId: stationaryFactorIds[index],
         amount: parseFloat(item.activityData),
         unit: item.unit,
         dataSource: item.dataSource || undefined,
       })),
-      mobileCombustion: form.mobileCombustion.map(item => ({
-        fuelEmissionFactorId: 1, // TODO: Map actual factor ID
+      mobileCombustion: form.mobileCombustion.map((item, index) => ({
+        fuelEmissionFactorId: mobileFactorIds[index],
         amount: parseFloat(item.activityData),
         unit: item.unit,
         dataSource: item.dataSource || undefined,
@@ -233,7 +297,7 @@ export const transformFormToPayload = (form: FacilityFormData, companyId: number
         rechargeAmount: parseFloat(item.topUpAmount),
         equipmentCount: item.quantity ? parseInt(item.quantity) : undefined,
         dataSource: item.dataSource || undefined,
-        refrigerantFactorId: 1, // TODO: Map actual factor ID
+        refrigerantFactorId: refrigerantFactorIds[index],
       })),
       wastewater: form.wastewater
         .filter(item => item.val1 && item.val2)
@@ -307,7 +371,7 @@ export const saveCompleteFacility = async (
     }
 
     // 3. Transform form data with uploaded image URLs
-    const payload = transformFormToPayload(
+    const payload = await transformFormToPayload(
       {
         ...form,
         productionImageUrl,

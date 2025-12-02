@@ -102,4 +102,20 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.reportScale;
   }
 
+  get uncertaintyMMethod() {
+    return this.prisma.uncertaintyMMethod;
+  }
+
+  get uncertaintyFSource() {
+    return this.prisma.uncertaintyFSource;
+  }
+
+  get uncertaintyLevel() {
+    return this.prisma.uncertaintyLevel;
+  }
+
+  get reportUncertaintyItem() {
+    return this.prisma.reportUncertaintyItem;
+  }
+
 }

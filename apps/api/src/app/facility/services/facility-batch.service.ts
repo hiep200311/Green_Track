@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UploadService } from '../../upload/upload.service';
 import { Scope1EmissionCalculationService } from '../../scope1/services/emission-calculation.service';
 import { Scope2EmissionCalculationService } from '../../scope2/services/scope2-emission-calculation.service';
+import { UncertaintyService } from '../../uncertainty/services/uncertainty.service';
 import { Decimal } from '@prisma/client/runtime/library';
 
 export interface CompleteFacilityDto {
@@ -146,7 +147,8 @@ export class FacilityBatchService {
     private prisma: PrismaService,
     private uploadService: UploadService,
     private scope1Calculation: Scope1EmissionCalculationService,
-    private scope2Calculation: Scope2EmissionCalculationService
+    private scope2Calculation: Scope2EmissionCalculationService,
+    private uncertaintyService: UncertaintyService
   ) {}
 
   async createCompleteFacility(dto: CompleteFacilityDto) {
@@ -479,5 +481,29 @@ export class FacilityBatchService {
         message: 'Facility and all related data created successfully',
       };
     });
+    // Note: We cannot call uncertaintyService inside transaction
+    // So we calculate uncertainty after transaction completes
+    // But we need to get the ghgReportId first
+  }
+
+  async createCompleteFacilityWithUncertainty(dto: CompleteFacilityDto) {
+    // 1. Create facility and all data in transaction
+    const result = await this.createCompleteFacility(dto);
+
+    // 2. Calculate uncertainty after transaction completes
+    try {
+      const uncertaintyResult = await this.uncertaintyService.calculateUncertaintyForReport(
+        result.ghgReport.id
+      );
+
+      return {
+        ...result,
+        uncertainty: uncertaintyResult,
+      };
+    } catch (error) {
+      console.error('Failed to calculate uncertainty:', error);
+      return result; // Return without uncertainty if calculation fails
+    }
   }
 }
+

@@ -5,6 +5,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { UploadModule } from '../upload/upload.module';
 import { Scope1Module } from '../scope1/scope1.module';
 import { Scope2Module } from '../scope2/scope2.module';
+import { UncertaintyModule } from '../uncertainty/uncertainty.module';
 
 // Additional Controllers
 import { LegalRepresentativeController } from './controllers/legal-representative.controller';
@@ -21,7 +22,7 @@ import { WastewaterTreatmentProcessService } from './services/wastewater-treatme
 import { FacilityBatchService } from './services/facility-batch.service';
 
 @Module({
-  imports: [PrismaModule, UploadModule, Scope1Module, Scope2Module],
+  imports: [PrismaModule, UploadModule, Scope1Module, Scope2Module, UncertaintyModule],
   controllers: [
     FacilityController,
     LegalRepresentativeController,

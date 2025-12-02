@@ -55,4 +55,14 @@ export class FacilityResponseDto {
   businessLicense?: string;
   createdAt: Date;
   updatedAt: Date;
+  ghgReports?: Array<{
+    id: string;
+    reportYear: number;
+    periodStart: Date;
+    periodEnd: Date;
+  }>;
+  legalRepresentatives?: Array<{
+    id?: string;
+    fullName: string;
+  }>;
 }
