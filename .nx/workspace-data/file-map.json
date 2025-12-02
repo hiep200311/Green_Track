@@ -1,0 +1,1926 @@
+{
+  "version": "6.0",
+  "nxVersion": "22.1.0",
+  "pathMappings": {
+    "@green-track/shared/types": [
+      "libs/shared/types/src/index.ts"
+    ],
+    "@green-track/shared/dtos": [
+      "libs/shared/dtos/src/index.ts"
+    ],
+    "@green-track/shared/utils": [
+      "libs/shared/utils/src/index.ts"
+    ],
+    "@green-track/shared/config": [
+      "libs/shared/config/src/index.ts"
+    ],
+    "types": [
+      "libs/shared/types/src/index.ts"
+    ],
+    "dtos": [
+      "libs/shared/dtos/src/index.ts"
+    ],
+    "config": [
+      "libs/shared/config/src/index.ts"
+    ]
+  },
+  "nxJsonPlugins": [
+    {
+      "name": "@nx/webpack/plugin",
+      "options": {
+        "buildTargetName": "build",
+        "serveTargetName": "serve",
+        "previewTargetName": "preview",
+        "buildDepsTargetName": "build-deps",
+        "watchDepsTargetName": "watch-deps",
+        "serveStaticTargetName": "serve-static"
+      }
+    },
+    {
+      "name": "@nx/eslint/plugin",
+      "options": {
+        "targetName": "lint"
+      }
+    },
+    {
+      "name": "@nx/jest/plugin",
+      "options": {
+        "targetName": "test"
+      }
+    }
+  ],
+  "fileMap": {
+    "nonProjectFiles": [
+      {
+        "file": "prisma/migrations/20251202025115_add_uncertainty_tables/migration.sql",
+        "hash": "6744817783028671286"
+      },
+      {
+        "file": "prisma/migrations/20251124073538_migration_auth/migration.sql",
+        "hash": "15124863328724492928"
+      },
+      {
+        "file": ".eslintrc.json",
+        "hash": "4566917484430375526"
+      },
+      {
+        "file": "nx",
+        "hash": "12865680339714722591"
+      },
+      {
+        "file": ".gitignore",
+        "hash": "5475803259130158953"
+      },
+      {
+        "file": "README.md",
+        "hash": "2826850254043111327"
+      },
+      {
+        "file": ".eslintignore",
+        "hash": "13404745306227114823"
+      },
+      {
+        "file": "docker/mysql/init/01-init.sql",
+        "hash": "4378032606239484888"
+      },
+      {
+        "file": "package.json",
+        "hash": "5369612866957448472"
+      },
+      {
+        "file": ".prettierrc",
+        "hash": "6820402234827505055"
+      },
+      {
+        "file": "prisma/migrations/migration_lock.toml",
+        "hash": "8877461730101463416"
+      },
+      {
+        "file": "prisma/seed.ts",
+        "hash": "364736423993579937"
+      },
+      {
+        "file": "prisma.config.ts",
+        "hash": "6057665487266927110"
+      },
+      {
+        "file": "nx.bat",
+        "hash": "16119536321561623970"
+      },
+      {
+        "file": "jest.config.ts",
+        "hash": "9882362695153092473"
+      },
+      {
+        "file": "prisma/migrations/20251201070425_add_facility_and_report_tables/migration.sql",
+        "hash": "12817568726727605711"
+      },
+      {
+        "file": "MERGE_GUIDE.md",
+        "hash": "3559833389115510416"
+      },
+      {
+        "file": "docker-compose.yml",
+        "hash": "16429732342849313256"
+      },
+      {
+        "file": "prisma/migrations/20251126011808_add_ghg_reports_and_emission_factors/migration.sql",
+        "hash": "9631038457357522513"
+      },
+      {
+        "file": "DEPLOYMENT_GUIDE.md",
+        "hash": "9261055401991798730"
+      },
+      {
+        "file": ".vscode/launch.json",
+        "hash": "11397966353554284715"
+      },
+      {
+        "file": ".prettierignore",
+        "hash": "17085498363870782104"
+      },
+      {
+        "file": "nx.json",
+        "hash": "5273978369178224999"
+      },
+      {
+        "file": "jest.preset.js",
+        "hash": "7473220183190921152"
+      },
+      {
+        "file": "prisma/migrations/20251128032014_add_refrigerant_wastewater_electricity/migration.sql",
+        "hash": "15189863169545897766"
+      },
+      {
+        "file": "start.ps1",
+        "hash": "8093329680203073005"
+      },
+      {
+        "file": "ecosystem.config.js",
+        "hash": "11302463940767663867"
+      },
+      {
+        "file": "tsconfig.base.json",
+        "hash": "7381747072906452661"
+      },
+      {
+        "file": "prisma/schema.prisma",
+        "hash": "4615872734921232500"
+      },
+      {
+        "file": ".env.example",
+        "hash": "13982987251577405151"
+      },
+      {
+        "file": "QUICK_START.md",
+        "hash": "18120429141224075621"
+      },
+      {
+        "file": "package-lock.json",
+        "hash": "4135751972847692279"
+      },
+      {
+        "file": ".gitlab-ci.yml",
+        "hash": "2136316137142060945"
+      }
+    ],
+    "projectFileMap": {
+      "api-e2e": [
+        {
+          "file": "apps/api-e2e/.eslintrc.json",
+          "hash": "14921153827776288937"
+        },
+        {
+          "file": "apps/api-e2e/jest.config.cts",
+          "hash": "15572329424526646733"
+        },
+        {
+          "file": "apps/api-e2e/project.json",
+          "hash": "6852535273577657585"
+        },
+        {
+          "file": "apps/api-e2e/src/api/api.spec.ts",
+          "hash": "6988925255182087386",
+          "deps": [
+            "npm:axios"
+          ]
+        },
+        {
+          "file": "apps/api-e2e/src/support/global-setup.ts",
+          "hash": "16834055068596475974",
+          "deps": [
+            "npm:@nx/node"
+          ]
+        },
+        {
+          "file": "apps/api-e2e/src/support/global-teardown.ts",
+          "hash": "2871886327683970459",
+          "deps": [
+            "npm:@nx/node"
+          ]
+        },
+        {
+          "file": "apps/api-e2e/src/support/test-setup.ts",
+          "hash": "3131268884761417701",
+          "deps": [
+            "npm:axios"
+          ]
+        },
+        {
+          "file": "apps/api-e2e/tsconfig.json",
+          "hash": "1422418700492434985"
+        },
+        {
+          "file": "apps/api-e2e/tsconfig.spec.json",
+          "hash": "5623794208198348967"
+        }
+      ],
+      "api": [
+        {
+          "file": "apps/api/.eslintrc.json",
+          "hash": "14921153827776288937"
+        },
+        {
+          "file": "apps/api/.gitignore",
+          "hash": "15564947439421447692"
+        },
+        {
+          "file": "apps/api/jest.config.cts",
+          "hash": "7648025281453253754"
+        },
+        {
+          "file": "apps/api/project.json",
+          "hash": "2455357239540779141"
+        },
+        {
+          "file": "apps/api/src/app/app.controller.spec.ts",
+          "hash": "10209687131463184117",
+          "deps": [
+            "npm:@nestjs/testing"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.controller.ts",
+          "hash": "7449614201840690085",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.module.ts",
+          "hash": "14657700010485135287",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/config",
+            "npm:@nestjs/throttler",
+            "npm:@nestjs/core",
+            "config"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.service.spec.ts",
+          "hash": "15103131282087157093",
+          "deps": [
+            "npm:@nestjs/testing"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/app.service.ts",
+          "hash": "7653932249302388706",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/auth.controller.ts",
+          "hash": "16749522861012872597",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/auth.module.ts",
+          "hash": "7262153929051479514",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/jwt",
+            "npm:@nestjs/passport",
+            "npm:@nestjs/config"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/auth.service.ts",
+          "hash": "11405913485118639581",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/jwt",
+            "npm:@nestjs/config",
+            "npm:bcrypt"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/decorators/current-user.decorator.ts",
+          "hash": "6582194424165922317",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/decorators/roles.decorator.ts",
+          "hash": "10138974494326275971",
+          "deps": [
+            "npm:@nestjs/common",
+            "types"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/dto/auth.dto.ts",
+          "hash": "15041198671742513659",
+          "deps": [
+            "npm:class-validator"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/guards/jwt-auth.guard.ts",
+          "hash": "7813877716858992499",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/passport"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/guards/roles.guard.ts",
+          "hash": "11713863103893488885",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "types"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/auth/strategies/jwt.strategy.ts",
+          "hash": "4337882502716263967",
+          "deps": [
+            "npm:passport-jwt",
+            "npm:@nestjs/passport",
+            "npm:@nestjs/common",
+            "npm:@nestjs/config"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/emission-factors/emission-factors.controller.ts",
+          "hash": "8984915131879646696",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/emission-factors/emission-factors.module.ts",
+          "hash": "13253103512182567993",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/controllers/equipment.controller.ts",
+          "hash": "16812546245964260866",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/controllers/facility-batch.controller.ts",
+          "hash": "11981232552118793011",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/controllers/legal-representative.controller.ts",
+          "hash": "3989218283471663327",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/controllers/production-process.controller.ts",
+          "hash": "16064922637073444787",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/controllers/wastewater-treatment-process.controller.ts",
+          "hash": "12451975774818464907",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/dto/facility.dto.ts",
+          "hash": "6062687772985295426",
+          "deps": [
+            "npm:class-validator"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/facility.controller.ts",
+          "hash": "7729747455462171101",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/facility.module.ts",
+          "hash": "5414397166654423054",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/facility.service.ts",
+          "hash": "17781596298899717200",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/services/equipment.service.ts",
+          "hash": "1427708192406682332",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/services/facility-batch.service.ts",
+          "hash": "7208594352959153822",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@prisma/client"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/services/legal-representative.service.ts",
+          "hash": "4231066375863913570",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/services/production-process.service.ts",
+          "hash": "17880139916177525242",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/facility/services/wastewater-treatment-process.service.ts",
+          "hash": "1955357415547446836",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/ghg-report/controllers/ghg-report-output.controller.ts",
+          "hash": "6105826580685758614",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/ghg-report/dto/ghg-report.dto.ts",
+          "hash": "16638445067740264746",
+          "deps": [
+            "npm:class-validator"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/ghg-report/ghg-report.controller.ts",
+          "hash": "11912920050666991664",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/ghg-report/ghg-report.module.ts",
+          "hash": "10174340404458641426",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/ghg-report/ghg-report.service.ts",
+          "hash": "11383202352447666810",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/ghg-report/services/ghg-report-output.service.ts",
+          "hash": "14901672648142829205",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/prisma/prisma.module.ts",
+          "hash": "9953693136448664954",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/prisma/prisma.service.ts",
+          "hash": "7652992771692746581",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@prisma/client"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/controllers/ghg-emission-scope.controller.ts",
+          "hash": "9855117535844146004",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/controllers/report-construction-item.controller.ts",
+          "hash": "2069727225335399797",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/controllers/report-geographic-boundary.controller.ts",
+          "hash": "10138532026368401952",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/controllers/report-scale.controller.ts",
+          "hash": "16717188839727187191",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/report.module.ts",
+          "hash": "8049303527143803014",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/services/ghg-emission-scope.service.ts",
+          "hash": "9519421978966111318",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/services/report-construction-item.service.ts",
+          "hash": "6736828660726248281",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/services/report-geographic-boundary.service.ts",
+          "hash": "6954720835088202391",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/report/services/report-scale.service.ts",
+          "hash": "12252197946643961908",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/README.md",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/api/src/app/scope1/controllers/refrigerant-leakage.controller.ts",
+          "hash": "4247669957751818139",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/controllers/wastewater-emission.controller.ts",
+          "hash": "17169096932936158884",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/dto/combustion-response.dto.ts",
+          "hash": "15805498603655907198"
+        },
+        {
+          "file": "apps/api/src/app/scope1/dto/create-mobile-combustion.dto.ts",
+          "hash": "11803627159472679434",
+          "deps": [
+            "npm:class-validator",
+            "npm:class-transformer"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/dto/create-stationary-combustion.dto.ts",
+          "hash": "14447666192076508869",
+          "deps": [
+            "npm:class-validator",
+            "npm:class-transformer"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/dto/refrigerant-leakage.dto.ts",
+          "hash": "12198136477922338853",
+          "deps": [
+            "npm:class-validator"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/dto/wastewater-emission.dto.ts",
+          "hash": "15534789338128780",
+          "deps": [
+            "npm:class-validator"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/index.ts",
+          "hash": "17898741765350435706"
+        },
+        {
+          "file": "apps/api/src/app/scope1/scope1.controller.ts",
+          "hash": "15020051925084414921",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/scope1.module.ts",
+          "hash": "2831054864277724823",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/services/emission-calculation.service.ts",
+          "hash": "1084660809379379944",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@prisma/client"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/services/refrigerant-leakage.service.ts",
+          "hash": "607290670471787295",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@prisma/client"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/services/scope1.service.ts",
+          "hash": "8431739720070992737",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope1/services/wastewater-emission.service.ts",
+          "hash": "18246037288040823104",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope2/controllers/electricity-emission.controller.ts",
+          "hash": "11439204570158694156",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope2/dto/electricity-emission.dto.ts",
+          "hash": "14617373635519532126",
+          "deps": [
+            "npm:class-validator"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope2/index.ts",
+          "hash": "18269438939492501602"
+        },
+        {
+          "file": "apps/api/src/app/scope2/scope2.module.ts",
+          "hash": "17268206695775541933",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope2/services/electricity-emission.service.ts",
+          "hash": "14156997324830415727",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@prisma/client"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/scope2/services/scope2-emission-calculation.service.ts",
+          "hash": "9021098003377400375",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@prisma/client"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/uncertainty/controllers/uncertainty.controller.ts",
+          "hash": "4429933930137356244",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/uncertainty/services/uncertainty.service.ts",
+          "hash": "3090105622880390177",
+          "deps": [
+            "npm:@nestjs/common",
+            "dtos",
+            "npm:@prisma/client"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/uncertainty/uncertainty.module.ts",
+          "hash": "14415658018582683627",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/upload/upload.controller.ts",
+          "hash": "11631088179502519465",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/platform-express"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/upload/upload.module.ts",
+          "hash": "17559774503143583387",
+          "deps": [
+            "npm:@nestjs/common"
+          ]
+        },
+        {
+          "file": "apps/api/src/app/upload/upload.service.ts",
+          "hash": "14443685166125781443",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:multer"
+          ]
+        },
+        {
+          "file": "apps/api/src/assets/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/api/src/main.ts",
+          "hash": "11707612727647602321",
+          "deps": [
+            "npm:@nestjs/common",
+            "npm:@nestjs/core",
+            "npm:@nestjs/config",
+            "npm:@nestjs/platform-express",
+            "npm:helmet"
+          ]
+        },
+        {
+          "file": "apps/api/tsconfig.app.json",
+          "hash": "10360979230625328716"
+        },
+        {
+          "file": "apps/api/tsconfig.json",
+          "hash": "7462419380158041776"
+        },
+        {
+          "file": "apps/api/tsconfig.spec.json",
+          "hash": "2467172060442393500"
+        },
+        {
+          "file": "apps/api/webpack.config.js",
+          "hash": "1630164148741420505",
+          "deps": [
+            "npm:@nx/webpack"
+          ]
+        }
+      ],
+      "admin-dashboard": [
+        {
+          "file": "apps/admin-dashboard/.env.example",
+          "hash": "7139152718550416935"
+        },
+        {
+          "file": "apps/admin-dashboard/.gitignore",
+          "hash": "9344334131393461823"
+        },
+        {
+          "file": "apps/admin-dashboard/index.html",
+          "hash": "9506437084395211236"
+        },
+        {
+          "file": "apps/admin-dashboard/package-lock.json",
+          "hash": "14312347568508123869"
+        },
+        {
+          "file": "apps/admin-dashboard/package.json",
+          "hash": "6398958742738897583",
+          "deps": [
+            "npm:@nx/workspace",
+            "npm:@types/html2pdf.js",
+            "npm:@types/react",
+            "npm:@types/react-dom",
+            "npm:@typescript-eslint/eslint-plugin",
+            "npm:@typescript-eslint/parser",
+            "npm:@vitejs/plugin-react",
+            "npm:autoprefixer",
+            "npm:eslint",
+            "npm:eslint-plugin-react-hooks",
+            "npm:eslint-plugin-react-refresh",
+            "npm:nx",
+            "npm:postcss",
+            "npm:tailwindcss",
+            "npm:typescript",
+            "npm:vite@5.4.21",
+            "npm:@radix-ui/react-avatar",
+            "npm:@radix-ui/react-dialog",
+            "npm:@radix-ui/react-radio-group",
+            "npm:@radix-ui/react-select",
+            "npm:@radix-ui/react-switch",
+            "npm:@radix-ui/react-tooltip",
+            "npm:class-variance-authority",
+            "npm:html2canvas",
+            "npm:html2pdf.js",
+            "npm:jspdf",
+            "npm:lucide-react",
+            "npm:react",
+            "npm:react-dom",
+            "npm:react-router-dom",
+            "npm:react-to-print",
+            "npm:recharts"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/postcss.config.js",
+          "hash": "15693758819557691193"
+        },
+        {
+          "file": "apps/admin-dashboard/project.json",
+          "hash": "2432059220881945761"
+        },
+        {
+          "file": "apps/admin-dashboard/src/App.tsx",
+          "hash": "9860188916960631494"
+        },
+        {
+          "file": "apps/admin-dashboard/src/assets/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ProtectedRoute.tsx",
+          "hash": "1561103526187549853",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/analytics/AnalyticsHeader.tsx",
+          "hash": "969435755595523175",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/analytics/DetailedAnalysis.tsx",
+          "hash": "12507957246055037518",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/analytics/EmissionTrendsChart.tsx",
+          "hash": "15749141291203888549",
+          "deps": [
+            "npm:recharts"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/analytics/KPICards.tsx",
+          "hash": "12629660278017775837",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/analytics/SourceBreakdownChart.tsx",
+          "hash": "8375255309315042218",
+          "deps": [
+            "npm:recharts"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/DetailView.tsx",
+          "hash": "7698187804348129260",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/EmissionCard.tsx",
+          "hash": "17120350921887753213"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/categories/ElectricityEmissionTable.tsx",
+          "hash": "3924468591662938769"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/categories/FugitiveEmissionTable.tsx",
+          "hash": "5832968119759764073"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/categories/MobileEmissionTable.tsx",
+          "hash": "2152245708713194921"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/categories/StationaryEmissionTable.tsx",
+          "hash": "4318276086111293807"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/categories/WastewaterEmissionTable.tsx",
+          "hash": "1515031506867614376"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/charts/EmissionBreakdown.tsx",
+          "hash": "5817648652028272867"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/charts/EmissionPieChart.tsx",
+          "hash": "4084148260994631737",
+          "deps": [
+            "npm:lucide-react",
+            "npm:recharts"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/tables/ElectricityTable.tsx",
+          "hash": "3396453392166965460"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/tables/FugitiveTable.tsx",
+          "hash": "9703777267603624008"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/tables/MobileTable.tsx",
+          "hash": "15810056670501853483",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/tables/StationaryTable.tsx",
+          "hash": "16897237532230166341",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/emissions/tables/WastewaterTable.tsx",
+          "hash": "7023288369619110504"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/layout/Header.tsx",
+          "hash": "6439809068440233978",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/layout/MainLayout.tsx",
+          "hash": "11569742003697869152",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/layout/Sidebar.tsx",
+          "hash": "11815495450027882386",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/EmissionsTable.tsx",
+          "hash": "2218795003360363405",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/FilterSelect.tsx",
+          "hash": "8349417940034098605",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/Methodology.tsx",
+          "hash": "16148195296104533417",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/ReportActions.tsx",
+          "hash": "8422288984093393517",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/ReportDocument.tsx",
+          "hash": "12197025522980209915",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/ReportInfo.tsx",
+          "hash": "2746611809193580732",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/ScopeBreakdown.tsx",
+          "hash": "18093061907623276868",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/sections/ReportFooter.tsx",
+          "hash": "9607346342480391403",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/sections/ReportSection1.tsx",
+          "hash": "4129111523473013334",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/sections/ReportSection2.tsx",
+          "hash": "7134376996521358831",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/sections/ReportSection3.tsx",
+          "hash": "3050467840779697531",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/sections/ReportSection4.tsx",
+          "hash": "8911352000425239498",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/sections/ReportTableOfContents.tsx",
+          "hash": "10718360002790713025",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/sections/ReportTitlePage.tsx",
+          "hash": "478502759882596199",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/views/CompanyReportView.tsx",
+          "hash": "349708234066693755",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/views/FacilityReportView.tsx",
+          "hash": "2033006437428750041",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/report/views/HistoryReportView.tsx",
+          "hash": "13378317969474632928",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/setting/BasicInfoTab.tsx",
+          "hash": "15171280888280852631",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/setting/LogsTab.tsx",
+          "hash": "4101521178386331070",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/setting/MembersTab.tsx",
+          "hash": "1164395876115980503",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/setting/NotificationsTab.tsx",
+          "hash": "4793262362898253474",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/setting/OrganizationBoundariesTab.tsx",
+          "hash": "9982663972578922693",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/setting/ProfileTab.tsx",
+          "hash": "4404332311752751093",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/setting/SecurityTab.tsx",
+          "hash": "2339675657875923189",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/avatar.tsx",
+          "hash": "1119716746703639775",
+          "deps": [
+            "npm:react",
+            "npm:@radix-ui/react-avatar"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/badge.tsx",
+          "hash": "12444166754939620380",
+          "deps": [
+            "npm:react",
+            "npm:class-variance-authority"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/button.tsx",
+          "hash": "15793997357924692151",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/card.tsx",
+          "hash": "1489050785332177073",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/dialog.tsx",
+          "hash": "16818987138302667752",
+          "deps": [
+            "npm:react",
+            "npm:@radix-ui/react-dialog",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/dropdown-menu.tsx",
+          "hash": "7787100316115611723",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/input.tsx",
+          "hash": "12537095336777159506",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/label.tsx",
+          "hash": "7142521742563759485",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/radio-group.tsx",
+          "hash": "12162107374894044150",
+          "deps": [
+            "npm:react",
+            "npm:@radix-ui/react-radio-group",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/select.tsx",
+          "hash": "16407107522023508637",
+          "deps": [
+            "npm:react",
+            "npm:@radix-ui/react-select",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/sheet.tsx",
+          "hash": "11594579071110067598",
+          "deps": [
+            "npm:react",
+            "npm:@radix-ui/react-dialog",
+            "npm:class-variance-authority",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/switch.tsx",
+          "hash": "4748219508454616640",
+          "deps": [
+            "npm:react",
+            "npm:@radix-ui/react-switch"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/table.tsx",
+          "hash": "1315512960147277624",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/tabs.tsx",
+          "hash": "11863434789962646696",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/textarea.tsx",
+          "hash": "5645758353517953376",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/components/ui/tooltip.tsx",
+          "hash": "9977328138720074966",
+          "deps": [
+            "npm:react",
+            "npm:@radix-ui/react-tooltip"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/contexts/AuthContext.tsx",
+          "hash": "14419781532690738809",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/contexts/CompanyContext.tsx",
+          "hash": "16824848630410437081",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/contexts/SidebarContext.tsx",
+          "hash": "14684601913178255714",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/hooks/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/admin-dashboard/src/lib/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/admin-dashboard/src/lib/utils.ts",
+          "hash": "15045261096205888966"
+        },
+        {
+          "file": "apps/admin-dashboard/src/main.tsx",
+          "hash": "10727558352779839284",
+          "deps": [
+            "npm:react",
+            "npm:react-dom",
+            "npm:react-router-dom"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/analyticsData.ts",
+          "hash": "3961429527978384993"
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/dashboardData.ts",
+          "hash": "13007479119522232381"
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/electricityData.ts",
+          "hash": "12661666277717425621"
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/emissionsData.ts",
+          "hash": "6234657349155696291",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/fugitiveData.ts",
+          "hash": "11887440017107158182"
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/mobileData.ts",
+          "hash": "13300672478648220751"
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/reportData.ts",
+          "hash": "662499962274264949"
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/stationaryData.ts",
+          "hash": "16373150164604750926"
+        },
+        {
+          "file": "apps/admin-dashboard/src/mocks/wastewaterData.ts",
+          "hash": "7904841293463340535"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Dashboard.tsx",
+          "hash": "8307701863687677844",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/EquipmentTab.tsx",
+          "hash": "2712093687573433941",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/GeneralInfoTab.tsx",
+          "hash": "11180973973000496687",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/OutputTab.tsx",
+          "hash": "14612530838436471322",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/OverviewTab.tsx",
+          "hash": "8059249450042473731",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/README.md",
+          "hash": "8257597821803698394"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/Scope1Tab.tsx",
+          "hash": "3713386487321369973",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/Scope2Tab.tsx",
+          "hash": "2451784462534122614",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/TabNavigation.tsx",
+          "hash": "15081088082715307544",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/constants.ts",
+          "hash": "13573157130738801473"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/emissionSourceConfig.ts",
+          "hash": "1454225546044966927"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/index.ts",
+          "hash": "12932042697094211305"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/types.ts",
+          "hash": "13162152869984784655"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacility/utils.ts",
+          "hash": "5326636211405058745"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacilityPage.tsx",
+          "hash": "4809031367814028492",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/AddFacilityPageNew.tsx",
+          "hash": "8168496305442152525",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/Facilities/FacilitiesPage.tsx",
+          "hash": "9348648563940690081",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/addcompany/CreateCompanyPage.tsx",
+          "hash": "6283568238909110446",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/addcompany/SidebarStepper.tsx",
+          "hash": "12137552809405197201",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/addcompany/Step1BasicInfo.tsx",
+          "hash": "2163516969986716073",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/addcompany/Step2Scope1.tsx",
+          "hash": "5270720040526332507",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/addcompany/Step3Scope23.tsx",
+          "hash": "11090665446249416243",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/addcompany/Step4Other.tsx",
+          "hash": "9142654405296564830",
+          "deps": [
+            "npm:react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/analytics/Analytics.tsx",
+          "hash": "8926224960767032316"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/emissions/Emissions.tsx",
+          "hash": "6317042058004520328",
+          "deps": [
+            "npm:react",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/report/ReportPage.tsx",
+          "hash": "5185453653935917805",
+          "deps": [
+            "npm:react",
+            [
+              "npm:jspdf",
+              "dynamic"
+            ],
+            [
+              "npm:html2canvas",
+              "dynamic"
+            ]
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Dashboard/setting/Settings.tsx",
+          "hash": "4093683287081477185",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/GuestPage/AboutPage.tsx",
+          "hash": "2242804288358641161",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/GuestPage/FeaturePage.tsx",
+          "hash": "3787828701537459885",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/GuestPage/GuestPage.tsx",
+          "hash": "14915301406487949399",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/GuestPage/HeaderGuest.tsx",
+          "hash": "5329450270686738928",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/GuestPage/footer.tsx",
+          "hash": "4143907438700606397",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Logout.tsx",
+          "hash": "14203843598337628106",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Offsets.tsx",
+          "hash": "10628074595038158068",
+          "deps": [
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/Support.tsx",
+          "hash": "13346515985395815695"
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/login-logout/LoginPage.tsx",
+          "hash": "15092191937777994315",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/pages/login-logout/RegisterPage.tsx",
+          "hash": "7376662188262019298",
+          "deps": [
+            "npm:react",
+            "npm:react-router-dom",
+            "npm:lucide-react"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/routes/index.tsx",
+          "hash": "12201555806509313565",
+          "deps": [
+            "npm:react-router-dom"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "apps/admin-dashboard/src/services/api.ts",
+          "hash": "5131810190317492068",
+          "deps": [
+            "npm:axios"
+          ]
+        },
+        {
+          "file": "apps/admin-dashboard/src/services/auth.service.ts",
+          "hash": "7123309250109921182"
+        },
+        {
+          "file": "apps/admin-dashboard/src/services/facility.service.ts",
+          "hash": "3483723195304404421"
+        },
+        {
+          "file": "apps/admin-dashboard/src/styles/index.css",
+          "hash": "16754815071372613574"
+        },
+        {
+          "file": "apps/admin-dashboard/tailwind.config.js",
+          "hash": "15702679928413652197"
+        },
+        {
+          "file": "apps/admin-dashboard/test_avatar.svg",
+          "hash": "10789104995637322642"
+        },
+        {
+          "file": "apps/admin-dashboard/tsconfig.json",
+          "hash": "3961386408687956877"
+        },
+        {
+          "file": "apps/admin-dashboard/tsconfig.node.json",
+          "hash": "6447909583214678802"
+        },
+        {
+          "file": "apps/admin-dashboard/vite.config.ts",
+          "hash": "10817168365087260541",
+          "deps": [
+            "npm:@vitejs/plugin-react",
+            "npm:vite@5.4.21"
+          ]
+        }
+      ],
+      "config": [
+        {
+          "file": "libs/shared/config/.eslintrc.json",
+          "hash": "10839430439186935874"
+        },
+        {
+          "file": "libs/shared/config/README.md",
+          "hash": "11658323240725393004"
+        },
+        {
+          "file": "libs/shared/config/jest.config.cts",
+          "hash": "8858832543985312474"
+        },
+        {
+          "file": "libs/shared/config/package.json",
+          "hash": "3558318727954547745",
+          "deps": [
+            "npm:tslib"
+          ]
+        },
+        {
+          "file": "libs/shared/config/project.json",
+          "hash": "2347921086185124899"
+        },
+        {
+          "file": "libs/shared/config/src/index.ts",
+          "hash": "6831550802483573161"
+        },
+        {
+          "file": "libs/shared/config/src/lib/config.spec.ts",
+          "hash": "5277575116981421024"
+        },
+        {
+          "file": "libs/shared/config/src/lib/config.ts",
+          "hash": "151713906895685455"
+        },
+        {
+          "file": "libs/shared/config/tsconfig.json",
+          "hash": "8666751250685471268"
+        },
+        {
+          "file": "libs/shared/config/tsconfig.lib.json",
+          "hash": "11453644433238643436"
+        },
+        {
+          "file": "libs/shared/config/tsconfig.spec.json",
+          "hash": "5173674370018392914"
+        }
+      ],
+      "types": [
+        {
+          "file": "libs/shared/types/.eslintrc.json",
+          "hash": "10839430439186935874"
+        },
+        {
+          "file": "libs/shared/types/README.md",
+          "hash": "9671578764672259695"
+        },
+        {
+          "file": "libs/shared/types/jest.config.cts",
+          "hash": "6131683454353298780"
+        },
+        {
+          "file": "libs/shared/types/package.json",
+          "hash": "13228203445299141034",
+          "deps": [
+            "npm:tslib"
+          ]
+        },
+        {
+          "file": "libs/shared/types/project.json",
+          "hash": "6509355697106689769"
+        },
+        {
+          "file": "libs/shared/types/src/index.ts",
+          "hash": "11369272237000692833"
+        },
+        {
+          "file": "libs/shared/types/src/lib/types.spec.ts",
+          "hash": "18119997790906353548"
+        },
+        {
+          "file": "libs/shared/types/src/lib/types.ts",
+          "hash": "3074556891956206573"
+        },
+        {
+          "file": "libs/shared/types/tsconfig.json",
+          "hash": "8666751250685471268"
+        },
+        {
+          "file": "libs/shared/types/tsconfig.lib.json",
+          "hash": "11453644433238643436"
+        },
+        {
+          "file": "libs/shared/types/tsconfig.spec.json",
+          "hash": "5173674370018392914"
+        }
+      ],
+      "dtos": [
+        {
+          "file": "libs/shared/dtos/.eslintrc.json",
+          "hash": "10839430439186935874"
+        },
+        {
+          "file": "libs/shared/dtos/README.md",
+          "hash": "17356110915041055265"
+        },
+        {
+          "file": "libs/shared/dtos/jest.config.cts",
+          "hash": "5913583394133401475"
+        },
+        {
+          "file": "libs/shared/dtos/package.json",
+          "hash": "15537156960849424206",
+          "deps": [
+            "npm:tslib"
+          ]
+        },
+        {
+          "file": "libs/shared/dtos/project.json",
+          "hash": "8518373627873144490"
+        },
+        {
+          "file": "libs/shared/dtos/src/index.ts",
+          "hash": "6839700103445957631"
+        },
+        {
+          "file": "libs/shared/dtos/src/lib/dtos.spec.ts",
+          "hash": "6808504703959226024"
+        },
+        {
+          "file": "libs/shared/dtos/src/lib/dtos.ts",
+          "hash": "9423274808247333118"
+        },
+        {
+          "file": "libs/shared/dtos/src/lib/facility.dto.ts",
+          "hash": "9472080291113694492"
+        },
+        {
+          "file": "libs/shared/dtos/src/lib/report.dto.ts",
+          "hash": "11696308610733041340"
+        },
+        {
+          "file": "libs/shared/dtos/src/lib/uncertainty.dto.ts",
+          "hash": "10225248993183864203"
+        },
+        {
+          "file": "libs/shared/dtos/tsconfig.json",
+          "hash": "8666751250685471268"
+        },
+        {
+          "file": "libs/shared/dtos/tsconfig.lib.json",
+          "hash": "11453644433238643436"
+        },
+        {
+          "file": "libs/shared/dtos/tsconfig.spec.json",
+          "hash": "5173674370018392914"
+        }
+      ]
+    }
+  },
+  "externalNodesHash": "8493145523759651372"
+}
