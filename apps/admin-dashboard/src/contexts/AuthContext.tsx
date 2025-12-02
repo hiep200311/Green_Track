@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from 'react';
 import { authService, User } from '../services/auth.service';
 
 interface AuthContextType {
@@ -34,7 +40,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       const storedUser = authService.getStoredUser();
-      
+
       if (storedUser && authService.isAuthenticated()) {
         try {
           // Verify token is still valid by fetching profile
@@ -46,7 +52,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setUser(null);
         }
       }
-      
+
       setIsLoading(false);
     };
 
@@ -56,8 +62,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      const response = await authService.login({ email, password });
-      setUser(response.user);
+      // MOCK LOGIN for frontend development
+      console.log('Mock login active');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      setUser({
+        id: '1',
+        email,
+        fullName: 'Demo User',
+        role: 'COMPANY_ADMIN',
+        companyId: '1',
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      // const response = await authService.login({ email, password });
+      // setUser(response.user);
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +106,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const refreshProfile = async () => {
     if (!authService.isAuthenticated()) return;
-    
+
     try {
       const currentUser = await authService.getProfile();
       setUser(currentUser);
@@ -99,7 +118,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const value: AuthContextType = {
     user,
-    isAuthenticated: !!user && authService.isAuthenticated(),
+    isAuthenticated: !!user, // Modified to rely on user state for mock support
     isLoading,
     login,
     register,

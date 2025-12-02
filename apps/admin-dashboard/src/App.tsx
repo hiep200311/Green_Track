@@ -1,5 +1,5 @@
-import { AuthProvider } from "./contexts/AuthContext";
-import AppRoutes from "./routes";
+import { AuthProvider } from './contexts/AuthContext';
+import AppRoutes from './routes';
 
 function App() {
   return (
@@ -8,7 +8,7 @@ function App() {
         <AppRoutes />
       </div>
     </AuthProvider>
-  )
+  );
 }
 
 export default App;

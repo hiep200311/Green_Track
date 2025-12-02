@@ -33,6 +33,16 @@ const CardContent = ({
   </div>
 );
 
+const CardFooter = ({
+  children,
+  className = "",
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={`p-4 border-t ${className}`} {...props}>
+    {children}
+  </div>
+);
+
 const CardTitle = ({
   children,
   className = "",
@@ -53,6 +63,13 @@ const CardDescription = ({
   </p>
 );
 
-export { Card, CardHeader, CardContent, CardTitle, CardDescription };
+export {
+  Card,
+  CardHeader,
+  CardContent,
+  CardFooter,
+  CardTitle,
+  CardDescription,
+};
 
 export default Card;

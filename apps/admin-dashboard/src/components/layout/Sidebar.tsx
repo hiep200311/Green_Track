@@ -1,93 +1,261 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, // Tổng Quan
-  Building2,       // Cơ sở
-  Cloud,           // Khí thải
-  Recycle,         // Bù trừ phát thải
-  BarChart3,       // Báo cáo
-  PieChart,        // Phân tích
-  Settings,        // Cài đặt
-  LogOut,          // Đăng xuất
-  Leaf,            // Logo
+  LayoutGrid,
+  MapPin,
+  Wind,
+  Globe,
+  FileText,
+  BarChart,
+  Settings,
+  Leaf,
+  ChevronLeft,
 } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import { useSidebar } from "@/contexts/SidebarContext";
+import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+const navItems = [
+  { name: "Tổng Quan", icon: LayoutGrid, href: "/dashboard" },
+  { name: "Cơ sở", icon: MapPin, href: "/facilities" },
+  { name: "Khí thải", icon: Wind, href: "/emissions" },
+  { name: "Bù trừ phát thải", icon: Globe, href: "/offsets" },
+  { name: "Báo cáo", icon: FileText, href: "/reports" },
+  { name: "Phân tích", icon: BarChart, href: "/analytics" },
+  { name: "Cài đặt", icon: Settings, href: "/settings" },
+];
+
+import { useCompany } from "@/contexts/CompanyContext";
 
 const Sidebar = () => {
-  const location = useLocation();
-
-  // Danh sách menu chính xác theo yêu cầu của bạn
-  const navItems = [
-    { name: "Tổng Quan", icon: LayoutDashboard, path: "/dashboard" },
-    { name: "Cơ sở", icon: Building2, path: "/facilities" },
-    { name: "Khí thải", icon: Cloud, path: "/emissions" },
-    { name: "Bù trừ phát thải", icon: Recycle, path: "/offsets" },
-    { name: "Báo cáo", icon: BarChart3, path: "/reports" },
-    { name: "Phân tích", icon: PieChart, path: "/analytics" },
-    { name: "Cài đặt", icon: Settings, path: "/settings" },
-  ];
+  const { isOpen, toggle } = useSidebar();
+  const { companyName, logo, userName, userRole, userAvatar } = useCompany();
 
   return (
-    <aside className="fixed left-0 top-0 flex h-screen w-[280px] flex-col border-r bg-white z-50">
-      {/* 1. Logo Header */}
-      <div className="flex h-16 items-center justify-center border-b px-4 bg-white">
-        <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <Leaf className="mr-2 h-6 w-6 text-green-600" />
-            <h1 className="text-xl font-bold text-slate-900">Green Track</h1>
-        </Link>
+    <aside
+      className={cn(
+        "fixed left-0 top-0 flex h-screen flex-col border-r bg-white transition-all duration-300 ease-in-out z-40",
+        isOpen ? "w-[280px]" : "w-[80px]"
+      )}
+    >
+      {/* Logo Header */}
+      <div
+        className={cn(
+          "flex h-16 items-center border-b px-4 transition-all duration-300",
+          isOpen ? "justify-between" : "justify-center"
+        )}
+      >
+        <div
+          className={cn(
+            "flex items-center",
+            !isOpen && "justify-center w-full"
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center justify-center rounded-lg bg-green-50 transition-all duration-300 overflow-hidden",
+              isOpen ? "h-8 w-8 mr-2" : "h-10 w-10"
+            )}
+          >
+            {logo ? (
+              <img
+                src={logo}
+                alt="Logo"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <Leaf
+                className={cn(
+                  "text-green-600 transition-all duration-300",
+                  isOpen ? "h-5 w-5" : "h-6 w-6"
+                )}
+              />
+            )}
+          </div>
+          {isOpen && (
+            <h1 className="text-xl font-bold whitespace-nowrap">
+              {companyName}
+            </h1>
+          )}
+        </div>
+
+        {isOpen && (
+          <button
+            onClick={toggle}
+            className="p-1.5 rounded-md hover:bg-gray-100 transition-colors"
+            aria-label="Toggle sidebar"
+          >
+            <ChevronLeft className="h-4 w-4 text-gray-600" />
+          </button>
+        )}
       </div>
 
-      {/* 2. Navigation List */}
-      <nav className="flex-1 space-y-1 p-4 overflow-y-auto custom-scrollbar">
-        <div className="px-2 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
-          Menu Chính
-        </div>
-        
-        <ul className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            // Kiểm tra active: so sánh đường dẫn hiện tại với path của item
-            const isActive = location.pathname === item.path;
+      {/* Collapsed toggle button */}
+      {!isOpen && (
+        <TooltipProvider delayDuration={0}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={toggle}
+                className="mx-auto mt-3 p-2 rounded-lg hover:bg-green-50 transition-colors group"
+                aria-label="Expand sidebar"
+              >
+                <ChevronLeft className="h-5 w-5 text-gray-600 rotate-180 group-hover:text-green-600 transition-colors" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right" className="font-medium">
+              Mở rộng menu
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
 
-            return (
-              <li key={item.name}>
-                <Link
-                  to={item.path}
-                  className={`flex items-center rounded-md p-2 text-sm font-medium transition-all duration-200 ${
-                    isActive
-                      ? "bg-green-600 text-white shadow-md" // Style khi được chọn
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900" // Style mặc định
-                  }`}
-                >
-                  <Icon className={`mr-3 h-5 w-5 ${isActive ? "text-white" : "text-slate-500"}`} />
-                  <span>{item.name}</span>
-                </Link>
-              </li>
-            );
-          })}
+      {/* Navigation */}
+      <nav className={cn("flex-1 p-3 overflow-y-auto", !isOpen && "px-2")}>
+        <TooltipProvider delayDuration={0}>
+          <ul className={cn("space-y-1", !isOpen && "space-y-2")}>
+            {navItems.map((item) => {
+              const Icon = item.icon;
 
-          {/* Nút Đăng xuất */}
-          <li className="pt-4 mt-4 border-t border-slate-100">
-            <button className="flex w-full items-center rounded-md p-2 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors group">
-                <LogOut className="mr-3 h-5 w-5 group-hover:text-red-700" />
-                <span>Đăng xuất</span>
-            </button>
-          </li>
-        </ul>
+              return (
+                <li key={item.name}>
+                  <NavLink
+                    to={item.href}
+                    className={({ isActive }) =>
+                      cn(
+                        "relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 group",
+                        isOpen ? "p-2.5" : "p-3 justify-center",
+                        isActive
+                          ? "bg-primary text-white shadow-sm"
+                          : "text-gray-700 hover:bg-accent hover:text-accent-foreground",
+                        !isOpen &&
+                          !isActive &&
+                          "hover:shadow-sm hover:bg-green-50"
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {/* ACTIVE INDICATOR */}
+                        {!isOpen && isActive && (
+                          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full" />
+                        )}
+
+                        {/* ICON WITH PROPER COLORS */}
+                        <Icon
+                          className={cn(
+                            "flex-shrink-0 transition-all duration-200",
+                            isActive
+                              ? "text-white"
+                              : "text-gray-700 group-hover:text-gray-900",
+                            isOpen ? "h-5 w-5 mr-3" : "h-6 w-6"
+                          )}
+                          strokeWidth={2}
+                        />
+
+                        {isOpen && (
+                          <span className="whitespace-nowrap">{item.name}</span>
+                        )}
+
+                        {!isOpen && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="absolute inset-0" />
+                            </TooltipTrigger>
+                            <TooltipContent
+                              side="right"
+                              className="font-medium"
+                            >
+                              {item.name}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </TooltipProvider>
       </nav>
 
-      {/* 3. User Profile Footer */}
-      <div className="border-t p-4 bg-slate-50">
-        <div className="flex items-center gap-3">
-          {/* Avatar Placeholder */}
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 font-bold text-green-700 border border-green-200 shadow-sm">
-            TU
+      {/* User Profile */}
+      <div
+        className={cn(
+          "border-t transition-all duration-300",
+          isOpen ? "p-4" : "p-3"
+        )}
+      >
+        <TooltipProvider delayDuration={0}>
+          <div
+            className={cn(
+              "flex items-center gap-3",
+              !isOpen && "justify-center"
+            )}
+          >
+            {!isOpen ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white cursor-pointer hover:shadow-lg hover:scale-105 transition overflow-hidden">
+                    {userAvatar ? (
+                      <img
+                        src={userAvatar}
+                        alt={userName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      userName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")
+                        .substring(0, 2)
+                        .toUpperCase()
+                    )}
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p className="font-semibold">{userName}</p>
+                  <p className="text-xs text-muted-foreground">{userRole}</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <>
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white overflow-hidden">
+                  {userAvatar ? (
+                    <img
+                      src={userAvatar}
+                      alt={userName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    userName
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .substring(0, 2)
+                      .toUpperCase()
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">{userName}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {userRole}
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-green-500">
+                  Active
+                </span>
+              </>
+            )}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm text-slate-900 truncate">Test User</p>
-            <p className="text-xs text-slate-500 truncate">admin@greentrack.vn</p>
-          </div>
-          <span className="flex h-2.5 w-2.5 rounded-full bg-green-500 shadow-sm ring-2 ring-white" title="Online"></span>
-        </div>
+        </TooltipProvider>
       </div>
     </aside>
   );
