@@ -207,3 +207,42 @@ DEBUG nx::native::tasks::task_hasher: hash_plans COMPLETED in 5.2289ms - process
 [NX v22.1.0 Daemon Server] - 2025-12-02T08:25:21.206Z - [REQUEST]: Responding to the client. handleGetEstimatedTaskTimings
 [NX v22.1.0 Daemon Server] - 2025-12-02T08:25:21.207Z - Done responding to the client handleGetEstimatedTaskTimings
 [NX v22.1.0 Daemon Server] - 2025-12-02T08:25:21.207Z - Handled json message GET_ESTIMATED_TASK_TIMINGS. Handling time: 26. Response time: 1.
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.619Z - Received raw message of length 82
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.619Z - Received json message of type RECORD_OUTPUTS_HASH
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.621Z - Serializing response for RECORD_OUTPUTS_HASH message in json mode
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.621Z - Responding to RECORD_OUTPUTS_HASH message
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.621Z - [REQUEST]: Responding to the client. recordOutputsHash
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.621Z - Done responding to the client recordOutputsHash
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.621Z - Handled json message RECORD_OUTPUTS_HASH. Handling time: 2. Response time: 0.
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.630Z - Received raw message of length 198
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.630Z - Received json message of type RECORD_TASK_RUNS
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.632Z - Serializing response for RECORD_TASK_RUNS message in json mode
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.632Z - Responding to RECORD_TASK_RUNS message
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.632Z - [REQUEST]: Responding to the client. handleRecordTaskRuns
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.632Z - Done responding to the client handleRecordTaskRuns
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.632Z - Handled json message RECORD_TASK_RUNS. Handling time: 2. Response time: 0.
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.634Z - Received raw message of length 60
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.634Z - Received json message of type GET_FLAKY_TASKS
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.635Z - Serializing response for GET_FLAKY_TASKS message in json mode
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.635Z - Responding to GET_FLAKY_TASKS message
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.635Z - [REQUEST]: Responding to the client. handleGetFlakyTasks
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.636Z - Done responding to the client handleGetFlakyTasks
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.636Z - Handled json message GET_FLAKY_TASKS. Handling time: 1. Response time: 1.
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.642Z - Received raw message of length 33374
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.642Z - Received json message of type POST_TASKS_EXECUTION
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.643Z - Serializing response for POST_TASKS_EXECUTION message in json mode
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.643Z - Responding to POST_TASKS_EXECUTION message
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.643Z - [REQUEST]: Responding to the client. handleRunPostTasksExecution
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.643Z - Time taken for 'postTasksExecution' 0.5669000000343658ms
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.643Z - Done responding to the client handleRunPostTasksExecution
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.643Z - Handled json message POST_TASKS_EXECUTION. Handling time: 1. Response time: 0.
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:29:33.652Z - Closed a connection. Number of open connections: 3
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.670Z - [WATCHER]: Processing file changes in outputs
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.672Z - [WATCHER]: .gitignore was modified
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.673Z - Closed a connection. Number of open connections: 2
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.673Z - Closed a connection. Number of open connections: 1
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.673Z - Closed a connection. Number of open connections: 0
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.674Z - [WATCHER]: Stopping the watcher for C:\Users\luong\vds\green-track (sources)
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.674Z - [WATCHER]: Stopping the watcher for C:\Users\luong\vds\green-track (outputs)
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.680Z - [NX-CONSOLE]: Cleaning up latest Nx installation from C:\Users\luong\AppData\Local\Temp\tmp-3056-zMEb1I4FsuKM
+[NX v22.1.0 Daemon Server] - 2025-12-02T08:30:34.681Z - Server stopped because: "Stopping the daemon the set of ignored files changed (native)"
