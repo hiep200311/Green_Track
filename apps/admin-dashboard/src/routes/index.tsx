@@ -37,8 +37,8 @@ const AppRoutes = () => {
       {/* ==================================================== */}
       {/* 2. PROTECTED ROUTES (Yêu cầu đăng nhập, Có Sidebar)  */}
       {/* ==================================================== */}
-      {/* BYPASS PROTECTED ROUTE FOR FRONTEND DEV */}
-      <Route element={<MainLayout />}>
+      {/* Protected Routes - Require Authentication */}
+      <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
         {/* Dashboard Overview */}
         <Route path="/dashboard" element={<Dashboard />} />
         {/* Facilities Management */}
