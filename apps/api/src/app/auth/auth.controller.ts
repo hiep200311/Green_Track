@@ -25,4 +25,10 @@ export class AuthController {
   async getProfile(@CurrentUser() user: any) {
     return this.authService.validateUser(user.userId);
   }
+
+  @Get('me/onboarding-status')
+  @UseGuards(JwtAuthGuard)
+  async getOnboardingStatus(@CurrentUser() user: any) {
+    return this.authService.getOnboardingStatus(user.userId);
+  }
 }

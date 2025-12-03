@@ -6,6 +6,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { CompanyModule } from './company/company.module';
 import { Scope1Module } from './scope1/scope1.module';
 import { Scope2Module } from './scope2/scope2.module';
 import { GhgReportModule } from './ghg-report/ghg-report.module';
@@ -31,6 +32,7 @@ import { allConfig } from '@green-track/shared/config';
     ]),
     PrismaModule,
     AuthModule,
+    CompanyModule,
     Scope1Module,
     Scope2Module,
     GhgReportModule,

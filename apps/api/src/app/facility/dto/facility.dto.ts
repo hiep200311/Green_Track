@@ -53,6 +53,7 @@ export class FacilityResponseDto {
   capacity?: string;
   address?: string;
   businessLicense?: string;
+  totalCo2e?: number;
   createdAt: Date;
   updatedAt: Date;
   ghgReports?: Array<{

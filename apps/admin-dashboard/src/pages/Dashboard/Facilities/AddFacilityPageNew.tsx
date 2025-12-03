@@ -292,8 +292,8 @@ const AddFacilityPage: React.FC = () => {
       }
       
       alert('✅ Dữ liệu đã được lưu thành công!');
-      // Chuyển sang tab Output để xem kết quả
-      setCurrentTab('output');
+      // Navigate to dashboard after successful save
+      navigate('/dashboard');
     } else {
       alert(`❌ Lỗi khi lưu dữ liệu: ${result.error}`);
     }

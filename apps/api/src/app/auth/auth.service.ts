@@ -155,6 +155,49 @@ export class AuthService {
     };
   }
 
+  async getOnboardingStatus(userId: string) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: BigInt(userId) },
+      include: {
+        company: {
+          include: {
+            facilities: {
+              select: {
+                id: true,
+              },
+              take: 1,
+            },
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    // Check if company information is complete
+    const hasCompanyInfo = user.company && 
+      user.company.name && 
+      user.company.name !== `Company_${user.companyId}` && // Not placeholder name
+      !user.company.name.startsWith('Company_') && // Not auto-generated
+      user.company.sector &&
+      user.company.address;
+
+    // Check if at least one facility exists
+    const hasFacility = user.company?.facilities && user.company.facilities.length > 0;
+
+    const isComplete = hasCompanyInfo && hasFacility;
+
+    return {
+      hasCompanyInfo,
+      hasFacility,
+      isComplete,
+      companyId: user.companyId?.toString(),
+      companyName: user.company?.name,
+    };
+  }
+
   private async generateTokens(userId: string, email: string, role: string) {
     const payload = { sub: userId, email, role };
 

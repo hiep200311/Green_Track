@@ -26,6 +26,10 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.company;
   }
 
+  get companyEmissionCategory() {
+    return this.prisma.companyEmissionCategory;
+  }
+
   get facility() {
     return this.prisma.facility;
   }

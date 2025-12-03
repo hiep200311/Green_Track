@@ -2,6 +2,7 @@ import { Route, Routes, Navigate, Outlet } from 'react-router-dom';
 
 // --- COMPONENTS ---
 import { ProtectedRoute } from '../components/ProtectedRoute';
+import OnboardingGuard from '../components/guards/OnboardingGuard';
 
 // --- LAYOUTS ---
 import MainLayout from '../components/layout/MainLayout';
@@ -12,6 +13,9 @@ import FeaturesPage from '../pages/GuestPage/FeaturePage';
 import AboutPage from '../pages/GuestPage/AboutPage';
 import LoginPage from '../pages/login-logout/LoginPage';
 import RegisterPage from '../pages/login-logout/RegisterPage';
+
+// --- ONBOARDING PAGES ---
+import CompanySetupPage from '../pages/Onboarding/CompanySetupPage';
 
 // --- DASHBOARD PAGES ---
 import Dashboard from '../pages/Dashboard/Dashboard';
@@ -35,11 +39,29 @@ const AppRoutes = () => {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+
+      {/* ==================================================== */}
+      {/* ONBOARDING ROUTES (Protected but not wrapped in MainLayout) */}
+      {/* ==================================================== */}
+      <Route path="/onboarding/company" element={
+        <ProtectedRoute>
+          <OnboardingGuard>
+            <CompanySetupPage />
+          </OnboardingGuard>
+        </ProtectedRoute>
+      } />
+
       {/* ==================================================== */}
       {/* 2. PROTECTED ROUTES (Yêu cầu đăng nhập, Có Sidebar)  */}
       {/* ==================================================== */}
       {/* Protected Routes - Require Authentication */}
-      <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
+      <Route element={
+        <ProtectedRoute>
+          <OnboardingGuard>
+            <MainLayout />
+          </OnboardingGuard>
+        </ProtectedRoute>
+      }>
         {/* Dashboard Overview */}
         <Route path="/dashboard" element={<Dashboard />} />
         {/* Facilities Management */}

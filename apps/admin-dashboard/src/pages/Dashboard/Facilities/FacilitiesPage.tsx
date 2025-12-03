@@ -11,9 +11,7 @@ import {
   Warehouse,
   AlertCircle,
   CheckCircle2,
-  ArrowUpRight,
   Download,
-  Leaf,
   Edit,
   FilePlus,
   Trash2
@@ -28,6 +26,7 @@ interface Facility {
   address: string;
   businessLicense: string;
   companyId: string;
+  totalCo2e?: number;
   ghgReports?: Array<{
     id: string;
     reportYear: number;
@@ -287,7 +286,7 @@ const FacilitiesPage = () => {
                       <tr className="bg-slate-50 border-b border-slate-200">
                           <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Cơ sở</th>
                           <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Địa điểm</th>
-                          <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Công suất</th>
+                          <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng phát thải</th>
                           <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Báo cáo</th>
                           <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Hành động</th>
                       </tr>
@@ -325,10 +324,14 @@ const FacilitiesPage = () => {
                                   </div>
                               </td>
 
-                              {/* Capacity Column */}
+                              {/* Total CO2e Column */}
                               <td className="px-6 py-4 whitespace-nowrap">
-                                  <div className="text-sm font-bold text-slate-900">{item.capacity}</div>
-                                  <div className="text-xs text-slate-500">Công suất thiết kế</div>
+                                  <div className="text-sm font-bold text-green-700">
+                                    {item.totalCo2e !== undefined && item.totalCo2e > 0
+                                      ? `${item.totalCo2e.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tCO₂e`
+                                      : 'Chưa có dữ liệu'}
+                                  </div>
+                                  <div className="text-xs text-slate-500">Tổng phát thải</div>
                               </td>
 
                               {/* Reports Column */}

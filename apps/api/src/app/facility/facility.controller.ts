@@ -25,6 +25,11 @@ export class FacilityController {
     return this.facilityService.create(dto);
   }
 
+  @Post('with-details')
+  async createWithDetails(@Body() dto: any): Promise<FacilityResponseDto> {
+    return this.facilityService.createWithDetails(dto);
+  }
+
   @Get()
   async findAll(@Query('companyId') companyId?: string): Promise<FacilityResponseDto[]> {
     return this.facilityService.findAll(companyId);

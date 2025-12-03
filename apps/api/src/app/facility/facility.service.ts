@@ -35,6 +35,46 @@ export class FacilityService {
     return this.mapToResponseDto(facility);
   }
 
+  async createWithDetails(dto: any): Promise<FacilityResponseDto> {
+    const company = await this.prisma.company.findUnique({
+      where: { id: BigInt(dto.companyId) },
+    });
+
+    if (!company) {
+      throw new NotFoundException('Company not found');
+    }
+
+    const facility = await this.prisma.facility.create({
+      data: {
+        companyId: BigInt(dto.companyId),
+        name: dto.name,
+        capacity: dto.capacity,
+        address: dto.address,
+        businessLicense: dto.businessLicense,
+        legalRepresentatives: dto.legalRepresentatives ? {
+          create: dto.legalRepresentatives.map((rep: any) => ({
+            fullName: rep.fullName,
+            dateOfBirth: rep.dateOfBirth ? new Date(rep.dateOfBirth) : undefined,
+            nationality: rep.nationality,
+            positionTitle: rep.positionTitle,
+            phone: rep.phone,
+            email: rep.email,
+          })),
+        } : undefined,
+      },
+      include: {
+        company: {
+          select: {
+            name: true,
+          },
+        },
+        legalRepresentatives: true,
+      },
+    });
+
+    return this.mapToResponseDto(facility);
+  }
+
   async findAll(companyId?: string): Promise<FacilityResponseDto[]> {
     const facilities = await this.prisma.facility.findMany({
       where: companyId ? { companyId: BigInt(companyId) } : undefined,
@@ -50,6 +90,31 @@ export class FacilityService {
             reportYear: true,
             periodStart: true,
             periodEnd: true,
+            scope1StationaryCombustions: {
+              select: {
+                emissionCo2e: true,
+              },
+            },
+            scope1MobileCombustions: {
+              select: {
+                emissionCo2e: true,
+              },
+            },
+            scope1RefrigerantLeakages: {
+              select: {
+                emissionCo2e: true,
+              },
+            },
+            domesticWastewaterEmissions: {
+              select: {
+                emissionCo2e: true,
+              },
+            },
+            scope2ElectricityEmissions: {
+              select: {
+                emissionCo2e: true,
+              },
+            },
           },
           orderBy: {
             reportYear: 'desc',
@@ -167,6 +232,53 @@ export class FacilityService {
   }
 
   private mapToResponseDto(facility: any): FacilityResponseDto {
+    // Calculate total CO2e from all reports
+    let totalCo2e = 0;
+    if (facility.ghgReports) {
+      facility.ghgReports.forEach((report: any) => {
+        // Sum Scope 1 Stationary Combustion
+        if (report.scope1StationaryCombustions) {
+          report.scope1StationaryCombustions.forEach((item: any) => {
+            if (item.emissionCo2e) {
+              totalCo2e += parseFloat(item.emissionCo2e.toString());
+            }
+          });
+        }
+        // Sum Scope 1 Mobile Combustion
+        if (report.scope1MobileCombustions) {
+          report.scope1MobileCombustions.forEach((item: any) => {
+            if (item.emissionCo2e) {
+              totalCo2e += parseFloat(item.emissionCo2e.toString());
+            }
+          });
+        }
+        // Sum Scope 1 Refrigerant Leakage
+        if (report.scope1RefrigerantLeakages) {
+          report.scope1RefrigerantLeakages.forEach((item: any) => {
+            if (item.emissionCo2e) {
+              totalCo2e += parseFloat(item.emissionCo2e.toString());
+            }
+          });
+        }
+        // Sum Domestic Wastewater
+        if (report.domesticWastewaterEmissions) {
+          report.domesticWastewaterEmissions.forEach((item: any) => {
+            if (item.emissionCo2e) {
+              totalCo2e += parseFloat(item.emissionCo2e.toString());
+            }
+          });
+        }
+        // Sum Scope 2 Electricity
+        if (report.scope2ElectricityEmissions) {
+          report.scope2ElectricityEmissions.forEach((item: any) => {
+            if (item.emissionCo2e) {
+              totalCo2e += parseFloat(item.emissionCo2e.toString());
+            }
+          });
+        }
+      });
+    }
+
     return {
       id: facility.id.toString(),
       companyId: facility.companyId.toString(),
@@ -175,6 +287,7 @@ export class FacilityService {
       capacity: facility.capacity,
       address: facility.address,
       businessLicense: facility.businessLicense,
+      totalCo2e: totalCo2e,
       createdAt: facility.createdAt,
       updatedAt: facility.updatedAt,
       ghgReports: facility.ghgReports?.map((report: any) => ({
