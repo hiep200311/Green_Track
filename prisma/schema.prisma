@@ -211,6 +211,7 @@ model GhgReport {
   scope1RefrigerantLeakages    Scope1RefrigerantLeakage[]
   domesticWastewaterEmissions  DomesticWastewaterEmission[]
   scope2ElectricityEmissions   Scope2ElectricityEmission[]
+  scope3IndirectEmissions      Scope3IndirectEmission[]
   ghgEmissionScopes            GhgEmissionScope[]
   reportGeographicBoundaries   ReportGeographicBoundary[]
   reportConstructionItems      ReportConstructionItem[]
@@ -578,6 +579,38 @@ model Scope2ElectricityEmission {
   electricityFactor       ElectricityEmissionFactor?  @relation(fields: [electricityFactorId], references: [id], onDelete: Restrict)
 
   @@map("scope2_electricity_emissions")
+}
+
+// ==========================================
+// SCOPE 3 - INDIRECT EMISSIONS (Phát thải gián tiếp khác)
+// ==========================================
+
+enum Scope3Category {
+  CAT3_TRANSPORT        // Category 3 – Dịch vụ vận tải
+  CAT4_EXTERNAL_USE     // Category 4 – Sử dụng sản phẩm bên ngoài
+  CAT5_ORG_PRODUCTS     // Category 5 – Sử dụng sản phẩm của tổ chức
+  CAT6_OTHER            // Category 6 – Các nguồn khác
+
+  @@map("scope3_category")
+}
+
+model Scope3IndirectEmission {
+  id             BigInt         @id @default(autoincrement())
+  ghgReportId    BigInt         @map("ghg_report_id")
+
+  category       Scope3Category                 // Category 3–6
+  itemName       String         @map("item_name") @db.VarChar(255)  
+
+  emissionValue  Decimal        @map("emission_value") @db.Decimal(20, 6)  // Giá trị phát thải user nhập (tCO2e)
+  unit           String         @default("tCO2e") @db.VarChar(20)  // Đơn vị, mặc định 'tCO2e'
+
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport      GhgReport      @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("scope3_indirect_emissions")
 }
 
 // ==========================================

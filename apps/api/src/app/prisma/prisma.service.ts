@@ -74,6 +74,10 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.scope2ElectricityEmission;
   }
 
+  get scope3IndirectEmission() {
+    return this.prisma.scope3IndirectEmission;
+  }
+
   get ghgEmissionScope() {
     return this.prisma.ghgEmissionScope;
   }

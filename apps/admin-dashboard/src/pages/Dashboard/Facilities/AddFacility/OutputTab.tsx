@@ -22,8 +22,12 @@ interface EmissionOutputData {
   scope2Details: {
     electricity: EmissionSourceDetail[];
   };
+  scope3Details: {
+    indirectEmissions: EmissionSourceDetail[];
+  };
   scope1Total: number;
   scope2Total: number;
+  scope3Total: number;
   total: number;
   stationaryTotal: number;
   mobileTotal: number;
@@ -32,6 +36,7 @@ interface EmissionOutputData {
   electricityTotal: number;
   scope1Percentage: number;
   scope2Percentage: number;
+  scope3Percentage: number;
 }
 
 interface OutputTabProps {
@@ -87,6 +92,7 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
   const displayData = outputData || {
     scope1Total: results.scope1Total,
     scope2Total: results.scope2Total,
+    scope3Total: results.scope3Total,
     total: results.total,
     stationaryTotal: results.fixed,
     mobileTotal: results.mobile,
@@ -95,6 +101,7 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
     electricityTotal: results.scope2Total,
     scope1Details: { stationaryCombustion: [], mobileCombustion: [], refrigerantLeakage: [], wastewater: [] },
     scope2Details: { electricity: [] },
+    scope3Details: { indirectEmissions: [] },
   };
 
   // Tạo dữ liệu cho pie chart
@@ -104,6 +111,7 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
     { name: 'Rò rỉ môi chất lạnh', value: displayData.fugitiveTotal, color: '#fdba74' },
     { name: 'Nước thải sinh hoạt', value: displayData.wastewaterTotal, color: '#fed7aa' },
     { name: 'Điện lưới quốc gia', value: displayData.electricityTotal, color: '#10b981' },
+    { name: 'Scope 3 (Gián tiếp khác)', value: displayData.scope3Total, color: '#8b5cf6' },
   ].filter(item => item.value > 0);
 
   // Tính tổng để vẽ pie chart
@@ -167,10 +175,10 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
 
   return (
     <div>
-      <SectionCard title="Kết quả kiểm kê khí nhà kính" subtitle="Tổng hợp phát thải theo Scope 1 & Scope 2" icon={FileBarChart}>
+      <SectionCard title="Kết quả kiểm kê khí nhà kính" subtitle="Tổng hợp phát thải theo Scope 1, Scope 2 & Scope 3" icon={FileBarChart}>
         
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-5 shadow-sm">
             <p className="text-xs font-semibold text-orange-600 uppercase mb-1">Scope 1</p>
             <p className="text-3xl font-bold text-orange-700">{displayData.scope1Total.toFixed(2)}</p>
@@ -180,6 +188,11 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
             <p className="text-xs font-semibold text-emerald-600 uppercase mb-1">Scope 2</p>
             <p className="text-3xl font-bold text-emerald-700">{displayData.scope2Total.toFixed(2)}</p>
             <p className="text-xs text-emerald-600 mt-1">tCO₂e</p>
+          </div>
+          <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-5 shadow-sm">
+            <p className="text-xs font-semibold text-purple-600 uppercase mb-1">Scope 3</p>
+            <p className="text-3xl font-bold text-purple-700">{displayData.scope3Total.toFixed(2)}</p>
+            <p className="text-xs text-purple-600 mt-1">tCO₂e</p>
           </div>
           <div className="bg-gradient-to-br from-slate-700 to-slate-800 text-white rounded-lg p-5 shadow-md">
             <p className="text-xs font-semibold uppercase mb-1">Tổng phát thải</p>
@@ -347,6 +360,30 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
                 </>
               )}
 
+              {/* Scope 3 Header */}
+              {displayData.scope3Total > 0 && (
+                <>
+                  <tr className="bg-slate-50 font-bold text-slate-800">
+                    <td className="p-3">III</td>
+                    <td className="p-3">Phạm vi 3 (Phát thải gián tiếp khác)</td>
+                    <td className="p-3 text-right text-purple-600 font-bold">{displayData.scope3Total.toFixed(2)}</td>
+                    <td className="p-3 text-right text-purple-600 font-bold">
+                      {total > 0 ? ((displayData.scope3Total / total) * 100).toFixed(1) : 0}%
+                    </td>
+                  </tr>
+
+                  {/* Scope 3 Details - CHỈ HIỂN THỊ NẾU CÓ DỮ LIỆU */}
+                  {outputData?.scope3Details?.indirectEmissions?.map((item, idx) => (
+                    <tr key={`scope3-${idx}`} className="hover:bg-slate-50">
+                      <td className="p-3 pl-8 text-slate-500">{idx + 1}</td>
+                      <td className="p-3 pl-10">- {item.sourceName}</td>
+                      <td className="p-3 text-right">{item.emissionCo2e.toFixed(2)}</td>
+                      <td className="p-3 text-right text-slate-400">{item.percentage.toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                </>
+              )}
+
               {/* Total */}
               <tr className="bg-emerald-50 font-bold text-lg text-emerald-800 border-t-2 border-emerald-200">
                 <td className="p-4"></td>
@@ -374,6 +411,12 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
             >
               {total > 0 && ((displayData.scope2Total/total)*100) > 10 && 'Scope 2'}
             </div>
+            <div 
+              style={{ width: `${total > 0 ? (displayData.scope3Total/total)*100 : 0}%` }} 
+              className="bg-gradient-to-r from-purple-400 to-purple-600 h-full flex items-center justify-center text-xs font-bold text-white"
+            >
+              {total > 0 && ((displayData.scope3Total/total)*100) > 10 && 'Scope 3'}
+            </div>
           </div>
           <div className="flex justify-center gap-8 mt-4 text-xs font-medium text-slate-600">
             <div className="flex items-center gap-2">
@@ -383,6 +426,10 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 rounded bg-gradient-to-r from-emerald-400 to-emerald-600"></div> 
               <span>Scope 2: {total > 0 ? ((displayData.scope2Total/total)*100).toFixed(1) : 0}%</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded bg-gradient-to-r from-purple-400 to-purple-600"></div> 
+              <span>Scope 3: {total > 0 ? ((displayData.scope3Total/total)*100).toFixed(1) : 0}%</span>
             </div>
           </div>
         </div>

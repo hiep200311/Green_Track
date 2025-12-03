@@ -90,12 +90,12 @@ const CompanySetupPage: React.FC = () => {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center font-bold text-sm">1</div>
-              <span className="font-medium text-slate-900">Thông tin công ty</span>
+              <span className="font-medium text-black">Thông tin công ty</span>
             </div>
             <div className="flex-1 h-0.5 bg-slate-200"></div>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center font-bold text-sm">2</div>
-              <span className="text-slate-500">Cơ sở đầu tiên</span>
+              <div className="w-8 h-8 rounded-full bg-slate-200 text-black flex items-center justify-center font-bold text-sm">2</div>
+              <span className="text-black">Cơ sở đầu tiên</span>
             </div>
           </div>
         </div>
@@ -104,7 +104,7 @@ const CompanySetupPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
           {/* Company Name */}
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">
+            <label className="block text-sm font-semibold text-black mb-2">
               Tên công ty <span className="text-red-500">*</span>
             </label>
             <input
@@ -112,14 +112,14 @@ const CompanySetupPage: React.FC = () => {
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none transition-colors"
+              className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none transition-colors text-black placeholder-slate-400"
               placeholder="VD: Công ty TNHH GreenTrack Việt Nam"
             />
           </div>
 
           {/* Sector */}
           <div>
-            <label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <label className="text-sm font-semibold text-black mb-2 flex items-center gap-2">
               <Briefcase className="h-4 w-4" />
               Lĩnh vực hoạt động <span className="text-red-500">*</span>
             </label>
@@ -127,7 +127,7 @@ const CompanySetupPage: React.FC = () => {
               required
               value={form.sector}
               onChange={(e) => setForm({ ...form, sector: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none transition-colors"
+              className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none transition-colors text-black"
             >
               <option value="">-- Chọn lĩnh vực --</option>
               <option value="Sản xuất">Sản xuất</option>
@@ -144,18 +144,18 @@ const CompanySetupPage: React.FC = () => {
           {/* Address Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label className="block text-sm font-semibold text-black mb-2">
                 Quốc gia
               </label>
               <input
                 type="text"
                 value={form.country}
                 onChange={(e) => setForm({ ...form, country: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none"
+                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none text-black placeholder-slate-400"
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label className="block text-sm font-semibold text-black mb-2">
                 Tỉnh/Thành phố <span className="text-red-500">*</span>
               </label>
               <input
@@ -163,7 +163,7 @@ const CompanySetupPage: React.FC = () => {
                 required
                 value={form.state}
                 onChange={(e) => setForm({ ...form, state: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none"
+                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none text-black placeholder-slate-400"
                 placeholder="VD: Hồ Chí Minh"
               />
             </div>
@@ -171,26 +171,26 @@ const CompanySetupPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label className="block text-sm font-semibold text-black mb-2">
                 Quận/Huyện
               </label>
               <input
                 type="text"
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none"
+                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none text-black placeholder-slate-400"
                 placeholder="VD: Quận 1"
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label className="block text-sm font-semibold text-black mb-2">
                 Mã bưu điện
               </label>
               <input
                 type="text"
                 value={form.postalCode}
                 onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none"
+                className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none text-black placeholder-slate-400"
                 placeholder="VD: 700000"
               />
             </div>
@@ -198,7 +198,7 @@ const CompanySetupPage: React.FC = () => {
 
           {/* Full Address */}
           <div>
-            <label className="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <label className="text-sm font-semibold text-black mb-2 flex items-center gap-2">
               <MapPin className="h-4 w-4" />
               Địa chỉ chi tiết <span className="text-red-500">*</span>
             </label>
@@ -207,18 +207,18 @@ const CompanySetupPage: React.FC = () => {
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
               rows={3}
-              className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none resize-none"
+              className="w-full px-4 py-2.5 rounded-lg border-2 border-slate-200 focus:border-green-500 focus:outline-none resize-none text-black placeholder-slate-400"
               placeholder="VD: 123 Đường Nguyễn Huệ, Phường Bến Nghé"
             />
           </div>
 
           {/* Emission Categories */}
           <div className="border-t-2 border-slate-100 pt-6">
-            <h3 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <h3 className="text-lg font-bold text-black mb-3 flex items-center gap-2">
               <Globe className="h-5 w-5 text-green-600" />
               Cấu hình Phạm vi Phát thải
             </h3>
-            <p className="text-sm text-slate-600 mb-4">
+            <p className="text-sm text-black mb-4">
               Chọn các loại phát thải mà công ty bạn muốn theo dõi và báo cáo
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -236,8 +236,8 @@ const CompanySetupPage: React.FC = () => {
                     }`}
                   >
                     <div className="text-left">
-                      <div className="font-semibold text-slate-900">{cat.label}</div>
-                      <div className="text-xs text-slate-500">{cat.scope}</div>
+                      <div className="font-semibold text-black">{cat.label}</div>
+                      <div className="text-xs text-black">{cat.scope}</div>
                     </div>
                     {isEnabled && <CheckCircle2 className="h-5 w-5 text-green-600" />}
                   </button>
@@ -248,7 +248,7 @@ const CompanySetupPage: React.FC = () => {
 
           {/* Actions */}
           <div className="flex items-center justify-between pt-6 border-t-2 border-slate-100">
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-black">
               <span className="text-red-500">*</span> Trường bắt buộc
             </p>
             <Button

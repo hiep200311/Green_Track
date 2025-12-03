@@ -172,6 +172,15 @@ export interface CompleteFacilityPayload {
       electricityFactorId?: number;
     }>;
   };
+
+  scope3Data: {
+    indirectEmissions: Array<{
+      category: string;
+      itemName: string;
+      emissionValue: number;
+      unit: string;
+    }>;
+  };
 }
 
 /**
@@ -319,6 +328,17 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
           unit: 'kWh',
           dataSource: item.dataSource || undefined,
           electricityFactorId: 1, // TODO: Map actual factor ID
+        })),
+    },
+
+    scope3Data: {
+      indirectEmissions: (form.scope3Emissions || [])
+        .filter(item => item.itemName && item.emissionValue)
+        .map(item => ({
+          category: item.category,
+          itemName: item.itemName,
+          emissionValue: parseFloat(item.emissionValue),
+          unit: item.unit || 'tCO2e',
         })),
     },
   };

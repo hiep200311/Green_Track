@@ -11,6 +11,7 @@ import TabNavigation from "./AddFacility/TabNavigation";
 import GeneralInfoTab from "./AddFacility/GeneralInfoTab";
 import Scope1Tab from "./AddFacility/Scope1Tab";
 import Scope2Tab from "./AddFacility/Scope2Tab";
+import Scope3Tab from "./AddFacility/Scope3Tab";
 import OverviewTab from "./AddFacility/OverviewTab";
 import OutputTab from "./AddFacility/OutputTab";
 
@@ -59,6 +60,7 @@ const EditReportPage: React.FC = () => {
     fugitiveEmissions: [],
     wastewater: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "" })),
     electricity: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "", dataSource: "Hóa đơn điện lực" })),
+    scope3Emissions: [],
   });
 
   // --- FETCH FULL REPORT DATA ---
@@ -239,6 +241,8 @@ const EditReportPage: React.FC = () => {
         return form.fixedCombustion.length > 0 || form.mobileCombustion.length > 0 || form.fugitiveEmissions.length > 0;
       case 'scope2':
         return form.electricity.some(item => parseFloat(item.val1) > 0);
+      case 'scope3':
+        return true; // Scope 3 is optional
       case 'overview':
         return true;
       default:
@@ -257,7 +261,7 @@ const EditReportPage: React.FC = () => {
     if (validateTab(currentTab)) {
       setCompletedTabs(prev => new Set([...prev, currentTab]));
       
-      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'overview', 'output'];
+      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
       const currentIndex = tabs.indexOf(currentTab);
       if (currentIndex < tabs.length - 1) {
         setCurrentTab(tabs[currentIndex + 1]);
@@ -284,11 +288,16 @@ const EditReportPage: React.FC = () => {
     const electricity = form.electricity.reduce((acc, item) => 
       acc + (parseFloat(item.val1) || 0) * ELECTRICITY_EF, 0) / 1000;
 
+    // Scope 3 - user inputs directly in tCO2e
+    const scope3 = form.scope3Emissions?.reduce((acc, item) => 
+      acc + (parseFloat(item.emissionValue) || 0), 0) || 0;
+
     const scope1Total = fixed + mobile + fugitive + wastewater;
     const scope2Total = electricity;
-    const total = scope1Total + scope2Total;
+    const scope3Total = scope3;
+    const total = scope1Total + scope2Total + scope3Total;
 
-    return { fixed, mobile, fugitive, wastewater, scope1Total, scope2Total, total };
+    return { fixed, mobile, fugitive, wastewater, scope1Total, scope2Total, scope3Total, total };
   }, [form]);
 
   // --- RENDER CURRENT TAB ---
@@ -319,6 +328,16 @@ const EditReportPage: React.FC = () => {
           <Scope2Tab 
             form={form} 
             onDeepChange={handleDeepChange}
+          />
+        );
+      case 'scope3':
+        return (
+          <Scope3Tab 
+            form={form} 
+            onDeepChange={handleDeepChange}
+            onAddRow={addRow}
+            onRemoveRow={removeRow}
+            setForm={setForm}
           />
         );
       case 'overview':
@@ -391,7 +410,7 @@ const EditReportPage: React.FC = () => {
               if (currentTab === 'general') {
                 navigate("/facilities");
               } else {
-                const tabs: TabType[] = ['general', 'scope1', 'scope2', 'overview', 'output'];
+                const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
                 const currentIndex = tabs.indexOf(currentTab);
                 if (currentIndex > 0) {
                   setCurrentTab(tabs[currentIndex - 1]);

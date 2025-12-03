@@ -1,6 +1,13 @@
 import React from "react";
 import { FacilityFormData } from "./types";
-import { Building2, User, Cog, Image, Droplets, MapPin, Layers, Zap, Flame, Wind } from "lucide-react";
+import { Building2, User, Cog, Image, Droplets, MapPin, Layers, Zap, Flame, Wind, Globe } from "lucide-react";
+import { SCOPE3_CATEGORIES } from "./Scope3Tab";
+
+// Helper function to get Scope 3 category label from SCOPE3_CATEGORIES
+const getScope3CategoryLabel = (category: string): string => {
+  const found = SCOPE3_CATEGORIES.find(cat => cat.value === category);
+  return found?.label || category;
+};
 
 interface OverviewTabProps {
   form: FacilityFormData;
@@ -246,6 +253,8 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
         )}
       </div>
 
+      
+
       {/* Section 9: Scope 1 Data Summary */}
       <div className="bg-slate-50 p-5 rounded-lg border border-slate-200">
         <div className="flex items-center gap-2 mb-4">
@@ -290,42 +299,57 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
         </div>
       </div>
 
-      {/* Section 11: Emission Sources Identification */}
-      {form.emissionSources && form.emissionSources.length > 0 && (
-        <div className="bg-slate-50 p-5 rounded-lg border border-slate-200">
-          <div className="flex items-center gap-2 mb-4">
-            <Wind className="text-slate-700" size={20} />
-            <h3 className="text-lg font-semibold text-slate-900">Phạm vi nhận diện nguồn phát thải</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-100 border-b border-slate-300">
-                <tr>
-                  <th className="px-3 py-2 text-left text-slate-900 font-semibold">Scope</th>
-                  <th className="px-3 py-2 text-left text-slate-900 font-semibold">Loại</th>
-                  <th className="px-3 py-2 text-left text-slate-900 font-semibold">Nguồn</th>
-                  <th className="px-3 py-2 text-left text-slate-900 font-semibold">KNK phát thải</th>
-                </tr>
-              </thead>
-              <tbody>
-                {form.emissionSources.map((source, idx) => (
-                  <tr key={idx} className="border-b border-slate-200">
-                    <td className="px-3 py-2 text-slate-900">{source.scope}</td>
-                    <td className="px-3 py-2 text-slate-700">{source.category}</td>
-                    <td className="px-3 py-2 text-slate-700">{source.source}</td>
-                    <td className="px-3 py-2 text-slate-700">{source.ghg}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+
+
+    
+
+      {/* Section 12: Scope 3 Data Summary */}
+      <div className="bg-purple-50 p-5 rounded-lg border border-purple-200">
+        <div className="flex items-center gap-2 mb-4">
+          <Globe className="text-purple-700" size={20} />
+          <h3 className="text-lg font-semibold text-purple-900">Scope 3 - Phát thải gián tiếp khác</h3>
         </div>
-      )}
+        {form.scope3Emissions && form.scope3Emissions.length > 0 ? (
+          <div className="space-y-3">
+            {/* Group by category */}
+            {['CAT3_TRANSPORT', 'CAT4_EXTERNAL_USE', 'CAT5_ORG_PRODUCTS', 'CAT6_OTHER'].map(category => {
+              const items = form.scope3Emissions.filter(e => e.category === category && e.emissionValue);
+              if (items.length === 0) return null;
+              
+              const categoryTotal = items.reduce((sum, item) => sum + parseFloat(item.emissionValue || '0'), 0);
+              
+              return (
+                <div key={category} className="pb-2 last:border-b-0">
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-600 font-medium text-sm">{getScope3CategoryLabel(category)}:</span>
+                    <span className="text-purple-900 font-semibold">{categoryTotal.toFixed(2)} tCO₂e</span>
+                  </div>
+                </div>
+              );
+            })}
+            
+            {/* Total Scope 3 */}
+            <div className="flex justify-between items-center pt-2 border-t border-purple-300">
+              <span className="text-purple-900 font-bold">Tổng Scope 3:</span>
+              <span className="text-purple-900 font-bold">
+                {form.scope3Emissions
+                  .filter(e => e.emissionValue)
+                  .reduce((sum, item) => sum + parseFloat(item.emissionValue || '0'), 0)
+                  .toFixed(2)} tCO₂e
+              </span>
+            </div>
+          </div>
+        ) : (
+          <p className="text-slate-600 text-sm">Chưa có dữ liệu Scope 3.</p>
+        )}
+      </div>
+
+      
 
       {/* Info Box */}
       <div className="bg-emerald-100 border-l-4 border-emerald-600 p-4 rounded">
         <p className="text-emerald-900 text-sm font-medium">
-          💡 <strong>Lưu ý:</strong> Dữ liệu Scope 1 và Scope 2 sẽ được tính toán tự động ở backend khi bạn nhấn "Lưu hoàn tất".
+          💡 <strong>Lưu ý:</strong> Dữ liệu Scope 1 và Scope 2 sẽ được tính toán tự động ở backend. Scope 3 sử dụng giá trị bạn đã tự nhập. Tất cả dữ liệu sẽ được lưu cùng lúc khi bạn nhấn "Lưu hoàn tất".
         </p>
       </div>
     </div>

@@ -139,6 +139,16 @@ export interface CompleteFacilityDto {
       electricityFactorId?: number;
     }>;
   };
+
+  // Scope 3 Emissions (user inputs directly in tCO2e)
+  scope3Data?: {
+    indirectEmissions: Array<{
+      category: string; // 'CAT3_TRANSPORT', 'CAT4_EXTERNAL_USE', 'CAT5_ORG_PRODUCTS', 'CAT6_OTHER'
+      itemName: string;
+      emissionValue: number;
+      unit?: string; // defaults to 'tCO2e'
+    }>;
+  };
 }
 
 @Injectable()
@@ -473,6 +483,19 @@ export class FacilityBatchService {
             },
           });
         }
+      }
+
+      // 16. Process Scope 3 - Indirect Emissions (user inputs directly in tCO2e)
+      if (dto.scope3Data?.indirectEmissions && dto.scope3Data.indirectEmissions.length > 0) {
+        await tx.scope3IndirectEmission.createMany({
+          data: dto.scope3Data.indirectEmissions.map((item) => ({
+            ghgReportId: ghgReport.id,
+            category: item.category as any, // Cast to Prisma enum
+            itemName: item.itemName,
+            emissionValue: new Decimal(item.emissionValue),
+            unit: item.unit || 'tCO2e',
+          })),
+        });
       }
 
       return {

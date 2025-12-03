@@ -115,6 +115,11 @@ export class FacilityService {
                 emissionCo2e: true,
               },
             },
+            scope3IndirectEmissions: {
+              select: {
+                emissionValue: true,
+              },
+            },
           },
           orderBy: {
             reportYear: 'desc',
@@ -273,6 +278,14 @@ export class FacilityService {
           report.scope2ElectricityEmissions.forEach((item: any) => {
             if (item.emissionCo2e) {
               totalCo2e += parseFloat(item.emissionCo2e.toString());
+            }
+          });
+        }
+        // Sum Scope 3 Indirect Emissions
+        if (report.scope3IndirectEmissions) {
+          report.scope3IndirectEmissions.forEach((item: any) => {
+            if (item.emissionValue) {
+              totalCo2e += parseFloat(item.emissionValue.toString());
             }
           });
         }

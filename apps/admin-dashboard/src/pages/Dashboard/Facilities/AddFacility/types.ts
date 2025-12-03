@@ -40,6 +40,14 @@ export interface MonthlyData {
   dataSource?: string; 
 }
 
+// Scope 3 Emission Item (user inputs emission value directly)
+export interface Scope3EmissionItem {
+  category: string; // 'CAT3_TRANSPORT', 'CAT4_EXTERNAL_USE', 'CAT5_ORG_PRODUCTS', 'CAT6_OTHER'
+  itemName: string; // Mô tả ngắn: "Vận tải thuê ngoài", "Chôn lấp rác thuê ngoài"
+  emissionValue: string; // Giá trị phát thải user tự nhập (tCO2e)
+  unit: string; // Default 'tCO2e'
+}
+
 // Emission Source Identification (Phạm vi nhận diện nguồn phát thải)
 export interface EmissionSourceItem {
   scope: 'scope1' | 'scope2';
@@ -115,10 +123,13 @@ export interface FacilityFormData {
 
   // 10. Scope 2 Data
   electricity: MonthlyData[];
+
+  // 11. Scope 3 Data
+  scope3Emissions: Scope3EmissionItem[];
 }
 
 // Tab Navigation
-export type TabType = 'general' | 'scope1' | 'scope2' | 'overview' | 'output';
+export type TabType = 'general' | 'scope1' | 'scope2' | 'scope3' | 'overview' | 'output';
 
 // Emission Results
 export interface EmissionResults {
@@ -128,5 +139,6 @@ export interface EmissionResults {
   wastewater: number;
   scope1Total: number;
   scope2Total: number;
+  scope3Total: number;
   total: number;
 }
