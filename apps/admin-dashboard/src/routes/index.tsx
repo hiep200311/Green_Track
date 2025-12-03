@@ -17,6 +17,7 @@ import RegisterPage from '../pages/login-logout/RegisterPage';
 import Dashboard from '../pages/Dashboard/Dashboard';
 import FacilitiesPage from '../pages/Dashboard/Facilities/FacilitiesPage';
 import AddFacilityPage from '../pages/Dashboard/Facilities/AddFacilityPageNew';
+import EditReportPage from '../pages/Dashboard/Facilities/EditReportPage';
 import AddCompany from '../pages/Dashboard/addcompany/CreateCompanyPage';
 import EmissionsPage from '../pages/Dashboard/emissions/Emissions';
 import OffsetsPage from '../pages/Offsets';
@@ -44,6 +45,7 @@ const AppRoutes = () => {
         {/* Facilities Management */}
         <Route path="/facilities" element={<FacilitiesPage />} />
         <Route path="/facilities/new" element={<AddFacilityPage />} />
+        <Route path="/facilities/edit/:facilityId/report/:reportId" element={<EditReportPage />} />
         {/* Add Company - Only SYSTEM_ADMIN can access */}
         <Route
           path="/add-company"

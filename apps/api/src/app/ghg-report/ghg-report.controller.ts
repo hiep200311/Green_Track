@@ -35,6 +35,11 @@ export class GhgReportController {
     return this.ghgReportService.findOne(id);
   }
 
+  @Get(':id/full')
+  async findOneFull(@Param('id') id: string): Promise<any> {
+    return this.ghgReportService.findOneFull(id);
+  }
+
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: UpdateGhgReportDto): Promise<GhgReportResponseDto> {
     return this.ghgReportService.update(id, dto);
