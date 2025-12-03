@@ -28,7 +28,7 @@ async function bootstrap() {
   app.setGlobalPrefix(apiPrefix);
 
   // CORS Configuration
-  const corsOrigins = configService.get<string[]>('cors.origin') || ['http://localhost:5173'];
+  const corsOrigins = configService.get<string[]>('cors.origin') || ['http://localhost:5173', 'http://localhost:4200'];
   app.enableCors({
     origin: corsOrigins,
     credentials: configService.get<boolean>('cors.credentials') || true,
@@ -36,8 +36,10 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  // Security headers
-  app.use(helmet());
+  // Security headers - allow cross-origin for images
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }));
 
   // Global validation pipe
   app.useGlobalPipes(

@@ -64,5 +64,29 @@ export class FacilityResponseDto {
   legalRepresentatives?: Array<{
     id?: string;
     fullName: string;
+    dateOfBirth?: Date;
+    nationality?: string;
+    positionTitle?: string;
+    contactAddress?: string;
   }>;
+  equipments?: Array<{
+    id?: string;
+    equipmentName: string;
+    brand?: string;
+    capacity?: string;
+    fuelType?: string;
+    quantity?: number;
+    notes?: string;
+  }>;
+  productionProcess?: {
+    id?: string;
+    processImageUrl?: string;
+    description?: string;
+  };
+  wastewaterTreatmentProcess?: {
+    id?: string;
+    hasTreatment: boolean;
+    processImageUrl?: string;
+    description?: string;
+  };
 }

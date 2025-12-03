@@ -80,6 +80,39 @@ export class FacilityService {
             name: true,
           },
         },
+        ghgReports: {
+          select: {
+            id: true,
+            reportYear: true,
+            periodStart: true,
+            periodEnd: true,
+          },
+          orderBy: {
+            reportYear: 'desc',
+          },
+        },
+        legalRepresentatives: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+        equipments: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
+        productionProcesses: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+          take: 1, // Latest production process
+        },
+        wastewaterTreatmentProcesses: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+          take: 1, // Latest wastewater treatment
+        },
       },
     });
 
@@ -153,7 +186,31 @@ export class FacilityService {
       legalRepresentatives: facility.legalRepresentatives?.map((rep: any) => ({
         id: rep.id?.toString(),
         fullName: rep.fullName,
+        dateOfBirth: rep.dateOfBirth,
+        nationality: rep.nationality,
+        positionTitle: rep.positionTitle,
+        contactAddress: rep.contactAddress,
       })),
+      equipments: facility.equipments?.map((eq: any) => ({
+        id: eq.id?.toString(),
+        equipmentName: eq.equipmentName,
+        brand: eq.brand,
+        capacity: eq.capacity,
+        fuelType: eq.fuelType,
+        quantity: eq.quantity,
+        notes: eq.notes,
+      })),
+      productionProcess: facility.productionProcesses?.[0] ? {
+        id: facility.productionProcesses[0].id?.toString(),
+        processImageUrl: facility.productionProcesses[0].processImageUrl,
+        description: facility.productionProcesses[0].description,
+      } : undefined,
+      wastewaterTreatmentProcess: facility.wastewaterTreatmentProcesses?.[0] ? {
+        id: facility.wastewaterTreatmentProcesses[0].id?.toString(),
+        hasTreatment: facility.wastewaterTreatmentProcesses[0].hasTreatment,
+        processImageUrl: facility.wastewaterTreatmentProcesses[0].processImageUrl,
+        description: facility.wastewaterTreatmentProcesses[0].description,
+      } : undefined,
     };
   }
 }

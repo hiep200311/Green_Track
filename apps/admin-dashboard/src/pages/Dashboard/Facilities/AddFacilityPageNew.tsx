@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useMemo, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Save, ArrowLeft, ChevronRight } from "lucide-react";
 
 // Types & Constants
@@ -16,17 +16,23 @@ import OutputTab from "./AddFacility/OutputTab";
 
 // Services
 import { saveCompleteFacility } from "../../../services/facility.service";
+import { api } from "../../../services/api";
 
 const AddFacilityPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const facilityId = searchParams.get('facilityId');
+  
   const [currentTab, setCurrentTab] = useState<TabType>('general');
   const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(new Set());
   const [ghgReportId, setGhgReportId] = useState<string | undefined>(undefined);
+  const [existingReportYears, setExistingReportYears] = useState<number[]>([]);
+  const [isLoadingFacility, setIsLoadingFacility] = useState(false);
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
     // NEW: Facility & Report Selection
-    selectedFacilityId: undefined,
+    selectedFacilityId: facilityId || undefined,
     reportYear: new Date().getFullYear(),
     reportPeriodStart: `${new Date().getFullYear()}-01-01`,
     reportPeriodEnd: `${new Date().getFullYear()}-12-31`,
@@ -74,6 +80,74 @@ const AddFacilityPage: React.FC = () => {
     electricity: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "", dataSource: "Hóa đơn điện lực" })),
   });
 
+  // --- FETCH FACILITY DATA WHEN facilityId IS PROVIDED ---
+  useEffect(() => {
+    const loadFacilityData = async () => {
+      if (!facilityId) return;
+
+      setIsLoadingFacility(true);
+      try {
+        const response = await api.get(`/facilities/${facilityId}`);
+        const facilityData = response.data;
+
+        // Get existing report years to prevent duplicates
+        const reportYears = facilityData.ghgReports?.map((r: any) => r.reportYear) || [];
+        setExistingReportYears(reportYears);
+
+        // Pre-fill facility-level fields (editable, not read-only)
+        setForm(prev => ({
+          ...prev,
+          selectedFacilityId: facilityId,
+          // 1. Thông tin chung
+          facilityName: facilityData.name || "",
+          capacity: facilityData.capacity || "",
+          address: facilityData.address || "",
+          businessLicense: facilityData.businessLicense || "",
+          
+          // 2. Đại diện pháp luật (lấy người đầu tiên)
+          repName: facilityData.legalRepresentatives?.[0]?.fullName || "",
+          repDob: facilityData.legalRepresentatives?.[0]?.dateOfBirth 
+            ? new Date(facilityData.legalRepresentatives[0].dateOfBirth).toISOString().split('T')[0] 
+            : "",
+          repNationality: facilityData.legalRepresentatives?.[0]?.nationality || "Việt Nam",
+          repTitle: facilityData.legalRepresentatives?.[0]?.positionTitle || "",
+          repContactAddress: facilityData.legalRepresentatives?.[0]?.contactAddress || "",
+          
+          // 3. Danh mục thiết bị
+          machineList: facilityData.equipments?.map((eq: any) => ({
+            equipmentName: eq.equipmentName,
+            brand: eq.brand || "",
+            capacity: eq.capacity || "",
+            fuelType: eq.fuelType || "",
+            quantity: eq.quantity?.toString() || "",
+            notes: eq.notes || "",
+          })) || [],
+          
+          // 4. Quy trình sản xuất
+          productionImageUrl: facilityData.productionProcess?.processImageUrl,
+          productionDescription: facilityData.productionProcess?.description || "",
+          
+          // 5. Xử lý nước thải
+          hasWastewaterTreatment: facilityData.wastewaterTreatmentProcess?.hasTreatment || false,
+          wastewaterTreatmentImageUrl: facilityData.wastewaterTreatmentProcess?.processImageUrl,
+          wastewaterTreatmentDescription: facilityData.wastewaterTreatmentProcess?.description || "",
+          
+          // Keep report-level fields empty for new report
+        }));
+
+        console.log('✅ Loaded facility data for new report:', facilityData);
+        console.log('📅 Existing report years:', reportYears);
+      } catch (error) {
+        console.error('❌ Error loading facility:', error);
+        alert('Lỗi khi tải thông tin cơ sở');
+      } finally {
+        setIsLoadingFacility(false);
+      }
+    };
+
+    loadFacilityData();
+  }, [facilityId]);
+
   // --- HANDLERS ---
   const handleChange = (field: keyof FacilityFormData, value: any) => {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -101,6 +175,11 @@ const AddFacilityPage: React.FC = () => {
   const validateTab = (tab: TabType): boolean => {
     switch (tab) {
       case 'general':
+        // Validate year not duplicate
+        if (facilityId && existingReportYears.includes(form.reportYear)) {
+          alert(`❌ Năm báo cáo ${form.reportYear} đã tồn tại cho cơ sở này. Vui lòng chọn năm khác.`);
+          return false;
+        }
         return !!(form.facilityName && form.address && form.capacity && form.machineList.length > 0);
       case 'scope1':
         return form.fixedCombustion.length > 0 || form.mobileCombustion.length > 0 || form.fugitiveEmissions.length > 0;
@@ -234,8 +313,20 @@ const AddFacilityPage: React.FC = () => {
                 <ArrowLeft size={20} className="text-slate-600" />
               </button>
               <div>
-                <h1 className="text-2xl font-bold text-slate-800">Thêm Cơ sở mới</h1>
-                <p className="text-sm text-slate-500 mt-0.5">Kiểm kê khí nhà kính theo ISO 14064-1:2018</p>
+                <h1 className="text-2xl font-bold text-slate-800">
+                  {facilityId ? 'Thêm Báo cáo mới' : 'Thêm Cơ sở mới'}
+                </h1>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  {facilityId 
+                    ? `Kiểm kê khí nhà kính cho cơ sở: ${form.facilityName || 'Đang tải...'}`
+                    : 'Kiểm kê khí nhà kính theo ISO 14064-1:2018'
+                  }
+                </p>
+                {facilityId && existingReportYears.length > 0 && (
+                  <p className="text-xs text-orange-600 mt-1">
+                    ⚠️ Đã có báo cáo cho năm: {existingReportYears.join(', ')}
+                  </p>
+                )}
               </div>
             </div>
           </div>

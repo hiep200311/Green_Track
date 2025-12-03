@@ -42,6 +42,25 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
   const [wastewaterPreview, setWastewaterPreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
+  // Sync preview images when URLs are loaded from API
+  React.useEffect(() => {
+    if (form.productionImageUrl && !previewImage) {
+      const fullUrl = form.productionImageUrl.startsWith('http') 
+        ? form.productionImageUrl 
+        : `http://localhost:3000${form.productionImageUrl}`;
+      setPreviewImage(fullUrl);
+    }
+  }, [form.productionImageUrl]);
+
+  React.useEffect(() => {
+    if (form.wastewaterTreatmentImageUrl && !wastewaterPreview) {
+      const fullUrl = form.wastewaterTreatmentImageUrl.startsWith('http')
+        ? form.wastewaterTreatmentImageUrl
+        : `http://localhost:3000${form.wastewaterTreatmentImageUrl}`;
+      setWastewaterPreview(fullUrl);
+    }
+  }, [form.wastewaterTreatmentImageUrl]);
+
   const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -91,19 +110,26 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
           <div className="w-full">
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">Cơ sở</label>
             <select
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
               value={form.selectedFacilityId || ''}
+              disabled={!!form.selectedFacilityId} // Disable if facilityId from URL
               onChange={(e) => {
                 const facilityId = e.target.value;
                 onChange('selectedFacilityId', facilityId || undefined);
-                // TODO: If facility selected, fetch and prefill facility-level data
-                // TODO: Call API: GET /api/facilities/:id/with-data
               }}
             >
               <option value="">➕ Tạo cơ sở mới</option>
-              {/* TODO: Map existing facilities from API */}
-              {/* <option value="1">Facility 1</option> */}
+              {form.selectedFacilityId && (
+                <option value={form.selectedFacilityId}>
+                  {form.facilityName || `Cơ sở ID: ${form.selectedFacilityId}`}
+                </option>
+              )}
             </select>
+            {form.selectedFacilityId && (
+              <p className="text-xs text-blue-600 mt-1">
+                ℹ️ Thêm báo cáo mới cho cơ sở đã chọn
+              </p>
+            )}
           </div>
 
           {/* Report Year */}

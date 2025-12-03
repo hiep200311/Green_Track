@@ -118,9 +118,14 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
         </div>
         {(form.productionImageUrl || form.productionImage) && (
           <img 
-            src={form.productionImageUrl || (form.productionImage ? URL.createObjectURL(form.productionImage) : undefined)} 
+            src={
+              form.productionImageUrl 
+                ? (form.productionImageUrl.startsWith('http') ? form.productionImageUrl : `http://localhost:3000${form.productionImageUrl}`)
+                : (form.productionImage ? URL.createObjectURL(form.productionImage) : '')
+            } 
             alt="Production process" 
             className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
         )}
         <p className="text-slate-700 text-sm whitespace-pre-wrap">
@@ -137,9 +142,14 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
           </div>
           {(form.wastewaterTreatmentImageUrl || form.wastewaterTreatmentImage) && (
             <img 
-              src={form.wastewaterTreatmentImageUrl || (form.wastewaterTreatmentImage ? URL.createObjectURL(form.wastewaterTreatmentImage) : undefined)} 
+              src={
+                form.wastewaterTreatmentImageUrl
+                  ? (form.wastewaterTreatmentImageUrl.startsWith('http') ? form.wastewaterTreatmentImageUrl : `http://localhost:3000${form.wastewaterTreatmentImageUrl}`)
+                  : (form.wastewaterTreatmentImage ? URL.createObjectURL(form.wastewaterTreatmentImage) : '')
+              } 
               alt="Wastewater treatment" 
               className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
             />
           )}
           <p className="text-slate-700 text-sm whitespace-pre-wrap">
