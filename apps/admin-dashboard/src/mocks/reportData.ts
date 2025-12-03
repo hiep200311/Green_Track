@@ -20,7 +20,7 @@ export const mockFacilityData: FacilityFormData = {
   boundaryMethod: 'control',
   projectLocation: 'Lô B2, KCN Thăng Long',
   reportBoundaryDescription:
-    'Phạm vi báo cáo bao gồm toàn bộ hoạt động sản xuất và kinh doanh trong khuôn viên nhà máy, bao gồm khu vực sản xuất, kho bãi và văn phòng điều hành.',
+    'Báo cáo bao gồm toàn bộ các hoạt động sản xuất, kinh doanh tại trụ sở chính và các chi nhánh nhà máy trực thuộc Công ty Cổ phần Green Track Việt Nam. Các nguồn phát thải được xác định trong phạm vi kiểm soát hoạt động và tài chính của công ty.',
   emissionSources: [
     {
       scope: 'scope1',
@@ -77,11 +77,9 @@ export const mockFacilityData: FacilityFormData = {
 
   // 5. Hạ tầng
   infrastructureList: [
-    { name: 'Nhà xưởng sản xuất chính', area: '5000 m2' },
-    { name: 'Kho nguyên liệu & Thành phẩm', area: '2000 m2' },
-    { name: 'Văn phòng điều hành', area: '500 m2' },
-    { name: 'Khu xử lý nước thải', area: '200 m2' },
-    { name: 'Nhà xe & Canteen', area: '300 m2' },
+    { name: 'Văn phòng điều hành trung tâm (Hà Nội)', area: '500 m2' },
+    { name: 'Nhà máy sản xuất A (KCN Thăng Long)', area: '5000 m2' },
+    { name: 'Nhà máy sản xuất B (Bình Dương)', area: '3000 m2' },
   ],
 
   // 6. Danh mục thiết bị

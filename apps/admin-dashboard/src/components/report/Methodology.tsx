@@ -4,8 +4,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { BookOpen } from "lucide-react";
+} from '@/components/ui/card';
+import { BookOpen } from 'lucide-react';
 
 export const Methodology = () => {
   return (
@@ -26,10 +26,10 @@ export const Methodology = () => {
             1. Tiêu chuẩn áp dụng
           </h4>
           <p>
-            Báo cáo này được lập dựa trên{" "}
+            Báo cáo này được lập dựa trên{' '}
             <strong>
               GHG Protocol Corporate Accounting and Reporting Standard
-            </strong>{" "}
+            </strong>{' '}
             (Tiêu chuẩn Kế toán và Báo cáo Doanh nghiệp của Nghị định thư Khí
             nhà kính). Đây là tiêu chuẩn được chấp nhận rộng rãi nhất trên toàn
             cầu về kiểm kê khí nhà kính.

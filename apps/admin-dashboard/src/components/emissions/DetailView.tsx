@@ -1,20 +1,24 @@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Plus, FileText } from 'lucide-react';
+import { ArrowLeft, FileText } from 'lucide-react';
 import { EmissionCategory, scopes } from '@/mocks/emissionsData';
 import StationaryEmissionTable from './categories/StationaryEmissionTable';
 import MobileEmissionTable from './categories/MobileEmissionTable';
 import FugitiveEmissionTable from './categories/FugitiveEmissionTable';
 import WastewaterEmissionTable from './categories/WastewaterEmissionTable';
 import ElectricityEmissionTable from './categories/ElectricityEmissionTable';
+import Scope3EmissionTable from './categories/Scope3EmissionTable';
+
+import { Facility } from '@/mocks/facilitiesData';
 
 interface DetailViewProps {
   category: EmissionCategory;
   onBack: () => void;
+  facility: Facility | null;
 }
 
-const DetailView = ({ category, onBack }: DetailViewProps) => {
+const DetailView = ({ category, onBack, facility }: DetailViewProps) => {
   const scope = scopes.find((s) => s.id === category.scopeId);
 
   const renderContent = () => {
@@ -29,6 +33,12 @@ const DetailView = ({ category, onBack }: DetailViewProps) => {
         return <WastewaterEmissionTable />;
       case 'electricity':
         return <ElectricityEmissionTable />;
+      case 'scope3_indirect':
+      case 'cat3_transport':
+      case 'cat4_external_use':
+      case 'cat5_org_products':
+      case 'cat6_other':
+        return <Scope3EmissionTable />;
       default:
         return (
           <div className="p-8 text-center text-slate-500">
@@ -55,16 +65,18 @@ const DetailView = ({ category, onBack }: DetailViewProps) => {
             <h1 className="text-2xl font-bold text-slate-900">
               {category.title}
             </h1>
+            {facility && (
+              <Badge
+                variant="outline"
+                className="text-slate-600 border-slate-300 font-normal"
+              >
+                {facility.name}
+              </Badge>
+            )}
             <Badge className={`${scope?.badgeColor} text-white border-0`}>
               {scope?.title}
             </Badge>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button className="bg-slate-900 hover:bg-slate-800 text-white shadow-md">
-            <Plus className="mr-2 h-4 w-4" />
-            THÊM THIẾT BỊ / HOẠT ĐỘNG
-          </Button>
         </div>
       </div>
 
