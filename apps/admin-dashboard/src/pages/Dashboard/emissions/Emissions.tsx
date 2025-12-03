@@ -85,7 +85,9 @@ const EmissionsPage = () => {
                     ? 'text-red-600'
                     : scope.id === 'scope-2'
                       ? 'text-purple-600'
-                      : 'text-slate-900'
+                      : scope.id === 'scope-3'
+                        ? 'text-blue-600'
+                        : 'text-slate-900'
                 }`}
               >
                 {scope.title}
@@ -105,20 +107,6 @@ const EmissionsPage = () => {
             </div>
           </div>
         ))}
-
-        {/* Scope 3 (Empty State) */}
-        <div className="space-y-5">
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-blue-600">Phạm vi 3</h2>
-            <div className="h-px flex-1 bg-slate-100"></div>
-          </div>
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-12 flex flex-col items-center justify-center text-slate-500 gap-3 hover:bg-slate-50 transition-colors cursor-default">
-            <div className="h-12 w-12 rounded-full bg-slate-100 flex items-center justify-center">
-              <Search className="h-6 w-6 text-slate-400" />
-            </div>
-            <p className="font-medium">Chưa có dữ liệu cho Phạm vi 3</p>
-          </div>
-        </div>
       </div>
     </div>
   );

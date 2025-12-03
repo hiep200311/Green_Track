@@ -1,4 +1,11 @@
-import { Factory, Car, Snowflake, Droplets, Zap } from 'lucide-react';
+import {
+  Factory,
+  Car,
+  Snowflake,
+  Droplets,
+  Zap,
+  CircleDashed,
+} from 'lucide-react';
 
 export interface EmissionCategory {
   id: string;
@@ -75,6 +82,23 @@ export const scopes: ScopeData[] = [
         value: '-',
         icon: Zap,
         scopeId: 'scope-2',
+      },
+    ],
+  },
+  {
+    id: 'scope-3',
+    title: 'SCOPE 3: PHÁT THẢI GIÁN TIẾP KHÁC',
+    color: 'bg-blue-600',
+    badgeColor: 'bg-blue-600 hover:bg-blue-700',
+    categories: [
+      {
+        id: 'scope3_indirect',
+        title: 'PHÁT THẢI GIÁN TIẾP KHÁC',
+        description:
+          'Bao gồm: Dịch vụ vận tải, Sử dụng sản phẩm bên ngoài, Sản phẩm của tổ chức, và các nguồn khác.',
+        value: '-',
+        icon: CircleDashed,
+        scopeId: 'scope-3',
       },
     ],
   },

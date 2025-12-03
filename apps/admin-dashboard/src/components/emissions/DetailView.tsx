@@ -8,6 +8,7 @@ import MobileEmissionTable from './categories/MobileEmissionTable';
 import FugitiveEmissionTable from './categories/FugitiveEmissionTable';
 import WastewaterEmissionTable from './categories/WastewaterEmissionTable';
 import ElectricityEmissionTable from './categories/ElectricityEmissionTable';
+import Scope3EmissionTable from './categories/Scope3EmissionTable';
 
 import { Facility } from '@/mocks/facilitiesData';
 
@@ -32,6 +33,12 @@ const DetailView = ({ category, onBack, facility }: DetailViewProps) => {
         return <WastewaterEmissionTable />;
       case 'electricity':
         return <ElectricityEmissionTable />;
+      case 'scope3_indirect':
+      case 'cat3_transport':
+      case 'cat4_external_use':
+      case 'cat5_org_products':
+      case 'cat6_other':
+        return <Scope3EmissionTable />;
       default:
         return (
           <div className="p-8 text-center text-slate-500">
