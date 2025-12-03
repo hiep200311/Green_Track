@@ -1,12 +1,14 @@
 import { wastewaterData } from '@/mocks/wastewaterData';
-import { EmissionSummaryCards } from '@/components/emissions/EmissionSummaryCards';
+
 import { WastewaterTable } from '@/components/emissions/tables/WastewaterTable';
+
+import { WastewaterBarChart } from '@/components/emissions/charts/WastewaterBarChart';
 
 const WastewaterEmissionTable = () => {
   return (
     <div className="space-y-6">
-      {/* Summary Section */}
-      <EmissionSummaryCards data={wastewaterData} />
+      {/* Chart Section */}
+      <WastewaterBarChart data={wastewaterData} />
 
       {/* Table Section */}
       <WastewaterTable data={wastewaterData} />

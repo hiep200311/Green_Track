@@ -82,28 +82,22 @@ export const MobileTable = ({ data }: MobileTableProps) => {
             <TableHeader className="sticky top-0 z-40 bg-white shadow-sm">
               <TableRow className="border-b border-slate-200 hover:bg-transparent bg-slate-50">
                 <TableHead className="h-12 px-4 text-left align-middle font-semibold text-slate-700">
-                  Cơ sở
+                  Loại nhiên liệu
                 </TableHead>
-                <TableHead className="h-12 px-4 text-right align-middle font-semibold text-slate-700">
+                <TableHead className="h-12 px-4 text-center align-middle font-semibold text-slate-700">
                   Lượng nhiên liệu
                 </TableHead>
                 <TableHead className="h-12 px-4 text-center align-middle font-semibold text-slate-700">
                   Đơn vị
                 </TableHead>
-                <TableHead className="h-12 px-4 text-right align-middle font-semibold text-slate-700">
-                  KL riêng
+                <TableHead className="h-12 px-4 text-center align-middle font-semibold text-slate-700">
+                  Nhiệt trị
                 </TableHead>
-                <TableHead className="h-12 px-4 text-right align-middle font-semibold text-slate-700">
-                  NCV
+                <TableHead className="h-12 px-4 text-center align-middle font-semibold text-slate-700">
+                  Nhiệt lượng
                 </TableHead>
-                <TableHead className="h-12 px-4 text-right align-middle font-semibold text-slate-700">
-                  CO₂ (kg)
-                </TableHead>
-                <TableHead className="h-12 px-4 text-right align-middle font-semibold text-slate-700">
-                  N₂O (kg)
-                </TableHead>
-                <TableHead className="h-12 px-4 text-right align-middle font-semibold text-slate-700">
-                  CH₄ (kg)
+                <TableHead className="h-12 px-4 text-center align-middle font-semibold text-slate-700">
+                  Tổng CO2e phát thải
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -114,9 +108,9 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                   className="hover:bg-slate-50/50 transition-colors border-b border-slate-100"
                 >
                   <TableCell className="p-4 font-medium text-slate-700">
-                    {fuel.facility || '-'}
+                    {fuel.name}
                   </TableCell>
-                  <TableCell className="p-4 text-right text-slate-600 tabular-nums">
+                  <TableCell className="p-4 text-center text-slate-600 tabular-nums">
                     {fuel.amount.toLocaleString('vi-VN')}
                   </TableCell>
                   <TableCell className="p-4 text-center">
@@ -127,24 +121,14 @@ export const MobileTable = ({ data }: MobileTableProps) => {
                       {fuel.unit}
                     </Badge>
                   </TableCell>
-                  <TableCell className="p-4 text-right text-slate-600 tabular-nums">
-                    {fuel.density}
-                  </TableCell>
-                  <TableCell className="p-4 text-right text-slate-600 tabular-nums">
+                  <TableCell className="p-4 text-center text-slate-600 tabular-nums">
                     {fuel.lhv}
                   </TableCell>
-                  <TableCell className="p-4 text-right text-slate-600 tabular-nums">
-                    {(fuel.e_co2 * 1000).toLocaleString('vi-VN', {
-                      maximumFractionDigits: 2,
-                    })}
+                  <TableCell className="p-4 text-center text-slate-600 tabular-nums">
+                    {fuel.energy.toLocaleString('vi-VN')}
                   </TableCell>
-                  <TableCell className="p-4 text-right text-slate-600 tabular-nums">
-                    {(fuel.e_n2o * 1000).toLocaleString('vi-VN', {
-                      maximumFractionDigits: 2,
-                    })}
-                  </TableCell>
-                  <TableCell className="p-4 text-right text-slate-600 tabular-nums">
-                    {(fuel.e_ch4 * 1000).toLocaleString('vi-VN', {
+                  <TableCell className="p-4 text-center text-slate-600 tabular-nums font-bold">
+                    {fuel.total_co2e.toLocaleString('vi-VN', {
                       maximumFractionDigits: 2,
                     })}
                   </TableCell>

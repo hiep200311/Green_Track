@@ -81,28 +81,22 @@ export const StationaryTable = ({ data }: StationaryTableProps) => {
             <TableHeader className="sticky top-0 z-40 bg-white shadow-sm">
               <TableRow className="border-b border-slate-200 bg-slate-50/80 backdrop-blur-sm">
                 <TableHead className="h-14 px-6 text-left align-middle font-bold text-slate-700 whitespace-nowrap">
-                  Cơ sở
+                  Loại nhiên liệu
                 </TableHead>
-                <TableHead className="h-14 px-6 text-right align-middle font-bold text-slate-700 whitespace-nowrap">
+                <TableHead className="h-14 px-6 text-center align-middle font-bold text-slate-700 whitespace-nowrap">
                   Lượng nhiên liệu
                 </TableHead>
                 <TableHead className="h-14 px-6 text-center align-middle font-bold text-slate-700 whitespace-nowrap">
                   Đơn vị
                 </TableHead>
-                <TableHead className="h-14 px-6 text-right align-middle font-bold text-slate-700 whitespace-nowrap">
-                  KL riêng
+                <TableHead className="h-14 px-6 text-center align-middle font-bold text-slate-700 whitespace-nowrap">
+                  Nhiệt trị
                 </TableHead>
-                <TableHead className="h-14 px-6 text-right align-middle font-bold text-slate-700 whitespace-nowrap">
-                  NCV
+                <TableHead className="h-14 px-6 text-center align-middle font-bold text-slate-700 whitespace-nowrap">
+                  Nhiệt lượng
                 </TableHead>
-                <TableHead className="h-14 px-6 text-right align-middle font-bold text-slate-700 whitespace-nowrap">
-                  CO₂ (kg)
-                </TableHead>
-                <TableHead className="h-14 px-6 text-right align-middle font-bold text-slate-700 whitespace-nowrap">
-                  N₂O (kg)
-                </TableHead>
-                <TableHead className="h-14 px-6 text-right align-middle font-bold text-slate-700 whitespace-nowrap">
-                  CH₄ (kg)
+                <TableHead className="h-14 px-6 text-center align-middle font-bold text-slate-700 whitespace-nowrap">
+                  Tổng CO2e phát thải
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -113,9 +107,9 @@ export const StationaryTable = ({ data }: StationaryTableProps) => {
                   className="even:bg-slate-50/50 hover:bg-blue-50/30 transition-colors border-b border-slate-100 last:border-0"
                 >
                   <TableCell className="p-4 px-6 font-medium text-slate-700">
-                    {fuel.facility || 'Nhà máy 1'}
+                    {fuel.name}
                   </TableCell>
-                  <TableCell className="p-4 px-6 text-right text-slate-600 tabular-nums font-medium">
+                  <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums font-medium">
                     {fuel.amount.toLocaleString('vi-VN')}
                   </TableCell>
                   <TableCell className="p-4 px-6 text-center">
@@ -126,24 +120,14 @@ export const StationaryTable = ({ data }: StationaryTableProps) => {
                       {fuel.unit}
                     </Badge>
                   </TableCell>
-                  <TableCell className="p-4 px-6 text-right text-slate-600 tabular-nums">
-                    {fuel.density}
-                  </TableCell>
-                  <TableCell className="p-4 px-6 text-right text-slate-600 tabular-nums">
+                  <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums">
                     {fuel.lhv}
                   </TableCell>
-                  <TableCell className="p-4 px-6 text-right text-slate-600 tabular-nums">
-                    {(fuel.e_co2 * 1000).toLocaleString('vi-VN', {
-                      maximumFractionDigits: 2,
-                    })}
+                  <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums">
+                    {fuel.energy.toLocaleString('vi-VN')}
                   </TableCell>
-                  <TableCell className="p-4 px-6 text-right text-slate-600 tabular-nums">
-                    {(fuel.e_n2o * 1000).toLocaleString('vi-VN', {
-                      maximumFractionDigits: 2,
-                    })}
-                  </TableCell>
-                  <TableCell className="p-4 px-6 text-right text-slate-600 tabular-nums">
-                    {(fuel.e_ch4 * 1000).toLocaleString('vi-VN', {
+                  <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums font-bold">
+                    {fuel.total_co2e.toLocaleString('vi-VN', {
                       maximumFractionDigits: 2,
                     })}
                   </TableCell>

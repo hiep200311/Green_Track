@@ -8,10 +8,10 @@ import {
 } from '@/components/ui/table';
 
 interface WastewaterData {
-  name: string;
+  month: string;
+  working_days: number;
+  employees: number;
   volume: number;
-  cod_bod: number;
-  emission_factor: number;
   total_co2e: number;
   facility?: string;
   [key: string]: any;
@@ -27,26 +27,20 @@ export const WastewaterTable = ({ data }: WastewaterTableProps) => {
       <Table className="w-full relative border-collapse text-sm">
         <TableHeader className="bg-white sticky top-0 z-20 shadow-sm">
           <TableRow className="border-b border-slate-200 hover:bg-transparent">
-            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-slate-50 border-r border-slate-200 text-center w-[60px]">
-              STT
-            </TableHead>
-            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-slate-50 border-r border-slate-200 text-left px-4 min-w-[200px]">
-              Loại nước thải
-            </TableHead>
             <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-slate-50 border-r border-slate-200 text-left px-4 min-w-[150px]">
-              Cơ sở
+              Tháng
             </TableHead>
-            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center min-w-[150px]">
-              Lượng nước thải (m3)
+            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-slate-50 border-r border-slate-200 text-center min-w-[150px]">
+              Ngày làm việc
             </TableHead>
-            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-orange-50 border-r border-slate-200 text-center min-w-[150px]">
-              COD/BOD (mg/l)
+            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-slate-50 border-r border-slate-200 text-center min-w-[150px]">
+              Nhân viên
             </TableHead>
-            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-emerald-50 border-r border-slate-200 text-center min-w-[150px]">
-              Hệ số phát thải
+            <TableHead className="h-auto py-2 font-semibold text-slate-700 whitespace-nowrap bg-slate-50 border-r border-slate-200 text-center min-w-[150px]">
+              Nước thải (m³)
             </TableHead>
-            <TableHead className="h-auto py-2 font-bold text-rose-700 whitespace-nowrap bg-rose-50 text-center min-w-[150px]">
-              Phát thải (tCO2e)
+            <TableHead className="h-auto py-2 font-bold text-slate-700 whitespace-nowrap bg-slate-50 text-center min-w-[150px]">
+              Phát thải (tCO₂e)
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -54,7 +48,7 @@ export const WastewaterTable = ({ data }: WastewaterTableProps) => {
           {data.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={5}
                 className="h-24 text-center text-slate-500 italic"
               >
                 Chưa có dữ liệu
@@ -66,26 +60,22 @@ export const WastewaterTable = ({ data }: WastewaterTableProps) => {
                 key={index}
                 className="hover:bg-slate-50/50 transition-colors border-b border-slate-100"
               >
-                <TableCell className="py-3 text-center text-slate-500 font-medium">
-                  {index + 1}
-                </TableCell>
                 <TableCell className="py-3 font-medium text-slate-700 px-4">
-                  {item.name}
+                  {item.month}
                 </TableCell>
-                <TableCell className="py-3 font-medium text-slate-700 px-4">
-                  {item.facility || '-'}
+                <TableCell className="py-3 text-center text-slate-600 tabular-nums">
+                  {item.working_days}
+                </TableCell>
+                <TableCell className="py-3 text-center text-slate-600 tabular-nums">
+                  {item.employees}
                 </TableCell>
                 <TableCell className="py-3 text-center text-slate-600 tabular-nums">
                   {item.volume.toLocaleString('vi-VN')}
                 </TableCell>
-                <TableCell className="py-3 text-center text-slate-600 tabular-nums">
-                  {item.cod_bod.toLocaleString('vi-VN')}
-                </TableCell>
-                <TableCell className="py-3 text-center text-slate-600 tabular-nums">
-                  {item.emission_factor}
-                </TableCell>
                 <TableCell className="py-3 font-bold text-rose-600 text-center bg-rose-50/30 tabular-nums">
-                  {item.total_co2e.toFixed(2)}
+                  {item.total_co2e.toLocaleString('vi-VN', {
+                    maximumFractionDigits: 2,
+                  })}
                 </TableCell>
               </TableRow>
             ))
