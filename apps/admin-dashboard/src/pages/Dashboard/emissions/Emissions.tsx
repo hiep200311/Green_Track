@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { Search, Filter } from 'lucide-react';
+import { useState } from 'react';
+import { Filter, Calendar, Factory } from 'lucide-react';
 import { EmissionCategory, scopes } from '@/mocks/emissionsData';
 import { facilitiesData, Facility } from '@/mocks/facilitiesData';
 import DetailView from '../../../components/emissions/DetailView';
 import EmissionCard from '../../../components/emissions/EmissionCard';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 import {
   Select,
@@ -19,6 +20,9 @@ const EmissionsPage = () => {
   const [selectedFacility, setSelectedFacility] = useState<Facility | null>(
     facilitiesData[0] || null,
   );
+  const [selectedYear, setSelectedYear] = useState<string>(
+    new Date().getFullYear().toString(),
+  );
 
   if (selectedCategory) {
     return (
@@ -27,6 +31,7 @@ const EmissionsPage = () => {
           category={selectedCategory}
           onBack={() => setSelectedCategory(null)}
           facility={selectedFacility}
+          selectedYear={selectedYear}
         />
       </div>
     );
@@ -35,14 +40,37 @@ const EmissionsPage = () => {
   return (
     <div className="p-6 space-y-8 max-w-[1600px] mx-auto animate-in fade-in duration-500 w-full min-w-0">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Khí thải
-          </h1>
-          <p className="text-slate-500">
-            Theo dõi và quản lý các nguồn phát thải khí nhà kính
-          </p>
+      <PageHeader
+        title="Khí thải"
+        description="Theo dõi và quản lý các nguồn phát thải khí nhà kính"
+        icon={Factory}
+        iconClassName="bg-emerald-600 shadow-emerald-600/20"
+      >
+        {/* Year Filter */}
+        <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
+          <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-md text-slate-600 border border-slate-100">
+            <Calendar className="h-4 w-4" />
+            <span className="text-sm font-medium whitespace-nowrap">Năm:</span>
+          </div>
+          <Select value={selectedYear} onValueChange={setSelectedYear}>
+            <SelectTrigger className="w-[120px] border-0 focus:ring-0 shadow-none pl-2 font-medium text-slate-700 h-9">
+              <SelectValue placeholder="Chọn năm" />
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="2025" className="cursor-pointer">
+                2025
+              </SelectItem>
+              <SelectItem value="2024" className="cursor-pointer">
+                2024
+              </SelectItem>
+              <SelectItem value="2023" className="cursor-pointer">
+                2023
+              </SelectItem>
+              <SelectItem value="2022" className="cursor-pointer">
+                2022
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Facility Filter */}
@@ -72,7 +100,7 @@ const EmissionsPage = () => {
             </SelectContent>
           </Select>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Scopes Render */}
       <div className="space-y-10">

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import {
   Bell,
@@ -11,12 +11,11 @@ import {
   ChevronRight,
   Plus,
   LayoutDashboard,
-  FileText,
-  BarChart3,
   Globe,
 } from 'lucide-react';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSearch } from '@/hooks/useSearch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -35,6 +34,22 @@ const Header: React.FC = () => {
   const { toggle } = useSidebar();
   const { user, logout } = useAuth();
   const location = useLocation();
+  const { query, setQuery, results, navigate } = useSearch();
+  const [isFocused, setIsFocused] = useState(false);
+
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Generate breadcrumbs based on path
   const getBreadcrumbs = () => {
@@ -85,7 +100,7 @@ const Header: React.FC = () => {
   };
 
   return (
-    <header className="h-16 border-b bg-white/80 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-30 w-full transition-all duration-200 shadow-sm">
+    <header className="h-16 border-b bg-white/80 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-30 w-full transition-all duration-200 shadow-sm relative">
       {/* Left Side: Toggle & Breadcrumbs */}
       <div className="flex items-center gap-2">
         <Button
@@ -100,20 +115,79 @@ const Header: React.FC = () => {
         {getBreadcrumbs()}
       </div>
 
-      {/* Center: Search (Hidden on mobile) */}
-      <div className="hidden md:flex items-center flex-1 max-w-md mx-4 min-w-0">
-        <div className="relative w-full group">
+      {/* Center: Search (Hidden on mobile) - Centered in available space */}
+      <div className="hidden md:flex flex-1 items-center justify-center px-4 min-w-0">
+        <div className="w-full max-w-md relative group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-green-600 transition-colors" />
           <Input
+            ref={searchInputRef}
             type="search"
             placeholder="Tìm kiếm..."
             className="w-full bg-slate-50 border-slate-200 pl-10 focus-visible:ring-green-500/20 focus-visible:border-green-500 transition-all hover:bg-slate-100 focus:bg-white rounded-full"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setTimeout(() => setIsFocused(false), 200)}
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1">
             <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-slate-100 px-1.5 font-mono text-[10px] font-medium text-slate-500">
-              <span className="text-xs">⌘</span>K
+              <span className="text-xs">⌘/Ctrl</span> K
             </kbd>
           </div>
+
+          {/* Search Results Dropdown */}
+          {isFocused && query && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
+              <div className="py-2">
+                {results.length > 0 ? (
+                  <>
+                    <div className="px-3 py-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider bg-slate-50/50">
+                      Kết quả tìm kiếm
+                    </div>
+                    {results.map((result) => (
+                      <button
+                        key={`${result.type}-${result.id}`}
+                        className="w-full text-left px-4 py-2.5 hover:bg-green-50 flex items-start gap-3 transition-colors group"
+                        onClick={() => {
+                          navigate(result.url);
+                          setQuery('');
+                          setIsFocused(false);
+                        }}
+                      >
+                        <div className="p-2 rounded-lg bg-slate-100 text-slate-500 group-hover:bg-green-100 group-hover:text-green-600 transition-colors">
+                          {result.icon && <result.icon className="h-4 w-4" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-slate-900 truncate">
+                            {result.title}
+                          </div>
+                          {result.description && (
+                            <div className="text-xs text-slate-500 truncate">
+                              {result.description}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-[10px] font-medium px-1.5 py-0.5 rounded border border-slate-200 text-slate-500 capitalize">
+                          {result.type === 'page'
+                            ? 'Trang'
+                            : result.type === 'facility'
+                              ? 'Cơ sở'
+                              : result.type === 'emission'
+                                ? 'Khí thải'
+                                : 'Khác'}
+                        </div>
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <div className="px-4 py-8 text-center text-slate-500">
+                    <Search className="h-8 w-8 mx-auto mb-2 text-slate-300" />
+                    <p>Không tìm thấy kết quả nào cho "{query}"</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -124,7 +198,7 @@ const Header: React.FC = () => {
           <DropdownMenuTrigger asChild>
             <Button
               size="sm"
-              className="hidden sm:flex gap-2 bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all rounded-full px-4"
+              className="hidden sm:flex gap-2 bg-slate-900 hover:bg-slate-800 text-white shadow-md hover:shadow-lg transition-all rounded-md px-4"
             >
               <Plus className="h-4 w-4" />
               <span className="hidden lg:inline font-medium">Tạo mới</span>
@@ -135,17 +209,17 @@ const Header: React.FC = () => {
             className="w-56 p-2 rounded-xl border-slate-100 shadow-xl"
           >
             <DropdownMenuLabel className="text-xs font-bold text-slate-500 uppercase tracking-wider px-2 py-1.5">
-              Thao tác nhanh
+              THAO TÁC NHANH
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-slate-100 my-1" />
-            <DropdownMenuItem className="flex items-center rounded-lg cursor-pointer hover:bg-green-50 hover:text-green-700 focus:bg-green-50 focus:text-green-700 py-2.5">
-              <FileText className="mr-3 h-4 w-4" /> Báo cáo mới
-            </DropdownMenuItem>
-            <DropdownMenuItem className="flex items-center rounded-lg cursor-pointer hover:bg-green-50 hover:text-green-700 focus:bg-green-50 focus:text-green-700 py-2.5">
-              <Globe className="mr-3 h-4 w-4" /> Thêm cơ sở
-            </DropdownMenuItem>
-            <DropdownMenuItem className="flex items-center rounded-lg cursor-pointer hover:bg-green-50 hover:text-green-700 focus:bg-green-50 focus:text-green-700 py-2.5">
-              <BarChart3 className="mr-3 h-4 w-4" /> Nhập dữ liệu
+            <DropdownMenuItem asChild>
+              <Link
+                to="/facilities/new"
+                className="flex items-center rounded-lg cursor-pointer hover:bg-slate-50 hover:text-slate-900 focus:bg-slate-50 focus:text-slate-900 py-2.5"
+              >
+                <Globe className="mr-3 h-4 w-4 text-slate-500" />
+                <span className="text-slate-700">Thêm cơ sở</span>
+              </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -182,7 +256,6 @@ const Header: React.FC = () => {
               className="relative h-10 w-10 rounded-full ml-1 ring-2 ring-transparent hover:ring-green-100 transition-all p-0 overflow-hidden"
             >
               <Avatar className="h-10 w-10 border-2 border-white shadow-sm">
-                {/* @ts-ignore */}
                 <AvatarImage
                   src={user?.avatar || ''}
                   alt={user?.fullName || 'User'}
@@ -197,11 +270,11 @@ const Header: React.FC = () => {
           <DropdownMenuContent
             className="w-72 p-0 rounded-xl border-slate-100 shadow-xl overflow-hidden"
             align="end"
+            sideOffset={8}
           >
             <div className="flex flex-col space-y-1 p-4 bg-gradient-to-br from-slate-50 to-white border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
-                  {/* @ts-ignore */}
                   <AvatarImage src={user?.avatar || ''} />
                   <AvatarFallback className="bg-green-100 text-green-700 font-bold text-lg">
                     {user?.fullName

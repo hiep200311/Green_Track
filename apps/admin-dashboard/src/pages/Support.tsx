@@ -1,10 +1,15 @@
+import { PageHeader } from '@/components/layout/PageHeader';
+import { HelpCircle } from 'lucide-react';
+
 const Support = () => {
   return (
     <main className="p-4">
-      <h1 className="text-2xl font-semibold">Hỗ trợ</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Thông tin hỗ trợ và liên hệ.
-      </p>
+      <PageHeader
+        title="Hỗ trợ"
+        description="Thông tin hỗ trợ và liên hệ."
+        icon={HelpCircle}
+        iconClassName="bg-cyan-600 shadow-cyan-600/20"
+      />
     </main>
   );
 };

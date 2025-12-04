@@ -103,10 +103,12 @@ const DropdownMenuTrigger = ({
 const DropdownMenuContent = ({
   children,
   align = 'start',
+  sideOffset = 4,
   className,
 }: {
   children: React.ReactNode;
   align?: 'start' | 'end';
+  sideOffset?: number;
   className?: string;
 }) => {
   const { isOpen, triggerId } = useContext(DropdownContext);
@@ -116,9 +118,10 @@ const DropdownMenuContent = ({
 
   return (
     <div
-      className={`origin-top-right absolute ${positionClass} mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 ${
+      className={`origin-top-right absolute ${positionClass} w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 ${
         className ?? ''
       }`}
+      style={{ marginTop: `${sideOffset}px` }}
     >
       <div
         className="py-1"

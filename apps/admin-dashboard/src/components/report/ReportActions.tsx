@@ -98,7 +98,7 @@ export const ReportActions = ({
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onExport('docx')}>
               <FileText className="mr-2 h-4 w-4" />
-              Xuất Word (.docx)
+              Xuất Google Docs
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

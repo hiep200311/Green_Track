@@ -4,24 +4,28 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Leaf } from "lucide-react";
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Leaf } from 'lucide-react';
+
+import { PageHeader } from '@/components/layout/PageHeader';
 
 const Offsets = () => {
   return (
     <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Bù trừ phát thải</h1>
-        <div className="flex items-center gap-2">
-          <Button size="sm" className="h-8 gap-1">
-            <Leaf className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Mua tín chỉ
-            </span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Bù trừ phát thải"
+        description="Quản lý các dự án và chứng chỉ bù trừ carbon của bạn."
+        icon={Leaf}
+        iconClassName="bg-green-600 shadow-green-600/20"
+      >
+        <Button size="sm" className="h-8 gap-1">
+          <Leaf className="h-3.5 w-3.5" />
+          <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+            Mua tín chỉ
+          </span>
+        </Button>
+      </PageHeader>
       <Card>
         <CardHeader>
           <CardTitle>Dự án bù trừ</CardTitle>

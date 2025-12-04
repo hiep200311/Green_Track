@@ -1,23 +1,30 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CreditCard, User, Globe, FileText, Shield, Bell } from "lucide-react";
-import BasicInfoTab from "@/components/setting/BasicInfoTab";
-import ProfileTab from "@/components/setting/ProfileTab";
-import OrganizationBoundariesTab from "@/components/setting/OrganizationBoundariesTab";
-import LogsTab from "@/components/setting/LogsTab";
-import SecurityTab from "@/components/setting/SecurityTab";
-import NotificationsTab from "@/components/setting/NotificationsTab";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  CreditCard,
+  User,
+  Globe,
+  FileText,
+  Shield,
+  Bell,
+  Settings as SettingsIcon,
+} from 'lucide-react';
+import BasicInfoTab from '@/components/setting/BasicInfoTab';
+import ProfileTab from '@/components/setting/ProfileTab';
+import OrganizationBoundariesTab from '@/components/setting/OrganizationBoundariesTab';
+import LogsTab from '@/components/setting/LogsTab';
+import SecurityTab from '@/components/setting/SecurityTab';
+import NotificationsTab from '@/components/setting/NotificationsTab';
+import { PageHeader } from '@/components/layout/PageHeader';
 
 const Settings = () => {
   return (
-    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between space-y-2">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Cài đặt</h2>
-          <p className="text-muted-foreground">
-            Quản lý thông tin và cấu hình hệ thống của bạn.
-          </p>
-        </div>
-      </div>
+    <div className="p-6 max-w-[1600px] mx-auto min-h-screen bg-slate-50/50 font-sans text-slate-900">
+      <PageHeader
+        title="Cài đặt"
+        description="Quản lý thông tin và cấu hình hệ thống của bạn."
+        icon={SettingsIcon}
+        iconClassName="bg-slate-800 shadow-slate-800/20"
+      />
 
       <Tabs defaultValue="basic-info" className="space-y-4">
         <TabsList className="w-full justify-start h-auto p-1 bg-muted/20 overflow-x-auto">
@@ -89,7 +96,7 @@ const Settings = () => {
           <LogsTab />
         </TabsContent>
       </Tabs>
-    </main>
+    </div>
   );
 };
 
