@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useMemo, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Save, ArrowLeft, ChevronRight } from "lucide-react";
 
 // Types & Constants
@@ -11,42 +11,153 @@ import TabNavigation from "./AddFacility/TabNavigation";
 import GeneralInfoTab from "./AddFacility/GeneralInfoTab";
 import Scope1Tab from "./AddFacility/Scope1Tab";
 import Scope2Tab from "./AddFacility/Scope2Tab";
+import Scope3Tab from "./AddFacility/Scope3Tab";
+import OverviewTab from "./AddFacility/OverviewTab";
 import OutputTab from "./AddFacility/OutputTab";
+
+// Services
+import { saveCompleteFacility } from "../../../services/facility.service";
+import { api } from "../../../services/api";
 
 const AddFacilityPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const facilityId = searchParams.get('facilityId');
+  
   const [currentTab, setCurrentTab] = useState<TabType>('general');
   const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(new Set());
+  const [ghgReportId, setGhgReportId] = useState<string | undefined>(undefined);
+  const [existingReportYears, setExistingReportYears] = useState<number[]>([]);
+  const [isLoadingFacility, setIsLoadingFacility] = useState(false);
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
+    // NEW: Facility & Report Selection
+    selectedFacilityId: facilityId || undefined,
+    reportYear: new Date().getFullYear(),
+    reportPeriodStart: `${new Date().getFullYear()}-01-01`,
+    reportPeriodEnd: `${new Date().getFullYear()}-12-31`,
+    reportControlMethod: 'control',
+    reportDescription: '',
+
+    // FACILITY-LEVEL DATA (persists across years)
     // 1. Thông tin chung
     facilityName: "", capacity: "", address: "", businessLicense: "",
     repName: "", repDob: "", repNationality: "Việt Nam", repTitle: "", repContactAddress: "",
     
-    // 2. Quy mô
-    landArea: "", boundaryMethod: 'control', projectLocation: "", reportBoundaryDescription: "", 
+    // 2. Danh mục thiết bị
+    machineList: [],
+
+    // 3. Quy trình sản xuất (multiple processes)
+    productionProcesses: [],
+
+    // 4. Công trình xử lý (nước thải/khí thải/chất thải rắn)
+    wastewaterProcesses: [],
+    
+    // REPORT-LEVEL DATA (reset each year)
+    // 5. Quy mô
+    landArea: "", boundaryMethod: 'OPERATIONAL_CONTROL', projectLocation: "", reportBoundaryDescription: "", 
     emissionSources: [], // Phạm vi nhận diện nguồn phát thải
     workerCount: "", designCapacity: "", initialCapital: "",
+    // Thông tin thời gian làm việc
+    workHoursPerShift: "", shiftsPerDay: "", workingDaysPerMonth: "",
+    orgChartImage: null, orgChartImageUrl: undefined,
     
-    // 3. Địa lý
+    // 6. Địa lý
     boundaryEast: "", boundaryWest: "", boundarySouth: "", boundaryNorth: "",
-    infrastructureList: [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
-    
-    // 4. Danh mục thiết bị
-    machineList: [],
-    productionImage: null,
-    productionDescription: "",
 
-    // 5. Scope 1 Data
+    // 7. Hạ tầng
+    infrastructureList: [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
+
+    // 8. Scope 1 Data
     fixedCombustion: [],
     mobileCombustion: [],
     fugitiveEmissions: [],
     wastewater: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "" })),
 
-    // 6. Scope 2 Data
+    // 9. Scope 2 Data
     electricity: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "", dataSource: "Hóa đơn điện lực" })),
+
+    // 10. Scope 3 Data
+    scope3Emissions: [],
   });
+
+  // --- FETCH FACILITY DATA WHEN facilityId IS PROVIDED ---
+  useEffect(() => {
+    const loadFacilityData = async () => {
+      if (!facilityId) return;
+
+      setIsLoadingFacility(true);
+      try {
+        const response = await api.get(`/facilities/${facilityId}`);
+        const facilityData = response.data;
+
+        // Get existing report years to prevent duplicates
+        const reportYears = facilityData.ghgReports?.map((r: any) => r.reportYear) || [];
+        setExistingReportYears(reportYears);
+
+        // Pre-fill facility-level fields (editable, not read-only)
+        setForm(prev => ({
+          ...prev,
+          selectedFacilityId: facilityId,
+          // 1. Thông tin chung
+          facilityName: facilityData.name || "",
+          capacity: facilityData.capacity || "",
+          address: facilityData.address || "",
+          businessLicense: facilityData.businessLicense || "",
+          
+          // 2. Đại diện pháp luật (lấy người đầu tiên)
+          repName: facilityData.legalRepresentatives?.[0]?.fullName || "",
+          repDob: facilityData.legalRepresentatives?.[0]?.dateOfBirth 
+            ? new Date(facilityData.legalRepresentatives[0].dateOfBirth).toISOString().split('T')[0] 
+            : "",
+          repNationality: facilityData.legalRepresentatives?.[0]?.nationality || "Việt Nam",
+          repTitle: facilityData.legalRepresentatives?.[0]?.positionTitle || "",
+          repContactAddress: facilityData.legalRepresentatives?.[0]?.contactAddress || "",
+          
+          // 3. Danh mục thiết bị
+          machineList: facilityData.equipments?.map((eq: any) => ({
+            equipmentName: eq.equipmentName,
+            brand: eq.brand || "",
+            capacity: eq.capacity || "",
+            fuelType: eq.fuelType || "",
+            quantity: eq.quantity?.toString() || "",
+            notes: eq.notes || "",
+          })) || [],
+          
+          // 4. Quy trình sản xuất (multiple processes)
+          productionProcesses: facilityData.productionProcesses?.map((p: any) => ({
+            id: p.id?.toString(),
+            image: null,
+            imageUrl: p.processImageUrl,
+            description: p.description || "",
+          })) || [],
+          
+          // 5. Công trình xử lý (multiple processes)
+          wastewaterProcesses: facilityData.wastewaterTreatmentProcesses?.map((p: any) => ({
+            id: p.id?.toString(),
+            treatmentType: p.treatmentType || 'WASTEWATER',
+            hasTreatment: p.hasTreatment || true,
+            image: null,
+            imageUrl: p.processImageUrl,
+            description: p.description || "",
+          })) || [],
+          
+          // Keep report-level fields empty for new report
+        }));
+
+        console.log('✅ Loaded facility data for new report:', facilityData);
+        console.log('📅 Existing report years:', reportYears);
+      } catch (error) {
+        console.error('❌ Error loading facility:', error);
+        alert('Lỗi khi tải thông tin cơ sở');
+      } finally {
+        setIsLoadingFacility(false);
+      }
+    };
+
+    loadFacilityData();
+  }, [facilityId]);
 
   // --- HANDLERS ---
   const handleChange = (field: keyof FacilityFormData, value: any) => {
@@ -75,11 +186,20 @@ const AddFacilityPage: React.FC = () => {
   const validateTab = (tab: TabType): boolean => {
     switch (tab) {
       case 'general':
+        // Validate year not duplicate
+        if (facilityId && existingReportYears.includes(form.reportYear)) {
+          alert(`❌ Năm báo cáo ${form.reportYear} đã tồn tại cho cơ sở này. Vui lòng chọn năm khác.`);
+          return false;
+        }
         return !!(form.facilityName && form.address && form.capacity && form.machineList.length > 0);
       case 'scope1':
         return form.fixedCombustion.length > 0 || form.mobileCombustion.length > 0 || form.fugitiveEmissions.length > 0;
       case 'scope2':
         return form.electricity.some(item => parseFloat(item.val1) > 0);
+      case 'scope3':
+        return true; // Scope 3 is optional
+      case 'overview':
+        return true; // Just a review page
       default:
         return true;
     }
@@ -96,7 +216,7 @@ const AddFacilityPage: React.FC = () => {
     if (validateTab(currentTab)) {
       setCompletedTabs(prev => new Set([...prev, currentTab]));
       
-      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'output'];
+      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
       const currentIndex = tabs.indexOf(currentTab);
       if (currentIndex < tabs.length - 1) {
         setCurrentTab(tabs[currentIndex + 1]);
@@ -123,11 +243,16 @@ const AddFacilityPage: React.FC = () => {
     const electricity = form.electricity.reduce((acc, item) => 
       acc + (parseFloat(item.val1) || 0) * ELECTRICITY_EF, 0) / 1000;
 
+    // Scope 3 - user inputs directly in tCO2e
+    const scope3 = form.scope3Emissions?.reduce((acc, item) => 
+      acc + (parseFloat(item.emissionValue) || 0), 0) || 0;
+
     const scope1Total = fixed + mobile + fugitive + wastewater;
     const scope2Total = electricity;
-    const total = scope1Total + scope2Total;
+    const scope3Total = scope3;
+    const total = scope1Total + scope2Total + scope3Total;
 
-    return { fixed, mobile, fugitive, wastewater, scope1Total, scope2Total, total };
+    return { fixed, mobile, fugitive, wastewater, scope1Total, scope2Total, scope3Total, total };
   }, [form]);
 
   // --- RENDER CURRENT TAB ---
@@ -160,19 +285,46 @@ const AddFacilityPage: React.FC = () => {
             onDeepChange={handleDeepChange}
           />
         );
+      case 'scope3':
+        return (
+          <Scope3Tab 
+            form={form} 
+            onDeepChange={handleDeepChange}
+            onAddRow={addRow}
+            onRemoveRow={removeRow}
+            setForm={setForm}
+          />
+        );
+      case 'overview':
+        return <OverviewTab form={form} />;
       case 'output':
-        return <OutputTab results={results} />;
+        return <OutputTab results={results} ghgReportId={ghgReportId} />;
       default:
         return null;
     }
   };
 
-  const handleSave = () => {
-    // TODO: Call API to save data
+  const handleSave = async () => {
+    // TODO: Get actual company ID from auth context
+    const companyId = 1;
+
     console.log('Saving facility data:', form);
     console.log('Emission results:', results);
-    alert('Dữ liệu đã được lưu thành công! (Mock - chưa kết nối API)');
-    navigate('/facilities');
+
+    const result = await saveCompleteFacility(form, companyId);
+
+    if (result.success) {
+      // Store ghgReportId from the response
+      if (result.data?.ghgReport?.id) {
+        setGhgReportId(result.data.ghgReport.id.toString());
+      }
+      
+      alert('✅ Dữ liệu đã được lưu thành công!');
+      // Navigate to dashboard after successful save
+      navigate('/dashboard');
+    } else {
+      alert(`❌ Lỗi khi lưu dữ liệu: ${result.error}`);
+    }
   };
 
   return (
@@ -189,8 +341,20 @@ const AddFacilityPage: React.FC = () => {
                 <ArrowLeft size={20} className="text-slate-600" />
               </button>
               <div>
-                <h1 className="text-2xl font-bold text-slate-800">Thêm Cơ sở mới</h1>
-                <p className="text-sm text-slate-500 mt-0.5">Kiểm kê khí nhà kính theo ISO 14064-1:2018</p>
+                <h1 className="text-2xl font-bold text-slate-800">
+                  {facilityId ? 'Thêm Báo cáo mới' : 'Thêm Cơ sở mới'}
+                </h1>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  {facilityId 
+                    ? `Kiểm kê khí nhà kính cho cơ sở: ${form.facilityName || 'Đang tải...'}`
+                    : 'Kiểm kê khí nhà kính theo ISO 14064-1:2018'
+                  }
+                </p>
+                {facilityId && existingReportYears.length > 0 && (
+                  <p className="text-xs text-orange-600 mt-1">
+                    ⚠️ Đã có báo cáo cho năm: {existingReportYears.join(', ')}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -212,14 +376,25 @@ const AddFacilityPage: React.FC = () => {
         <div className="flex justify-between items-center pt-6 border-t border-slate-200">
           <button 
             type="button" 
-            onClick={() => navigate("/facilities")} 
+            onClick={() => {
+              if (currentTab === 'general') {
+                navigate("/facilities");
+              } else {
+                // Navigate back to previous tab
+                const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
+                const currentIndex = tabs.indexOf(currentTab);
+                if (currentIndex > 0) {
+                  setCurrentTab(tabs[currentIndex - 1]);
+                }
+              }
+            }}
             className="px-6 py-3 bg-white border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
           >
-            Hủy bỏ
+            {currentTab === 'general' ? 'Hủy bỏ' : 'Quay lại'}
           </button>
           
           <div className="flex gap-3">
-            {currentTab !== 'output' && (
+            {currentTab !== 'output' && currentTab !== 'overview' && (
               <button 
                 type="button" 
                 onClick={handleNext}
@@ -228,14 +403,24 @@ const AddFacilityPage: React.FC = () => {
                 Tiếp theo <ChevronRight size={18}/>
               </button>
             )}
-            
-            {currentTab === 'output' && (
+
+            {currentTab === 'overview' && (
               <button 
                 type="button" 
                 onClick={handleSave}
                 className="px-8 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center gap-2 transition-all"
               >
                 <Save size={18}/> Lưu & Hoàn thành
+              </button>
+            )}
+            
+            {currentTab === 'output' && (
+              <button 
+                type="button" 
+                onClick={handleNext}
+                className="px-6 py-3 bg-slate-600 text-white rounded-lg font-bold hover:bg-slate-700 shadow-lg flex items-center gap-2 transition-all"
+              >
+                Xem kết quả <ChevronRight size={18}/>
               </button>
             )}
           </div>

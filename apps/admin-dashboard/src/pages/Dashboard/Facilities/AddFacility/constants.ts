@@ -37,15 +37,12 @@ export const REFRIGERANTS = [
   { name: "R152A", gwp: 164 },   
 ];
 
-// Data Sources
+// Data Sources - phù hợp với UncertaintyMMethod codes
 export const DATA_SOURCES = [
-  "Hóa đơn mua bán", 
-  "Sổ sách kế toán", 
-  "Hệ thống BMS/Scada", 
-  "Phần mềm ERP",
-  "Nhật ký vận hành",
-  "Ước tính", 
-  "Khác"
+  { code: "continuous_meter", label: "Đo liên tục thông qua các thiết bị đo lường phù hợp" },
+  { code: "meter_reading", label: "Đo thông qua các bộ đếm, giá trị mang tính thời điểm" },
+  { code: "billing", label: "Từ thống kê (qua hóa đơn, ghi chép)" },
+  { code: "estimate", label: "Ước lượng" },
 ];
 
 // Electricity Grid Emission Factor (tCO2e/MWh)

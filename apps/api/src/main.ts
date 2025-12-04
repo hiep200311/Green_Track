@@ -7,21 +7,28 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app/app.module';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 import helmet from 'helmet';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['log', 'error', 'warn', 'debug', 'verbose'],
   });
 
   const configService = app.get(ConfigService);
+
+  // Static files for uploads
+  app.useStaticAssets(join(__dirname, '..', '..', '..', 'uploads'), {
+    prefix: '/uploads',
+  });
 
   // Global prefix
   const apiPrefix = configService.get<string>('app.apiPrefix') || 'api/v1';
   app.setGlobalPrefix(apiPrefix);
 
   // CORS Configuration
-  const corsOrigins = configService.get<string[]>('cors.origin') || ['http://localhost:5173'];
+  const corsOrigins = configService.get<string[]>('cors.origin') || ['http://localhost:5173', 'http://localhost:4200'];
   app.enableCors({
     origin: corsOrigins,
     credentials: configService.get<boolean>('cors.credentials') || true,
@@ -29,8 +36,10 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  // Security headers
-  app.use(helmet());
+  // Security headers - allow cross-origin for images
+  app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }));
 
   // Global validation pipe
   app.useGlobalPipes(

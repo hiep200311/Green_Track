@@ -13,12 +13,21 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.$disconnect();
   }
 
+  // Expose transaction method
+  get $transaction() {
+    return this.prisma.$transaction.bind(this.prisma);
+  }
+
   get user() {
     return this.prisma.user;
   }
 
   get company() {
     return this.prisma.company;
+  }
+
+  get companyEmissionCategory() {
+    return this.prisma.companyEmissionCategory;
   }
 
   get facility() {
@@ -39,6 +48,82 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
 
   get scope1MobileCombustion() {
     return this.prisma.scope1MobileCombustion;
+  }
+
+  get refrigerantFactor() {
+    return this.prisma.refrigerantFactor;
+  }
+
+  get scope1RefrigerantLeakage() {
+    return this.prisma.scope1RefrigerantLeakage;
+  }
+
+  get wastewaterFactor() {
+    return this.prisma.wastewaterFactor;
+  }
+
+  get domesticWastewaterEmission() {
+    return this.prisma.domesticWastewaterEmission;
+  }
+
+  get electricityEmissionFactor() {
+    return this.prisma.electricityEmissionFactor;
+  }
+
+  get scope2ElectricityEmission() {
+    return this.prisma.scope2ElectricityEmission;
+  }
+
+  get scope3IndirectEmission() {
+    return this.prisma.scope3IndirectEmission;
+  }
+
+  get ghgEmissionScope() {
+    return this.prisma.ghgEmissionScope;
+  }
+
+  get legalRepresentative() {
+    return this.prisma.legalRepresentative;
+  }
+
+  get equipment() {
+    return this.prisma.equipment;
+  }
+
+  get productionProcess() {
+    return this.prisma.productionProcess;
+  }
+
+  get wastewaterTreatmentProcess() {
+    return this.prisma.wastewaterTreatmentProcess;
+  }
+
+  get reportGeographicBoundary() {
+    return this.prisma.reportGeographicBoundary;
+  }
+
+  get reportConstructionItem() {
+    return this.prisma.reportConstructionItem;
+  }
+
+  get reportScale() {
+    return this.prisma.reportScale;
+  }
+
+  get uncertaintyMMethod() {
+    return this.prisma.uncertaintyMMethod;
+  }
+
+  get uncertaintyFSource() {
+    return this.prisma.uncertaintyFSource;
+  }
+
+  get uncertaintyLevel() {
+    return this.prisma.uncertaintyLevel;
+  }
+
+  get reportUncertaintyItem() {
+    return this.prisma.reportUncertaintyItem;
   }
 
 }

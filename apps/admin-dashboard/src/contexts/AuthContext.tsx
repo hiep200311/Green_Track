@@ -62,21 +62,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      // MOCK LOGIN for frontend development
-      console.log('Mock login active');
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      setUser({
-        id: '1',
-        email,
-        fullName: 'Demo User',
-        role: 'COMPANY_ADMIN',
-        companyId: '1',
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-      // const response = await authService.login({ email, password });
-      // setUser(response.user);
+      // Real API login
+      const response = await authService.login({ email, password });
+      setUser(response.user);
+      
+      // MOCK LOGIN for frontend development (commented out)
+      // console.log('Mock login active');
+      // await new Promise((resolve) => setTimeout(resolve, 800));
+      // setUser({
+      //   id: '1',
+      //   email,
+      //   fullName: 'Demo User',
+      //   role: 'COMPANY_ADMIN',
+      //   companyId: '1',
+      //   isActive: true,
+      //   createdAt: new Date().toISOString(),
+      //   updatedAt: new Date().toISOString(),
+      // });
     } finally {
       setIsLoading(false);
     }

@@ -1,6 +1,7 @@
 import React from "react";
 import { Zap } from "lucide-react";
 import { FacilityFormData } from "./types";
+import { DATA_SOURCES } from "./constants";
 
 interface Scope2TabProps {
   form: FacilityFormData;
@@ -61,12 +62,14 @@ const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange }) => {
                       />
                     </td>
                     <td className="p-3">
-                      <input 
+                      <select 
                         className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
-                        placeholder="VD: Hóa đơn điện EVN..." 
                         value={item.dataSource} 
-                        onChange={(e) => onDeepChange('electricity', idx, 'dataSource', e.target.value)} 
-                      />
+                        onChange={(e) => onDeepChange('electricity', idx, 'dataSource', e.target.value)}
+                      >
+                        <option value="">-- Chọn nguồn --</option>
+                        {DATA_SOURCES.map(d => <option key={d.code} value={d.code}>{d.label}</option>)}
+                      </select>
                     </td>
                   </tr>
                 ))}

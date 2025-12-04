@@ -12,7 +12,9 @@ const tabs = [
   { id: 'general' as TabType, label: 'Thông tin chung', order: 1 },
   { id: 'scope1' as TabType, label: 'Scope 1', order: 2 },
   { id: 'scope2' as TabType, label: 'Scope 2', order: 3 },
-  { id: 'output' as TabType, label: 'Kết quả', order: 4 },
+  { id: 'scope3' as TabType, label: 'Scope 3', order: 4 },
+  { id: 'overview' as TabType, label: 'Tổng quan', order: 5 },
+  { id: 'output' as TabType, label: 'Kết quả', order: 6 },
 ];
 
 const TabNavigation: React.FC<TabNavigationProps> = ({ currentTab, onTabChange, completedTabs }) => {

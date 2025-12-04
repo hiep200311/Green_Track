@@ -261,19 +261,6 @@ const BasicInfoTab = () => {
                 )}
               </div>
             </div>
-
-            <div className="space-y-3">
-              <Label htmlFor="description" className="text-base font-semibold">
-                Mô tả ngắn
-              </Label>
-              <Textarea
-                id="description"
-                placeholder="Giới thiệu ngắn gọn về doanh nghiệp của bạn..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="min-h-[100px]"
-              />
-            </div>
           </div>
         </div>
 
