@@ -71,6 +71,10 @@ export interface CreateReportScaleDto {
   projectLocation?: string;
   emissionBoundaryDesc?: string;
   laborCount?: number;
+  workHoursPerShift?: number;
+  shiftsPerDay?: number;
+  workingDaysPerMonth?: number;
+  orgChartImageUrl?: string;
   designCapacity?: string;
   initialCharterCapital?: number;
 }
@@ -81,6 +85,10 @@ export interface UpdateReportScaleDto {
   projectLocation?: string;
   emissionBoundaryDesc?: string;
   laborCount?: number;
+  workHoursPerShift?: number;
+  shiftsPerDay?: number;
+  workingDaysPerMonth?: number;
+  orgChartImageUrl?: string;
   designCapacity?: string;
   initialCharterCapital?: number;
 }
@@ -93,6 +101,10 @@ export interface ReportScaleResponseDto {
   projectLocation?: string;
   emissionBoundaryDesc?: string;
   laborCount?: number;
+  workHoursPerShift?: number;
+  shiftsPerDay?: number;
+  workingDaysPerMonth?: number;
+  orgChartImageUrl?: string;
   designCapacity?: string;
   initialCharterCapital?: number;
   createdAt: Date;

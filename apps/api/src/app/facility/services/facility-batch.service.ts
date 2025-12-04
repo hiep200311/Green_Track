@@ -35,18 +35,19 @@ export interface CompleteFacilityDto {
     notes?: string;
   }>;
 
-  // Production Process
-  productionProcess?: {
+  // Production Processes (multiple)
+  productionProcesses: Array<{
     processImageUrl?: string;
     description?: string;
-  };
+  }>;
 
-  // Wastewater Treatment
-  wastewaterTreatment?: {
+  // Wastewater Treatment Processes (multiple)
+  wastewaterProcesses: Array<{
+    treatmentType: string;
     hasTreatment: boolean;
     processImageUrl?: string;
     description?: string;
-  };
+  }>;
 
   // GHG Report
   ghgReport: {
@@ -82,6 +83,10 @@ export interface CompleteFacilityDto {
       projectLocation?: string;
       emissionBoundaryDesc?: string;
       laborCount?: number;
+      workHoursPerShift?: number;
+      shiftsPerDay?: number;
+      workingDaysPerMonth?: number;
+      orgChartImageUrl?: string;
       designCapacity?: string;
       initialCharterCapital?: number;
     };
@@ -205,26 +210,27 @@ export class FacilityBatchService {
         });
       }
 
-      // 4. Create Production Process
-      if (dto.productionProcess) {
-        await tx.productionProcess.create({
-          data: {
+      // 4. Create Production Processes (multiple)
+      if (dto.productionProcesses && dto.productionProcesses.length > 0) {
+        await tx.productionProcess.createMany({
+          data: dto.productionProcesses.map((process) => ({
             facilityId: facility.id,
-            processImageUrl: dto.productionProcess.processImageUrl,
-            description: dto.productionProcess.description,
-          },
+            processImageUrl: process.processImageUrl,
+            description: process.description,
+          })),
         });
       }
 
-      // 5. Create Wastewater Treatment Process
-      if (dto.wastewaterTreatment) {
-        await tx.wastewaterTreatmentProcess.create({
-          data: {
+      // 5. Create Wastewater Treatment Processes (multiple)
+      if (dto.wastewaterProcesses && dto.wastewaterProcesses.length > 0) {
+        await tx.wastewaterTreatmentProcess.createMany({
+          data: dto.wastewaterProcesses.map((process) => ({
             facilityId: facility.id,
-            hasTreatment: dto.wastewaterTreatment.hasTreatment,
-            processImageUrl: dto.wastewaterTreatment.processImageUrl,
-            description: dto.wastewaterTreatment.description,
-          },
+            treatmentType: process.treatmentType,
+            hasTreatment: process.hasTreatment,
+            processImageUrl: process.processImageUrl,
+            description: process.description,
+          })),
         });
       }
 
@@ -273,6 +279,10 @@ export class FacilityBatchService {
           emissionBoundaryDesc:
             dto.reportData.reportScale.emissionBoundaryDesc,
           laborCount: dto.reportData.reportScale.laborCount,
+          work_hours_per_shift: dto.reportData.reportScale.workHoursPerShift,
+          shifts_per_day: dto.reportData.reportScale.shiftsPerDay,
+          working_days_per_month: dto.reportData.reportScale.workingDaysPerMonth,
+          orgChartImageUrl: dto.reportData.reportScale.orgChartImageUrl,
           designCapacity: dto.reportData.reportScale.designCapacity,
           initialCharterCapital: dto.reportData.reportScale
             .initialCharterCapital

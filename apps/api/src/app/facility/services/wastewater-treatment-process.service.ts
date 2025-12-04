@@ -17,6 +17,7 @@ export class WastewaterTreatmentProcessService {
     return this.prisma.wastewaterTreatmentProcess.create({
       data: {
         facilityId: dto.facilityId,
+        treatmentType: dto.treatmentType,
         hasTreatment: dto.hasTreatment,
         processImageUrl: dto.processImageUrl,
         description: dto.description,

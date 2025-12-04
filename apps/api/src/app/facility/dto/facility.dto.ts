@@ -79,15 +79,16 @@ export class FacilityResponseDto {
     quantity?: number;
     notes?: string;
   }>;
-  productionProcess?: {
+  productionProcesses?: Array<{
     id?: string;
     processImageUrl?: string;
     description?: string;
-  };
-  wastewaterTreatmentProcess?: {
+  }>;
+  wastewaterTreatmentProcesses?: Array<{
     id?: string;
+    treatmentType?: string;
     hasTreatment: boolean;
     processImageUrl?: string;
     description?: string;
-  };
+  }>;
 }

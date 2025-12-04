@@ -78,10 +78,11 @@ const FugitiveEmissionTable = ({ reportId }: FugitiveEmissionTableProps) => {
       acc.push({
         name: item.refrigerantType,
         total_co2e: item.emissionCo2e,
+        color: '#10b981', // Default emerald color
       });
     }
     return acc;
-  }, [] as Array<{ name: string; total_co2e: number }>);
+  }, [] as Array<{ name: string; total_co2e: number; color: string }>);
 
   const totalEmissions = data.reduce((sum, item) => sum + item.emissionCo2e, 0);
 

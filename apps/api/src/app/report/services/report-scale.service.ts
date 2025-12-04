@@ -18,6 +18,10 @@ export class ReportScaleService {
         projectLocation: dto.projectLocation,
         emissionBoundaryDesc: dto.emissionBoundaryDesc,
         laborCount: dto.laborCount,
+        work_hours_per_shift: dto.workHoursPerShift,
+        shifts_per_day: dto.shiftsPerDay,
+        working_days_per_month: dto.workingDaysPerMonth,
+        orgChartImageUrl: dto.orgChartImageUrl,
         designCapacity: dto.designCapacity,
         initialCharterCapital: dto.initialCharterCapital,
       },
@@ -39,7 +43,19 @@ export class ReportScaleService {
   async update(id: bigint, dto: UpdateReportScaleDto) {
     return this.prisma.reportScale.update({
       where: { id },
-      data: dto,
+      data: {
+        facilityAreaM2: dto.facilityAreaM2,
+        boundaryMethod: dto.boundaryMethod,
+        projectLocation: dto.projectLocation,
+        emissionBoundaryDesc: dto.emissionBoundaryDesc,
+        laborCount: dto.laborCount,
+        work_hours_per_shift: dto.workHoursPerShift,
+        shifts_per_day: dto.shiftsPerDay,
+        working_days_per_month: dto.workingDaysPerMonth,
+        orgChartImageUrl: dto.orgChartImageUrl,
+        designCapacity: dto.designCapacity,
+        initialCharterCapital: dto.initialCharterCapital,
+      },
     });
   }
 

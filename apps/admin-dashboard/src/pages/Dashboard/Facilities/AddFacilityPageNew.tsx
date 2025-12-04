@@ -48,22 +48,20 @@ const AddFacilityPage: React.FC = () => {
     // 2. Danh mục thiết bị
     machineList: [],
 
-    // 3. Quy trình sản xuất
-    productionImage: null,
-    productionImageUrl: undefined,
-    productionDescription: "",
+    // 3. Quy trình sản xuất (multiple processes)
+    productionProcesses: [],
 
-    // 4. Xử lý nước thải
-    hasWastewaterTreatment: false,
-    wastewaterTreatmentImage: null,
-    wastewaterTreatmentImageUrl: undefined,
-    wastewaterTreatmentDescription: "",
+    // 4. Công trình xử lý (nước thải/khí thải/chất thải rắn)
+    wastewaterProcesses: [],
     
     // REPORT-LEVEL DATA (reset each year)
     // 5. Quy mô
     landArea: "", boundaryMethod: 'OPERATIONAL_CONTROL', projectLocation: "", reportBoundaryDescription: "", 
     emissionSources: [], // Phạm vi nhận diện nguồn phát thải
     workerCount: "", designCapacity: "", initialCapital: "",
+    // Thông tin thời gian làm việc
+    workHoursPerShift: "", shiftsPerDay: "", workingDaysPerMonth: "",
+    orgChartImage: null, orgChartImageUrl: undefined,
     
     // 6. Địa lý
     boundaryEast: "", boundaryWest: "", boundarySouth: "", boundaryNorth: "",
@@ -127,14 +125,23 @@ const AddFacilityPage: React.FC = () => {
             notes: eq.notes || "",
           })) || [],
           
-          // 4. Quy trình sản xuất
-          productionImageUrl: facilityData.productionProcess?.processImageUrl,
-          productionDescription: facilityData.productionProcess?.description || "",
+          // 4. Quy trình sản xuất (multiple processes)
+          productionProcesses: facilityData.productionProcesses?.map((p: any) => ({
+            id: p.id?.toString(),
+            image: null,
+            imageUrl: p.processImageUrl,
+            description: p.description || "",
+          })) || [],
           
-          // 5. Xử lý nước thải
-          hasWastewaterTreatment: facilityData.wastewaterTreatmentProcess?.hasTreatment || false,
-          wastewaterTreatmentImageUrl: facilityData.wastewaterTreatmentProcess?.processImageUrl,
-          wastewaterTreatmentDescription: facilityData.wastewaterTreatmentProcess?.description || "",
+          // 5. Công trình xử lý (multiple processes)
+          wastewaterProcesses: facilityData.wastewaterTreatmentProcesses?.map((p: any) => ({
+            id: p.id?.toString(),
+            treatmentType: p.treatmentType || 'WASTEWATER',
+            hasTreatment: p.hasTreatment || true,
+            image: null,
+            imageUrl: p.processImageUrl,
+            description: p.description || "",
+          })) || [],
           
           // Keep report-level fields empty for new report
         }));

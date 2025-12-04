@@ -1,8 +1,16 @@
 import React, { ChangeEvent, useState } from "react";
-import { Building2, Scale, Factory, ImageIcon, Trash2, Plus } from "lucide-react";
-import { FacilityFormData } from "./types";
+import { Building2, Scale, Factory, ImageIcon, Trash2, Plus, Upload } from "lucide-react";
+import { FacilityFormData, ProductionProcessItem, WastewaterProcessItem, TreatmentType } from "./types";
 import { EMISSION_SOURCE_CONFIG } from "./emissionSourceConfig";
 import { uploadProcessImage } from "../../../../services/facility.service";
+
+// Treatment Type Options
+const TREATMENT_TYPE_OPTIONS: { value: TreatmentType; label: string }[] = [
+  { value: 'WASTEWATER', label: 'Xử lý nước thải' },
+  { value: 'AIR_EMISSION', label: 'Xử lý khí thải' },
+  { value: 'SOLID_WASTE', label: 'Xử lý chất thải rắn' },
+  { value: 'OTHER', label: 'Khác (tự nhập)' },
+];
 
 interface GeneralInfoTabProps {
   form: FacilityFormData;
@@ -38,67 +46,112 @@ const InputField: React.FC<any> = ({ label, className = "", ...props }) => (
 );
 
 const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepChange, onAddRow, onRemoveRow }) => {
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [wastewaterPreview, setWastewaterPreview] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadingIndex, setUploadingIndex] = useState<{ type: 'production' | 'wastewater' | 'orgChart'; index?: number } | null>(null);
 
-  // Sync preview images when URLs are loaded from API
-  React.useEffect(() => {
-    if (form.productionImageUrl && !previewImage) {
-      const fullUrl = form.productionImageUrl.startsWith('http') 
-        ? form.productionImageUrl 
-        : `http://localhost:3000${form.productionImageUrl}`;
-      setPreviewImage(fullUrl);
-    }
-  }, [form.productionImageUrl]);
-
-  React.useEffect(() => {
-    if (form.wastewaterTreatmentImageUrl && !wastewaterPreview) {
-      const fullUrl = form.wastewaterTreatmentImageUrl.startsWith('http')
-        ? form.wastewaterTreatmentImageUrl
-        : `http://localhost:3000${form.wastewaterTreatmentImageUrl}`;
-      setWastewaterPreview(fullUrl);
-    }
-  }, [form.wastewaterTreatmentImageUrl]);
-
-  const handleImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+  // Handle production process image upload
+  const handleProductionImageUpload = async (index: number, e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      onChange('productionImage', file);
-      setPreviewImage(URL.createObjectURL(file));
+      const newProcesses = [...form.productionProcesses];
+      newProcesses[index] = { ...newProcesses[index], image: file };
+      onChange('productionProcesses', newProcesses);
       
       // Upload immediately
-      setIsUploading(true);
+      setUploadingIndex({ type: 'production', index });
       try {
         const result = await uploadProcessImage(file);
-        onChange('productionImageUrl', result.url);
+        const updatedProcesses = [...form.productionProcesses];
+        updatedProcesses[index] = { ...updatedProcesses[index], imageUrl: result.url };
+        onChange('productionProcesses', updatedProcesses);
       } catch (error) {
         console.error('Failed to upload image:', error);
         alert('❌ Lỗi khi upload ảnh');
       } finally {
-        setIsUploading(false);
+        setUploadingIndex(null);
       }
     }
   };
 
-  const handleWastewaterImageUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+  // Handle wastewater process image upload
+  const handleWastewaterImageUpload = async (index: number, e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      onChange('wastewaterTreatmentImage', file);
-      setWastewaterPreview(URL.createObjectURL(file));
+      const newProcesses = [...form.wastewaterProcesses];
+      newProcesses[index] = { ...newProcesses[index], image: file };
+      onChange('wastewaterProcesses', newProcesses);
       
       // Upload immediately
-      setIsUploading(true);
+      setUploadingIndex({ type: 'wastewater', index });
       try {
         const result = await uploadProcessImage(file);
-        onChange('wastewaterTreatmentImageUrl', result.url);
+        const updatedProcesses = [...form.wastewaterProcesses];
+        updatedProcesses[index] = { ...updatedProcesses[index], imageUrl: result.url };
+        onChange('wastewaterProcesses', updatedProcesses);
       } catch (error) {
         console.error('Failed to upload wastewater image:', error);
-        alert('❌ Lỗi khi upload ảnh xử lý nước thải');
+        alert('❌ Lỗi khi upload ảnh');
       } finally {
-        setIsUploading(false);
+        setUploadingIndex(null);
       }
     }
+  };
+
+  // Handle org chart image upload
+  const handleOrgChartUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      onChange('orgChartImage', file);
+      
+      setUploadingIndex({ type: 'orgChart' });
+      try {
+        const result = await uploadProcessImage(file);
+        onChange('orgChartImageUrl', result.url);
+      } catch (error) {
+        console.error('Failed to upload org chart:', error);
+        alert('❌ Lỗi khi upload sơ đồ tổ chức');
+      } finally {
+        setUploadingIndex(null);
+      }
+    }
+  };
+
+  // Add new production process
+  const addProductionProcess = () => {
+    const newProcess: ProductionProcessItem = {
+      image: null,
+      description: ''
+    };
+    onChange('productionProcesses', [...form.productionProcesses, newProcess]);
+  };
+
+  // Remove production process
+  const removeProductionProcess = (index: number) => {
+    const newProcesses = form.productionProcesses.filter((_, idx) => idx !== index);
+    onChange('productionProcesses', newProcesses);
+  };
+
+  // Add new wastewater process
+  const addWastewaterProcess = () => {
+    const newProcess: WastewaterProcessItem = {
+      treatmentType: 'WASTEWATER',
+      hasTreatment: true,
+      image: null,
+      description: ''
+    };
+    onChange('wastewaterProcesses', [...form.wastewaterProcesses, newProcess]);
+  };
+
+  // Remove wastewater process
+  const removeWastewaterProcess = (index: number) => {
+    const newProcesses = form.wastewaterProcesses.filter((_, idx) => idx !== index);
+    onChange('wastewaterProcesses', newProcesses);
+  };
+
+  // Update wastewater process field
+  const updateWastewaterProcess = (index: number, field: keyof WastewaterProcessItem, value: any) => {
+    const newProcesses = [...form.wastewaterProcesses];
+    newProcesses[index] = { ...newProcesses[index], [field]: value };
+    onChange('wastewaterProcesses', newProcesses);
   };
 
   return (
@@ -314,141 +367,237 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
           </div>
         </div>
 
-        {/* 2.2 Quy trình sản xuất & Thuyết minh */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          {/* Upload ảnh quy trình */}
-          <div>
-            <label className="text-sm font-bold text-slate-700 mb-2 block">2.2 Sơ đồ quy trình sản xuất</label>
-            <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 cursor-pointer relative h-64 transition-colors">
-              {isUploading ? (
-                <div className="text-center text-slate-600">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-3"></div>
-                  <p className="text-sm font-medium">Đang upload ảnh...</p>
-                </div>
-              ) : previewImage ? (
-                <img src={previewImage} className="h-full object-contain" alt="Process diagram" />
-              ) : (
-                <div className="text-center text-slate-400">
-                  <ImageIcon className="mx-auto mb-3" size={48} strokeWidth={1.5} />
-                  <p className="text-sm font-medium">Nhấn để tải ảnh sơ đồ quy trình</p>
-                  <p className="text-xs mt-1">PNG, JPG, JPEG (tối đa 5MB)</p>
-                </div>
-              )}
-              <input 
-                type="file" 
-                className="absolute inset-0 opacity-0 cursor-pointer" 
-                onChange={handleImageUpload} 
-                accept="image/*"
-                disabled={isUploading}
-              />
+        {/* 2.2 Quy trình sản xuất - Multiple Processes */}
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 uppercase">2.2 Quy trình sản xuất</h4>
+              <p className="text-xs text-slate-500 mt-1">Có thể thêm nhiều quy trình sản xuất, mỗi quy trình bao gồm sơ đồ và thuyết minh</p>
             </div>
-            {previewImage && !isUploading && (
-              <button 
-                onClick={() => { 
-                  setPreviewImage(null); 
-                  onChange('productionImage', null);
-                  onChange('productionImageUrl', undefined);
-                }} 
-                className="mt-2 text-xs text-red-600 hover:underline"
-              >
-                Xóa ảnh
-              </button>
-            )}
+            <button 
+              type="button" 
+              onClick={addProductionProcess}
+              className="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm"
+            >
+              <Plus size={14} /> Thêm quy trình
+            </button>
           </div>
 
-          {/* Thuyết minh quy trình */}
-          <div>
-            <label className="text-sm font-bold text-slate-700 mb-2 block">2.3 Thuyết minh quy trình công nghệ</label>
-            <textarea 
-              className="w-full h-64 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm" 
-              placeholder="Mô tả chi tiết quy trình sản xuất, công nghệ áp dụng, các bước xử lý..."
-              value={form.productionDescription} 
-              onChange={(e) => onChange("productionDescription", e.target.value)}
-            />
-            <p className="text-xs text-slate-500 mt-1.5">
-              Mô tả chi tiết các công đoạn sản xuất, nguyên liệu đầu vào/ra, năng lượng sử dụng
-            </p>
-          </div>
+          {form.productionProcesses.length === 0 ? (
+            <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center text-slate-400">
+              <Factory className="mx-auto mb-3" size={48} strokeWidth={1.5} />
+              <p className="text-sm font-medium">Chưa có quy trình sản xuất nào</p>
+              <p className="text-xs mt-1">Nhấn "Thêm quy trình" để bắt đầu</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {form.productionProcesses.map((process, index) => (
+                <div key={index} className="border border-slate-200 rounded-lg p-4 bg-slate-50/50">
+                  <div className="flex justify-between items-center mb-4">
+                    <h5 className="text-sm font-semibold text-slate-700">Quy trình {index + 1}</h5>
+                    <button 
+                      onClick={() => removeProductionProcess(index)}
+                      className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"
+                    >
+                      <Trash2 size={14} /> Xóa
+                    </button>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* Image Upload */}
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Sơ đồ quy trình</label>
+                      <div className="border-2 border-dashed border-slate-300 rounded-lg p-4 flex flex-col items-center justify-center bg-white hover:bg-slate-50 cursor-pointer relative h-48 transition-colors">
+                        {uploadingIndex?.type === 'production' && uploadingIndex?.index === index ? (
+                          <div className="text-center text-slate-600">
+                            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-600 mx-auto mb-2"></div>
+                            <p className="text-xs font-medium">Đang upload...</p>
+                          </div>
+                        ) : process.imageUrl || process.image ? (
+                          <img 
+                            src={process.image ? URL.createObjectURL(process.image) : (process.imageUrl?.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)} 
+                            className="h-full object-contain" 
+                            alt={`Production process ${index + 1}`} 
+                          />
+                        ) : (
+                          <div className="text-center text-slate-400">
+                            <ImageIcon className="mx-auto mb-2" size={32} strokeWidth={1.5} />
+                            <p className="text-xs font-medium">Nhấn để tải ảnh</p>
+                            <p className="text-xs mt-1">PNG, JPG (tối đa 5MB)</p>
+                          </div>
+                        )}
+                        <input 
+                          type="file" 
+                          className="absolute inset-0 opacity-0 cursor-pointer" 
+                          onChange={(e) => handleProductionImageUpload(index, e)} 
+                          accept="image/*"
+                          disabled={uploadingIndex !== null}
+                        />
+                      </div>
+                      {(process.imageUrl || process.image) && uploadingIndex?.index !== index && (
+                        <button 
+                          onClick={() => {
+                            const newProcesses = [...form.productionProcesses];
+                            newProcesses[index] = { ...newProcesses[index], image: null, imageUrl: undefined };
+                            onChange('productionProcesses', newProcesses);
+                          }} 
+                          className="mt-2 text-xs text-red-600 hover:underline"
+                        >
+                          Xóa ảnh
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Description */}
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Thuyết minh quy trình</label>
+                      <textarea 
+                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm" 
+                        placeholder="Mô tả chi tiết quy trình sản xuất..."
+                        value={process.description} 
+                        onChange={(e) => {
+                          const newProcesses = [...form.productionProcesses];
+                          newProcesses[index] = { ...newProcesses[index], description: e.target.value };
+                          onChange('productionProcesses', newProcesses);
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* 2.4 Quy trình xử lý nước thải */}
+        {/* 2.3 Công trình xử lý (Nước thải/Khí thải/Chất thải rắn) - Multiple Processes */}
         <div className="border-t border-slate-100 pt-6 mt-6">
-          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4">2.4 Quy trình xử lý nước thải</h4>
-          
-          {/* Checkbox: Has wastewater treatment */}
-          <div className="mb-4">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.hasWastewaterTreatment}
-                onChange={(e) => onChange('hasWastewaterTreatment', e.target.checked)}
-                className="w-4 h-4 text-emerald-600 border-slate-300 rounded focus:ring-emerald-500"
-              />
-              <span className="text-sm font-medium text-slate-700">
-                Cơ sở có hệ thống xử lý nước thải
-              </span>
-            </label>
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 uppercase">2.3 Công trình xử lý</h4>
+              <p className="text-xs text-slate-500 mt-1">Xử lý nước thải, khí thải, chất thải rắn hoặc loại công trình khác</p>
+            </div>
+            <button 
+              type="button" 
+              onClick={addWastewaterProcess}
+              className="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5 shadow-sm"
+            >
+              <Plus size={14} /> Thêm công trình
+            </button>
           </div>
 
-          {form.hasWastewaterTreatment && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Upload ảnh quy trình xử lý nước thải */}
-              <div>
-                <label className="text-sm font-semibold text-slate-700 mb-2 block">Sơ đồ quy trình xử lý</label>
-                <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 cursor-pointer relative h-64 transition-colors">
-                  {isUploading ? (
-                    <div className="text-center text-slate-600">
-                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-3"></div>
-                      <p className="text-sm font-medium">Đang upload ảnh...</p>
-                    </div>
-                  ) : form.wastewaterTreatmentImageUrl || form.wastewaterTreatmentImage ? (
-                    <img 
-                      src={form.wastewaterTreatmentImage ? URL.createObjectURL(form.wastewaterTreatmentImage) : form.wastewaterTreatmentImageUrl} 
-                      className="h-full object-contain" 
-                      alt="Wastewater treatment diagram" 
-                    />
-                  ) : (
-                    <div className="text-center text-slate-400">
-                      <ImageIcon className="mx-auto mb-3" size={48} strokeWidth={1.5} />
-                      <p className="text-sm font-medium">Nhấn để tải ảnh sơ đồ quy trình</p>
-                      <p className="text-xs mt-1">PNG, JPG, JPEG (tối đa 5MB)</p>
-                    </div>
-                  )}
-                  <input 
-                    type="file" 
-                    className="absolute inset-0 opacity-0 cursor-pointer" 
-                    onChange={handleWastewaterImageUpload}
-                    accept="image/*"
-                    disabled={isUploading}
-                  />
-                </div>
-                {(form.wastewaterTreatmentImageUrl || form.wastewaterTreatmentImage) && !isUploading && (
-                  <button 
-                    onClick={() => { 
-                      setWastewaterPreview(null);
-                      onChange('wastewaterTreatmentImage', null); 
-                      onChange('wastewaterTreatmentImageUrl', undefined); 
-                    }} 
-                    className="mt-2 text-xs text-red-600 hover:underline"
-                  >
-                    Xóa ảnh
-                  </button>
-                )}
-              </div>
+          {form.wastewaterProcesses.length === 0 ? (
+            <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center text-slate-400">
+              <Factory className="mx-auto mb-3" size={48} strokeWidth={1.5} />
+              <p className="text-sm font-medium">Chưa có công trình xử lý nào</p>
+              <p className="text-xs mt-1">Nhấn "Thêm công trình" để bắt đầu</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {form.wastewaterProcesses.map((process, index) => (
+                <div key={index} className="border border-slate-200 rounded-lg p-4 bg-blue-50/30">
+                  <div className="flex justify-between items-center mb-4">
+                    <h5 className="text-sm font-semibold text-slate-700">Công trình {index + 1}</h5>
+                    <button 
+                      onClick={() => removeWastewaterProcess(index)}
+                      className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"
+                    >
+                      <Trash2 size={14} /> Xóa
+                    </button>
+                  </div>
 
-              {/* Thuyết minh quy trình xử lý */}
-              <div>
-                <label className="text-sm font-semibold text-slate-700 mb-2 block">Thuyết minh quy trình xử lý</label>
-                <textarea 
-                  className="w-full h-64 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm" 
-                  placeholder="Mô tả quy trình xử lý nước thải: công nghệ, công suất, các bước xử lý..."
-                  value={form.wastewaterTreatmentDescription} 
-                  onChange={(e) => onChange("wastewaterTreatmentDescription", e.target.value)}
-                />
-                <p className="text-xs text-slate-500 mt-1.5">
-                  Mô tả chi tiết công nghệ xử lý, công suất xử lý, và hiệu quả xử lý
-                </p>
-              </div>
+                  {/* Treatment Type Selection */}
+                  <div className="mb-4">
+                    <label className="text-sm font-medium text-slate-700 mb-2 block">Loại công trình xử lý</label>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      {TREATMENT_TYPE_OPTIONS.map((option) => (
+                        <label 
+                          key={option.value}
+                          className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded-lg border transition-all ${
+                            process.treatmentType === option.value 
+                              ? 'bg-blue-100 border-blue-500 text-blue-700' 
+                              : 'bg-white border-slate-200 hover:border-blue-300'
+                          }`}
+                        >
+                          <input 
+                            type="radio" 
+                            name={`treatmentType-${index}`}
+                            checked={process.treatmentType === option.value}
+                            onChange={() => updateWastewaterProcess(index, 'treatmentType', option.value)}
+                            className="text-blue-600 focus:ring-blue-500"
+                          />
+                          <span className="text-xs font-medium">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    
+                    {/* Custom input when "Khác" is selected */}
+                    {process.treatmentType === 'OTHER' && (
+                      <div className="mt-2">
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                          placeholder="Nhập loại công trình xử lý..."
+                          value={process.customTreatmentType || ''}
+                          onChange={(e) => updateWastewaterProcess(index, 'customTreatmentType', e.target.value)}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* Image Upload */}
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Sơ đồ quy trình xử lý</label>
+                      <div className="border-2 border-dashed border-slate-300 rounded-lg p-4 flex flex-col items-center justify-center bg-white hover:bg-slate-50 cursor-pointer relative h-48 transition-colors">
+                        {uploadingIndex?.type === 'wastewater' && uploadingIndex?.index === index ? (
+                          <div className="text-center text-slate-600">
+                            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                            <p className="text-xs font-medium">Đang upload...</p>
+                          </div>
+                        ) : process.imageUrl || process.image ? (
+                          <img 
+                            src={process.image ? URL.createObjectURL(process.image) : (process.imageUrl?.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)} 
+                            className="h-full object-contain" 
+                            alt={`Treatment process ${index + 1}`} 
+                          />
+                        ) : (
+                          <div className="text-center text-slate-400">
+                            <ImageIcon className="mx-auto mb-2" size={32} strokeWidth={1.5} />
+                            <p className="text-xs font-medium">Nhấn để tải ảnh</p>
+                            <p className="text-xs mt-1">PNG, JPG (tối đa 5MB)</p>
+                          </div>
+                        )}
+                        <input 
+                          type="file" 
+                          className="absolute inset-0 opacity-0 cursor-pointer" 
+                          onChange={(e) => handleWastewaterImageUpload(index, e)} 
+                          accept="image/*"
+                          disabled={uploadingIndex !== null}
+                        />
+                      </div>
+                      {(process.imageUrl || process.image) && uploadingIndex?.index !== index && (
+                        <button 
+                          onClick={() => updateWastewaterProcess(index, 'image', null)}
+                          className="mt-2 text-xs text-red-600 hover:underline"
+                        >
+                          Xóa ảnh
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Description */}
+                    <div>
+                      <label className="text-sm font-medium text-slate-700 mb-2 block">Thuyết minh quy trình xử lý</label>
+                      <textarea 
+                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none shadow-sm" 
+                        placeholder="Mô tả công nghệ xử lý, công suất, hiệu quả..."
+                        value={process.description} 
+                        onChange={(e) => updateWastewaterProcess(index, 'description', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -497,11 +646,82 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
       {/* 4. QUY MÔ */}
       <SectionCard title="4. Quy Mô" icon={Scale}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <InputField label="Diện tích cơ sở thực hiện (m2)" value={form.landArea} onChange={(e: any) => onChange("landArea", e.target.value)} placeholder="VD: 5,000" />
+          <InputField label="Diện tích cơ sở thực hiện (m²)" value={form.landArea} onChange={(e: any) => onChange("landArea", e.target.value)} placeholder="VD: 5,000" />
           <InputField label="Công suất thiết kế" value={form.designCapacity} onChange={(e: any) => onChange("designCapacity", e.target.value)} />
-          <InputField label="Tổng vốn điều lệ ban đầu" value={form.initialCapital} onChange={(e: any) => onChange("initialCapital", e.target.value)} />
+          <InputField label="Tổng vốn điều lệ ban đầu (VNĐ)" value={form.initialCapital} onChange={(e: any) => onChange("initialCapital", e.target.value)} />
           <InputField label="Số lượng lao động" value={form.workerCount} onChange={(e: any) => onChange("workerCount", e.target.value)} />
           <div className="md:col-span-2"><InputField label="Vị trí thực hiện dự án" value={form.projectLocation} onChange={(e: any) => onChange("projectLocation", e.target.value)} /></div>
+        </div>
+
+        {/* Thông tin thời gian làm việc */}
+        <div className="mb-6">
+          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">4.1 Thông tin thời gian làm việc</h4>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <InputField 
+              type="number" 
+              label="Số giờ làm việc/ca" 
+              value={form.workHoursPerShift} 
+              onChange={(e: any) => onChange("workHoursPerShift", e.target.value)} 
+              placeholder="VD: 8" 
+            />
+            <InputField 
+              type="number" 
+              label="Số ca/ngày" 
+              value={form.shiftsPerDay} 
+              onChange={(e: any) => onChange("shiftsPerDay", e.target.value)} 
+              placeholder="VD: 3" 
+            />
+            <InputField 
+              type="number" 
+              label="Số ngày hoạt động/tháng" 
+              value={form.workingDaysPerMonth} 
+              onChange={(e: any) => onChange("workingDaysPerMonth", e.target.value)} 
+              placeholder="VD: 26" 
+            />
+          </div>
+        </div>
+
+        {/* Sơ đồ tổ chức */}
+        <div className="mb-6">
+          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">4.2 Sơ đồ tổ chức</h4>
+          <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 flex flex-col items-center justify-center bg-slate-50 hover:bg-slate-100 cursor-pointer relative h-64 transition-colors">
+            {uploadingIndex?.type === 'orgChart' ? (
+              <div className="text-center text-slate-600">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-3"></div>
+                <p className="text-sm font-medium">Đang upload sơ đồ tổ chức...</p>
+              </div>
+            ) : form.orgChartImageUrl || form.orgChartImage ? (
+              <img 
+                src={form.orgChartImage ? URL.createObjectURL(form.orgChartImage) : (form.orgChartImageUrl?.startsWith('http') ? form.orgChartImageUrl : `http://localhost:3000${form.orgChartImageUrl}`)} 
+                className="h-full object-contain" 
+                alt="Org chart" 
+              />
+            ) : (
+              <div className="text-center text-slate-400">
+                <Upload className="mx-auto mb-3" size={48} strokeWidth={1.5} />
+                <p className="text-sm font-medium">Nhấn để tải sơ đồ tổ chức</p>
+                <p className="text-xs mt-1">PNG, JPG, JPEG (tối đa 5MB)</p>
+              </div>
+            )}
+            <input 
+              type="file" 
+              className="absolute inset-0 opacity-0 cursor-pointer" 
+              onChange={handleOrgChartUpload}
+              accept="image/*"
+              disabled={uploadingIndex !== null}
+            />
+          </div>
+          {(form.orgChartImageUrl || form.orgChartImage) && uploadingIndex?.type !== 'orgChart' && (
+            <button 
+              onClick={() => { 
+                onChange('orgChartImage', null);
+                onChange('orgChartImageUrl', undefined);
+              }} 
+              className="mt-2 text-xs text-red-600 hover:underline"
+            >
+              Xóa sơ đồ
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
@@ -563,7 +783,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                           className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                           value={item.scope}
                           onChange={(e) => {
-                            const newScope = e.target.value as 'scope1' | 'scope2';
+                            const newScope = e.target.value as 'scope1' | 'scope2' | 'scope3';
                             const newItems = [...form.emissionSources];
                             newItems[idx] = { ...newItems[idx], scope: newScope, category: '', source: '', ghg: '' };
                             onChange('emissionSources', newItems);
@@ -571,6 +791,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         >
                           <option value="scope1">Phạm vi 1</option>
                           <option value="scope2">Phạm vi 2</option>
+                          <option value="scope3">Phạm vi 3</option>
                         </select>
                       </td>
                       <td className="p-3 w-32">
@@ -582,8 +803,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             const newCategoryConfig = (categories as any)[newCategory];
                             const newItems = [...form.emissionSources];
                             
-                            // If no source name, auto-set GHG from first source
-                            if (!newCategoryConfig?.hasSourceName && newCategoryConfig?.sources[0]) {
+                            // For scope1 & scope2: auto-set GHG from first source
+                            // For scope3: user must select GHG manually
+                            if (item.scope !== 'scope3' && !newCategoryConfig?.hasSourceName && newCategoryConfig?.sources[0]) {
                               newItems[idx] = { 
                                 ...newItems[idx], 
                                 category: newCategory, 
@@ -610,10 +832,15 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             onChange={(e) => {
                               const selectedSource = sources.find((s: any) => s.value === e.target.value);
                               const newItems = [...form.emissionSources];
+                              
+                              // For scope1 & scope2: auto-set GHG from selected source
+                              // For scope3: reset GHG, user must select manually
+                              const ghgValue = item.scope !== 'scope3' ? (selectedSource?.ghg || '') : '';
+                              
                               newItems[idx] = { 
                                 ...newItems[idx], 
                                 source: e.target.value,
-                                ghg: selectedSource?.ghg || ''
+                                ghg: ghgValue
                               };
                               onChange('emissionSources', newItems);
                             }}
@@ -641,11 +868,25 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         />
                       </td>
                       <td className="p-3 w-40">
-                        <input 
-                          disabled
-                          className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center font-semibold text-slate-700"
-                          value={item.ghg}
-                        />
+                        {item.scope === 'scope3' ? (
+                          <select
+                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
+                            value={item.ghg}
+                            onChange={(e) => onDeepChange('emissionSources', idx, 'ghg', e.target.value)}
+                            disabled={!item.source && hasSourceName}
+                          >
+                            <option value="">-- Chọn GHG --</option>
+                            {sources.map((src: any) => (
+                              <option key={src.value} value={src.ghg}>{src.ghg}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input 
+                            disabled
+                            className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center font-semibold text-slate-700"
+                            value={item.ghg}
+                          />
+                        )}
                       </td>
                       <td className="p-3 w-12 text-center">
                         <button 

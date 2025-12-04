@@ -68,5 +68,58 @@ export const EMISSION_SOURCE_CONFIG = {
         ]
       }
     }
+  },
+  scope3: {
+    label: 'Phạm vi 3 (Phát thải gián tiếp khác)',
+    categories: {
+      'transportation-services': {
+        label: 'Dịch vụ vận tải',
+        hasSourceName: false,
+        sources: [
+          { value: 'co2', label: 'CO₂', ghg: 'CO₂' },
+          { value: 'ch4', label: 'CH₄', ghg: 'CH₄' },
+          { value: 'n2o', label: 'N₂O', ghg: 'N₂O' },
+          { value: 'co2-ch4-n2o', label: 'CO₂, CH₄, N₂O', ghg: 'CO₂, CH₄, N₂O' },
+          { value: 'hfc', label: 'HFC', ghg: 'HFC' },
+          { value: 'ch4-n2o', label: 'CH₄, N₂O', ghg: 'CH₄, N₂O' },
+        ]
+      },
+      'org-products': {
+        label: 'Sử dụng sản phẩm của tổ chức',
+        hasSourceName: false,
+        sources: [
+          { value: 'co2', label: 'CO₂', ghg: 'CO₂' },
+          { value: 'ch4', label: 'CH₄', ghg: 'CH₄' },
+          { value: 'n2o', label: 'N₂O', ghg: 'N₂O' },
+          { value: 'co2-ch4-n2o', label: 'CO₂, CH₄, N₂O', ghg: 'CO₂, CH₄, N₂O' },
+          { value: 'hfc', label: 'HFC', ghg: 'HFC' },
+          { value: 'ch4-n2o', label: 'CH₄, N₂O', ghg: 'CH₄, N₂O' },
+        ]
+      },
+      'external-products': {
+        label: 'Sử dụng sản phẩm bên ngoài',
+        hasSourceName: false,
+        sources: [
+          { value: 'co2', label: 'CO₂', ghg: 'CO₂' },
+          { value: 'ch4', label: 'CH₄', ghg: 'CH₄' },
+          { value: 'n2o', label: 'N₂O', ghg: 'N₂O' },
+          { value: 'co2-ch4-n2o', label: 'CO₂, CH₄, N₂O', ghg: 'CO₂, CH₄, N₂O' },
+          { value: 'hfc', label: 'HFC', ghg: 'HFC' },
+          { value: 'ch4-n2o', label: 'CH₄, N₂O', ghg: 'CH₄, N₂O' },
+        ]
+      },
+      'other-sources': {
+        label: 'Các nguồn khác',
+        hasSourceName: false,
+        sources: [
+          { value: 'co2', label: 'CO₂', ghg: 'CO₂' },
+          { value: 'ch4', label: 'CH₄', ghg: 'CH₄' },
+          { value: 'n2o', label: 'N₂O', ghg: 'N₂O' },
+          { value: 'co2-ch4-n2o', label: 'CO₂, CH₄, N₂O', ghg: 'CO₂, CH₄, N₂O' },
+          { value: 'hfc', label: 'HFC', ghg: 'HFC' },
+          { value: 'ch4-n2o', label: 'CH₄, N₂O', ghg: 'CH₄, N₂O' },
+        ]
+      }
+    }
   }
 };

@@ -50,11 +50,33 @@ export interface Scope3EmissionItem {
 
 // Emission Source Identification (Phạm vi nhận diện nguồn phát thải)
 export interface EmissionSourceItem {
-  scope: 'scope1' | 'scope2';
+  scope: 'scope1' | 'scope2' | 'scope3';
   category: string; // Loại nguồn (Phát thải do nhiên liệu hóa thạch, Nguồn phát tán...)
   source: string; // Nguồn phát thải cụ thể
   activity: string; // Hoạt động/thiết bị (user nhập)
   ghg: string; // GHG phát sinh (auto)
+}
+
+// Production Process Item (Quy trình sản xuất)
+export interface ProductionProcessItem {
+  id?: string;
+  image: File | null;
+  imageUrl?: string;
+  description: string;
+}
+
+// Wastewater Treatment Type
+export type TreatmentType = 'WASTEWATER' | 'AIR_EMISSION' | 'SOLID_WASTE' | 'OTHER';
+
+// Wastewater Treatment Process Item (Quy trình xử lý nước thải/khí thải/chất thải rắn)
+export interface WastewaterProcessItem {
+  id?: string;
+  treatmentType: TreatmentType | string; // Predefined or custom value
+  customTreatmentType?: string; // For custom input when treatmentType is 'OTHER'
+  hasTreatment: boolean;
+  image: File | null;
+  imageUrl?: string;
+  description: string;
 }
 
 // Main Facility Form Data
@@ -84,16 +106,11 @@ export interface FacilityFormData {
   // 3. Danh mục thiết bị
   machineList: MachineItem[];
 
-  // 4. Quy trình sản xuất
-  productionImage: File | null;
-  productionImageUrl?: string; // For displaying existing images
-  productionDescription: string;
+  // 4. Quy trình sản xuất (multiple processes)
+  productionProcesses: ProductionProcessItem[];
 
-  // 5. Xử lý nước thải
-  hasWastewaterTreatment: boolean;
-  wastewaterTreatmentImage: File | null;
-  wastewaterTreatmentImageUrl?: string;
-  wastewaterTreatmentDescription: string;
+  // 5. Xử lý nước thải/khí thải/chất thải rắn (multiple processes)
+  wastewaterProcesses: WastewaterProcessItem[];
   
   // ========== REPORT-LEVEL DATA (reset each year) ==========
   // 6. Quy mô & Ranh giới
@@ -105,6 +122,12 @@ export interface FacilityFormData {
   workerCount: string;
   designCapacity: string;
   initialCapital: string;
+  // Thông tin thời gian làm việc
+  workHoursPerShift: string; // Số giờ làm việc trong ca
+  shiftsPerDay: string; // Số ca/ngày
+  workingDaysPerMonth: string; // Số ngày hoạt động/tháng
+  orgChartImage: File | null; // Sơ đồ tổ chức
+  orgChartImageUrl?: string;
 
   // 7. Ranh giới địa lý
   boundaryEast: string; 

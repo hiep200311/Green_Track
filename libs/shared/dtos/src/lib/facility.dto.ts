@@ -101,14 +101,18 @@ export interface ProductionProcessResponseDto {
 // WASTEWATER TREATMENT PROCESS DTOs
 // ==========================================
 
+export type TreatmentType = 'WASTEWATER' | 'AIR_EMISSION' | 'SOLID_WASTE' | 'OTHER';
+
 export interface CreateWastewaterTreatmentProcessDto {
   facilityId: bigint;
+  treatmentType: TreatmentType | string;
   hasTreatment: boolean;
   processImageUrl?: string;
   description?: string;
 }
 
 export interface UpdateWastewaterTreatmentProcessDto {
+  treatmentType?: TreatmentType | string;
   hasTreatment?: boolean;
   processImageUrl?: string;
   description?: string;
@@ -117,6 +121,7 @@ export interface UpdateWastewaterTreatmentProcessDto {
 export interface WastewaterTreatmentProcessResponseDto {
   id: bigint;
   facilityId: bigint;
+  treatmentType: string;
   hasTreatment: boolean;
   processImageUrl?: string;
   description?: string;

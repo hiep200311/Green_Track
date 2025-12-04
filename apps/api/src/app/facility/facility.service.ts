@@ -175,13 +175,11 @@ export class FacilityService {
           orderBy: {
             createdAt: 'desc',
           },
-          take: 1, // Latest production process
         },
         wastewaterTreatmentProcesses: {
           orderBy: {
             createdAt: 'desc',
           },
-          take: 1, // Latest wastewater treatment
         },
       },
     });
@@ -326,17 +324,18 @@ export class FacilityService {
         quantity: eq.quantity,
         notes: eq.notes,
       })),
-      productionProcess: facility.productionProcesses?.[0] ? {
-        id: facility.productionProcesses[0].id?.toString(),
-        processImageUrl: facility.productionProcesses[0].processImageUrl,
-        description: facility.productionProcesses[0].description,
-      } : undefined,
-      wastewaterTreatmentProcess: facility.wastewaterTreatmentProcesses?.[0] ? {
-        id: facility.wastewaterTreatmentProcesses[0].id?.toString(),
-        hasTreatment: facility.wastewaterTreatmentProcesses[0].hasTreatment,
-        processImageUrl: facility.wastewaterTreatmentProcesses[0].processImageUrl,
-        description: facility.wastewaterTreatmentProcesses[0].description,
-      } : undefined,
+      productionProcesses: facility.productionProcesses?.map((p: any) => ({
+        id: p.id?.toString(),
+        processImageUrl: p.processImageUrl,
+        description: p.description,
+      })),
+      wastewaterTreatmentProcesses: facility.wastewaterTreatmentProcesses?.map((p: any) => ({
+        id: p.id?.toString(),
+        treatmentType: p.treatmentType,
+        hasTreatment: p.hasTreatment,
+        processImageUrl: p.processImageUrl,
+        description: p.description,
+      })),
     };
   }
 }

@@ -78,16 +78,17 @@ export interface CompleteFacilityPayload {
     notes?: string;
   }>;
 
-  productionProcess?: {
+  productionProcesses: Array<{
     processImageUrl?: string;
     description?: string;
-  };
+  }>;
 
-  wastewaterTreatment?: {
+  wastewaterProcesses: Array<{
+    treatmentType: string;
     hasTreatment: boolean;
     processImageUrl?: string;
     description?: string;
-  };
+  }>;
 
   ghgReport: {
     reportYear: number;
@@ -118,6 +119,10 @@ export interface CompleteFacilityPayload {
       projectLocation?: string;
       emissionBoundaryDesc?: string;
       laborCount?: number;
+      workHoursPerShift?: number;
+      shiftsPerDay?: number;
+      workingDaysPerMonth?: number;
+      orgChartImageUrl?: string;
       designCapacity?: string;
       initialCharterCapital?: number;
     };
@@ -226,20 +231,23 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
       notes: undefined,
     })),
 
-    productionProcess: form.productionImageUrl || form.productionDescription
-      ? {
-          processImageUrl: form.productionImageUrl,
-          description: form.productionDescription || undefined,
-        }
-      : undefined,
+    productionProcesses: form.productionProcesses
+      .filter(p => p.imageUrl || p.description)
+      .map(p => ({
+        processImageUrl: p.imageUrl,
+        description: p.description || undefined,
+      })),
 
-    wastewaterTreatment: form.hasWastewaterTreatment
-      ? {
-          hasTreatment: true,
-          processImageUrl: form.wastewaterTreatmentImageUrl,
-          description: form.wastewaterTreatmentDescription || undefined,
-        }
-      : undefined,
+    wastewaterProcesses: form.wastewaterProcesses
+      .filter(p => p.treatmentType || p.imageUrl || p.description)
+      .map(p => ({
+        treatmentType: p.treatmentType === 'OTHER' && p.customTreatmentType 
+          ? p.customTreatmentType 
+          : p.treatmentType,
+        hasTreatment: p.hasTreatment,
+        processImageUrl: p.imageUrl,
+        description: p.description || undefined,
+      })),
 
     ghgReport: {
       reportYear: form.reportYear,
@@ -272,6 +280,10 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
         projectLocation: form.projectLocation || undefined,
         emissionBoundaryDesc: form.reportBoundaryDescription || undefined,
         laborCount: form.workerCount ? parseInt(form.workerCount) : undefined,
+        workHoursPerShift: form.workHoursPerShift ? parseInt(form.workHoursPerShift) : undefined,
+        shiftsPerDay: form.shiftsPerDay ? parseInt(form.shiftsPerDay) : undefined,
+        workingDaysPerMonth: form.workingDaysPerMonth ? parseInt(form.workingDaysPerMonth) : undefined,
+        orgChartImageUrl: form.orgChartImageUrl || undefined,
         designCapacity: form.designCapacity || undefined,
         initialCharterCapital: form.initialCapital ? parseFloat(form.initialCapital) : undefined,
       },
@@ -376,31 +388,47 @@ export const saveCompleteFacility = async (
   companyId: number
 ): Promise<{ success: boolean; data?: any; error?: string }> => {
   try {
-    // 1. Upload production image if exists
-    let productionImageUrl = form.productionImageUrl;
-    if (form.productionImage) {
-      const result = await uploadProcessImage(form.productionImage);
-      productionImageUrl = result.url;
+    // 1. Upload production process images
+    const updatedProductionProcesses = await Promise.all(
+      form.productionProcesses.map(async (process) => {
+        if (process.image) {
+          const result = await uploadProcessImage(process.image);
+          return { ...process, imageUrl: result.url };
+        }
+        return process;
+      })
+    );
+
+    // 2. Upload wastewater treatment images
+    const updatedWastewaterProcesses = await Promise.all(
+      form.wastewaterProcesses.map(async (process) => {
+        if (process.image) {
+          const result = await uploadProcessImage(process.image);
+          return { ...process, imageUrl: result.url };
+        }
+        return process;
+      })
+    );
+
+    // 3. Upload org chart image if exists
+    let orgChartImageUrl = form.orgChartImageUrl;
+    if (form.orgChartImage) {
+      const result = await uploadProcessImage(form.orgChartImage);
+      orgChartImageUrl = result.url;
     }
 
-    // 2. Upload wastewater treatment image if exists
-    let wastewaterImageUrl = form.wastewaterTreatmentImageUrl;
-    if (form.wastewaterTreatmentImage) {
-      const result = await uploadProcessImage(form.wastewaterTreatmentImage);
-      wastewaterImageUrl = result.url;
-    }
-
-    // 3. Transform form data with uploaded image URLs
+    // 4. Transform form data with uploaded image URLs
     const payload = await transformFormToPayload(
       {
         ...form,
-        productionImageUrl,
-        wastewaterTreatmentImageUrl: wastewaterImageUrl,
+        productionProcesses: updatedProductionProcesses,
+        wastewaterProcesses: updatedWastewaterProcesses,
+        orgChartImageUrl,
       },
       companyId
     );
 
-    // 4. Submit complete facility data
+    // 5. Submit complete facility data
     const data = await createCompleteFacility(payload);
 
     return { success: true, data };

@@ -86,11 +86,11 @@ const StationaryEmissionTable = ({ reportId }: StationaryEmissionTableProps) => 
       acc.push({
         name: item.fuelType,
         total_co2e: item.emissionCo2e,
+        color: '#10b981', // Default emerald color
       });
     }
     return acc;
-  }, [] as Array<{ name: string; total_co2e: number }>);
-
+  }, [] as Array<{ name: string; total_co2e: number; color: string }>);
   const totalEmissions = data.reduce((sum, item) => sum + item.emissionCo2e, 0);
 
   return (

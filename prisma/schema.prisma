@@ -177,6 +177,7 @@ model ProductionProcess {
 model WastewaterTreatmentProcess {
   id              BigInt   @id @default(autoincrement())
   facilityId      BigInt   @map("facility_id")
+  treatmentType   String   @map("treatment_type") @db.VarChar(100)
   hasTreatment    Boolean  @map("has_treatment") @default(false)
   processImageUrl String?  @map("process_image_url") @db.VarChar(500)
   description     String?  @db.Text
@@ -280,6 +281,11 @@ model ReportScale {
   projectLocation         String?        @map("project_location") @db.Text
   emissionBoundaryDesc    String?        @map("emission_boundary_desc") @db.Text
   laborCount              Int?           @map("labor_count") @db.Int
+   // Thông tin thời gian làm việc
+  work_hours_per_shift    Int?            @map("work_hours_per_shift") @db.Int      // Số giờ làm việc trong ca (vd: 8)
+  shifts_per_day          Int?            @map("shifts_per_day") @db.Int            // Số ca/ngày (vd: 3)
+  working_days_per_month  Int?            @map("working_days_per_month") @db.Int   // Số ngày hoạt động/tháng (vd: 26)
+  orgChartImageUrl String?               @map("org_chart_image_url") @db.VarChar(500)
   designCapacity          String?        @map("design_capacity") @db.VarChar(255)
   initialCharterCapital   Decimal?       @map("initial_charter_capital") @db.Decimal(18, 2)
   createdAt               DateTime       @default(now()) @map("created_at")
