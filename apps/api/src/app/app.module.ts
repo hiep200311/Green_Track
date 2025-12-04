@@ -16,6 +16,7 @@ import { UploadModule } from './upload/upload.module';
 import { ReportModule } from './report/report.module';
 import { UncertaintyModule } from './uncertainty/uncertainty.module';
 import { EmissionFactorsModule } from './emission-factors/emission-factors.module';
+import { EmissionsModule } from './emissions/emissions.module';
 import { allConfig } from '@green-track/shared/config';
 
 @Module({
@@ -43,6 +44,7 @@ import { allConfig } from '@green-track/shared/config';
     ReportModule,
     UncertaintyModule,
     EmissionFactorsModule,
+    EmissionsModule,
   ],
   controllers: [AppController],
   providers: [

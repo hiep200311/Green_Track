@@ -10,35 +10,48 @@ import WastewaterEmissionTable from './categories/WastewaterEmissionTable';
 import ElectricityEmissionTable from './categories/ElectricityEmissionTable';
 import Scope3EmissionTable from './categories/Scope3EmissionTable';
 
-import { Facility } from '@/mocks/facilitiesData';
+interface Facility {
+  id: string;
+  name: string;
+  companyId?: number;
+}
 
 interface DetailViewProps {
   category: EmissionCategory;
   onBack: () => void;
   facility: Facility | null;
+  reportId?: string;
 }
 
-const DetailView = ({ category, onBack, facility }: DetailViewProps) => {
+const DetailView = ({ category, onBack, facility, reportId }: DetailViewProps) => {
   const scope = scopes.find((s) => s.id === category.scopeId);
 
   const renderContent = () => {
+    if (!reportId) {
+      return (
+        <div className="p-8 text-center text-slate-500">
+          Chưa có báo cáo khí nhà kính cho cơ sở này.
+        </div>
+      );
+    }
+
     switch (category.id) {
       case 'stationary':
-        return <StationaryEmissionTable />;
+        return <StationaryEmissionTable reportId={reportId} />;
       case 'transport':
-        return <MobileEmissionTable />;
+        return <MobileEmissionTable reportId={reportId} />;
       case 'refrigerant':
-        return <FugitiveEmissionTable />;
+        return <FugitiveEmissionTable reportId={reportId} />;
       case 'wastewater':
-        return <WastewaterEmissionTable />;
+        return <WastewaterEmissionTable reportId={reportId} />;
       case 'electricity':
-        return <ElectricityEmissionTable />;
+        return <ElectricityEmissionTable reportId={reportId} />;
       case 'scope3_indirect':
       case 'cat3_transport':
       case 'cat4_external_use':
       case 'cat5_org_products':
       case 'cat6_other':
-        return <Scope3EmissionTable />;
+        return <Scope3EmissionTable reportId={reportId} />;
       default:
         return (
           <div className="p-8 text-center text-slate-500">

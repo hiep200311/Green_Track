@@ -1,9 +1,20 @@
-import React, { useState } from 'react';
-import { Search, Filter } from 'lucide-react';
-import { EmissionCategory, scopes } from '@/mocks/emissionsData';
-import { facilitiesData, Facility } from '@/mocks/facilitiesData';
+import React, { useState, useEffect } from 'react';
+import { Filter, Loader2, Factory, Car, Snowflake, Droplets, Zap, CircleDashed } from 'lucide-react';
+import { EmissionCategory } from '@/mocks/emissionsData';
 import DetailView from '../../../components/emissions/DetailView';
 import EmissionCard from '../../../components/emissions/EmissionCard';
+import { 
+  getFacilityEmissionSummary, 
+  FacilityEmissionSummary,
+  ScopeSummary 
+} from '@/services/emissions.service';
+import { getAllFacilities } from '@/services/facility.service';
+
+interface Facility {
+  id: string;
+  name: string;
+  companyId: number;
+}
 
 import {
   Select,
@@ -16,9 +27,92 @@ import {
 const EmissionsPage = () => {
   const [selectedCategory, setSelectedCategory] =
     useState<EmissionCategory | null>(null);
-  const [selectedFacility, setSelectedFacility] = useState<Facility | null>(
-    facilitiesData[0] || null,
-  );
+  const [selectedFacility, setSelectedFacility] = useState<Facility | null>(null);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [emissionData, setEmissionData] = useState<FacilityEmissionSummary | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadingFacilities, setLoadingFacilities] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch facilities on mount
+  useEffect(() => {
+    const fetchFacilities = async () => {
+      setLoadingFacilities(true);
+      try {
+        const data = await getAllFacilities();
+        setFacilities(data);
+        // Auto-select first facility if available
+        if (data.length > 0 && !selectedFacility) {
+          setSelectedFacility(data[0]);
+        }
+      } catch (err: any) {
+        console.error('Error fetching facilities:', err);
+        setError('Không thể tải danh sách cơ sở');
+      } finally {
+        setLoadingFacilities(false);
+      }
+    };
+
+    fetchFacilities();
+  }, []);
+
+  // Fetch emission data when facility changes
+  useEffect(() => {
+    const fetchEmissionData = async () => {
+      if (!selectedFacility) {
+        setEmissionData(null);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await getFacilityEmissionSummary(selectedFacility.id);
+        setEmissionData(data);
+      } catch (err: any) {
+        console.error('Error fetching emission data:', err);
+        setError(err.message || 'Không thể tải dữ liệu phát thải');
+        setEmissionData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEmissionData();
+  }, [selectedFacility]);
+
+  // Map scope summary to display format
+  const mapScopeToDisplay = (scope: ScopeSummary) => {
+    const colorMap: Record<string, { color: string; badgeColor: string }> = {
+      'scope-1': { color: 'bg-red-500', badgeColor: 'bg-red-500 hover:bg-red-600' },
+      'scope-2': { color: 'bg-purple-500', badgeColor: 'bg-purple-500 hover:bg-purple-600' },
+      'scope-3': { color: 'bg-blue-600', badgeColor: 'bg-blue-600 hover:bg-blue-700' },
+    };
+
+    const iconMap: Record<string, React.ElementType> = {
+      'stationary': Factory,
+      'transport': Car,
+      'refrigerant': Snowflake,
+      'wastewater': Droplets,
+      'electricity': Zap,
+      'scope3_indirect': CircleDashed,
+    };
+
+    return {
+      id: scope.scopeId,
+      title: scope.scopeName,
+      color: colorMap[scope.scopeId]?.color || 'bg-slate-500',
+      badgeColor: colorMap[scope.scopeId]?.badgeColor || 'bg-slate-500',
+      categories: scope.categories.map(cat => ({
+        id: cat.categoryId,
+        title: cat.categoryName,
+        description: '', // Will be filled from static data if needed
+        value: `${cat.totalEmissionCo2e.toFixed(2)} tCO₂e`,
+        icon: iconMap[cat.categoryId] || CircleDashed,
+        scopeId: scope.scopeId,
+      })),
+    };
+  };
 
   if (selectedCategory) {
     return (
@@ -27,6 +121,7 @@ const EmissionsPage = () => {
           category={selectedCategory}
           onBack={() => setSelectedCategory(null)}
           facility={selectedFacility}
+          reportId={emissionData?.latestReportId}
         />
       </div>
     );
@@ -56,7 +151,7 @@ const EmissionsPage = () => {
           <Select
             value={selectedFacility?.id || ''}
             onValueChange={(value) => {
-              const facility = facilitiesData.find((f) => f.id === value);
+              const facility = facilities.find((f) => f.id === value);
               setSelectedFacility(facility || null);
             }}
           >
@@ -64,50 +159,89 @@ const EmissionsPage = () => {
               <SelectValue placeholder="Chọn cơ sở" />
             </SelectTrigger>
             <SelectContent align="end" className="min-w-[280px]">
-              {facilitiesData.map((f) => (
-                <SelectItem key={f.id} value={f.id} className="cursor-pointer">
-                  {f.name}
-                </SelectItem>
-              ))}
+              {loadingFacilities ? (
+                <div className="p-2 text-sm text-slate-500">Đang tải...</div>
+              ) : facilities.length === 0 ? (
+                <div className="p-2 text-sm text-slate-500">Chưa có cơ sở nào</div>
+              ) : (
+                facilities.map((f) => (
+                  <SelectItem key={f.id} value={f.id} className="cursor-pointer">
+                    {f.name}
+                  </SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
         </div>
       </div>
 
-      {/* Scopes Render */}
-      <div className="space-y-10">
-        {scopes.map((scope) => (
-          <div key={scope.id} className="space-y-5">
-            <div className="flex items-center gap-3">
-              <h2
-                className={`text-xl font-bold ${
-                  scope.id === 'scope-1'
-                    ? 'text-red-600'
-                    : scope.id === 'scope-2'
-                      ? 'text-purple-600'
-                      : scope.id === 'scope-3'
-                        ? 'text-blue-600'
-                        : 'text-slate-900'
-                }`}
-              >
-                {scope.title}
-              </h2>
-              <div className="h-px flex-1 bg-slate-100"></div>
-            </div>
+      {/* Loading State */}
+      {loading && (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+          <span className="ml-3 text-slate-600">Đang tải dữ liệu...</span>
+        </div>
+      )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {scope.categories.map((category) => (
-                <EmissionCard
-                  key={category.id}
-                  category={category}
-                  headerColor={scope.color}
-                  onClick={() => setSelectedCategory(category)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Error State */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
+          <p className="font-medium">Lỗi tải dữ liệu</p>
+          <p className="text-sm mt-1">{error}</p>
+        </div>
+      )}
+
+      {/* No Data State */}
+      {!loading && !error && emissionData && emissionData.scopes.length === 0 && (
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-8 text-center">
+          <p className="text-slate-600">Chưa có dữ liệu phát thải cho cơ sở này</p>
+          <p className="text-sm text-slate-400 mt-1">Vui lòng thêm dữ liệu kiểm kê khí nhà kính</p>
+        </div>
+      )}
+
+      {/* Scopes Render - Only show scopes with data */}
+      {!loading && !error && emissionData && emissionData.scopes.length > 0 && (
+        <div className="space-y-10">
+          {emissionData.scopes.map((scope) => {
+            const displayScope = mapScopeToDisplay(scope);
+            
+            return (
+              <div key={scope.scopeId} className="space-y-5">
+                <div className="flex items-center gap-3">
+                  <h2
+                    className={`text-xl font-bold ${
+                      scope.scopeId === 'scope-1'
+                        ? 'text-red-600'
+                        : scope.scopeId === 'scope-2'
+                          ? 'text-purple-600'
+                          : scope.scopeId === 'scope-3'
+                            ? 'text-blue-600'
+                            : 'text-slate-900'
+                    }`}
+                  >
+                    {scope.scopeName}
+                  </h2>
+                  <div className="h-px flex-1 bg-slate-100"></div>
+                  <span className="text-sm text-slate-500 font-medium">
+                    Tổng: {scope.totalEmissionCo2e.toFixed(2)} tCO₂e
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {displayScope.categories.map((category) => (
+                    <EmissionCard
+                      key={category.id}
+                      category={category as any}
+                      headerColor={displayScope.color}
+                      onClick={() => setSelectedCategory(category as any)}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

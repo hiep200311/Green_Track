@@ -412,3 +412,15 @@ export const saveCompleteFacility = async (
     };
   }
 };
+
+// Get all facilities
+export const getAllFacilities = async (companyId?: number): Promise<any[]> => {
+  try {
+    const params = companyId ? { companyId: companyId.toString() } : {};
+    const response = await api.get('/facilities', { params });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching facilities:', error);
+    throw error;
+  }
+};
