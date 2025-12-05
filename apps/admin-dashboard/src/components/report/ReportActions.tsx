@@ -37,17 +37,6 @@ export const ReportActions = ({
           ]}
         />
 
-        <FilterSelect
-          label="Loại báo cáo"
-          icon={Filter}
-          defaultValue="annual"
-          placeholder="Hàng năm"
-          options={[
-            { value: 'annual', label: 'Báo cáo thường niên' },
-            { value: 'quarterly', label: 'Báo cáo quý' },
-            { value: 'project', label: 'Theo dự án' },
-          ]}
-        />
 
         <FilterSelect
           label="Kỳ báo cáo"
@@ -62,16 +51,7 @@ export const ReportActions = ({
           ]}
         />
 
-        <FilterSelect
-          label="Năm cơ sở"
-          icon={Calendar}
-          placeholder="Chọn năm cơ sở"
-          options={[
-            { value: '2022', label: '2022 (Mặc định)' },
-            { value: '2021', label: '2021' },
-            { value: '2020', label: '2020' },
-          ]}
-        />
+       
       </div>
 
       <div className="flex items-center gap-2 pt-2 md:pt-0">
