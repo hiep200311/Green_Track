@@ -137,3 +137,6 @@ temp/
 *.psd
 uploads/
 media/
+
+# Mock Data
+apps/admin-dashboard/src/services/mockData.ts

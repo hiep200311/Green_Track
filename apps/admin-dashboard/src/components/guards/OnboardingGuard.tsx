@@ -28,6 +28,20 @@ const OnboardingGuard: React.FC<OnboardingGuardProps> = ({ children }) => {
         return;
       }
 
+      // MOCK MODE BYPASS
+      const token = localStorage.getItem('accessToken');
+      if (token === 'mock-token') {
+        setStatus({
+          hasCompanyInfo: true,
+          hasFacility: true,
+          isComplete: true,
+          companyId: '1',
+          companyName: 'Mock Company',
+        });
+        setLoading(false);
+        return;
+      }
+
       try {
         const response = await api.get('/auth/me/onboarding-status');
         setStatus(response.data);
@@ -59,9 +73,16 @@ const OnboardingGuard: React.FC<OnboardingGuardProps> = ({ children }) => {
   // If onboarding is not complete, redirect to appropriate step
   if (status && !status.isComplete) {
     // Allow access to onboarding pages and /facilities/new
-    if (location.pathname.startsWith('/onboarding') || location.pathname === '/facilities/new') {
+    if (
+      location.pathname.startsWith('/onboarding') ||
+      location.pathname === '/facilities/new'
+    ) {
       // If on company page but company is already complete, redirect to add facility
-      if (location.pathname === '/onboarding/company' && status.hasCompanyInfo && !status.hasFacility) {
+      if (
+        location.pathname === '/onboarding/company' &&
+        status.hasCompanyInfo &&
+        !status.hasFacility
+      ) {
         return <Navigate to="/facilities/new" replace />;
       }
       return <>{children}</>;

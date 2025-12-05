@@ -10,7 +10,8 @@ interface CompanyReportViewProps {
   selectedYear: string;
   setSelectedYear: (year: string) => void;
   isExporting: boolean;
-  onExport: (format: 'pdf' | 'docx') => void;
+  onExport: (format: 'pdf' | 'docx' | 'google-docs') => void;
+  onSave: () => void;
 }
 
 export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
@@ -18,6 +19,7 @@ export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
   setSelectedYear,
   isExporting,
   onExport,
+  onSave,
 }) => {
   const data = mockReportData;
 
@@ -28,6 +30,7 @@ export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}
         onExport={onExport}
+        onSave={onSave}
         isExporting={isExporting}
       />
 

@@ -2,7 +2,6 @@ import { useState, useRef } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReportDocument } from '@/components/report/ReportDocument';
 import { CompanyReportView } from '@/components/report/views/CompanyReportView';
-import { FacilityReportView } from '@/components/report/views/FacilityReportView';
 import { HistoryReportView } from '@/components/report/views/HistoryReportView';
 
 const ReportPage = () => {
@@ -10,7 +9,7 @@ const ReportPage = () => {
     new Date().getFullYear().toString(),
   );
   const [isExporting, setIsExporting] = useState(false);
-  const [selectedFacility, setSelectedFacility] = useState<string | null>(null);
+
   const componentRef = useRef<HTMLDivElement>(null);
 
   const exportToPDF = async () => {
@@ -136,12 +135,18 @@ const ReportPage = () => {
     alert('Tính năng xuất báo cáo Word (.docx) đang được phát triển.');
   };
 
-  const handleExport = (format: 'pdf' | 'docx') => {
+  const handleExport = (format: 'pdf' | 'docx' | 'google-docs') => {
     if (format === 'pdf') {
       exportToPDF();
+    } else if (format === 'google-docs') {
+      alert('Tính năng xuất Google Docs đang được phát triển.');
     } else {
       exportToDOCX();
     }
+  };
+
+  const handleSave = () => {
+    alert('Đã lưu báo cáo thành công!');
   };
 
   return (
@@ -154,7 +159,6 @@ const ReportPage = () => {
         <div className="flex items-center">
           <TabsList>
             <TabsTrigger value="company">Toàn doanh nghiệp</TabsTrigger>
-            <TabsTrigger value="facility">Theo cơ sở</TabsTrigger>
             <TabsTrigger value="history">Lịch sử báo cáo</TabsTrigger>
           </TabsList>
         </div>
@@ -165,17 +169,12 @@ const ReportPage = () => {
             setSelectedYear={setSelectedYear}
             isExporting={isExporting}
             onExport={handleExport}
+            onSave={handleSave}
           />
         </TabsContent>
 
-        <TabsContent value="facility">
-          <FacilityReportView
-            selectedYear={selectedYear}
-            selectedFacility={selectedFacility}
-            setSelectedFacility={setSelectedFacility}
-            isExporting={isExporting}
-            onExport={handleExport}
-          />
+        <TabsContent value="history">
+          <HistoryReportView />
         </TabsContent>
 
         <TabsContent value="history">

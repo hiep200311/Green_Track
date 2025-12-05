@@ -1,44 +1,48 @@
-import { useState, useRef, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Upload, User, Mail, Shield } from "lucide-react";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useState, useRef, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Upload, User, Mail, Shield } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNotifications } from '@/contexts/NotificationContext';
 
 const ProfileTab = () => {
-  const {
-    userName,
-    setUserName,
-    userEmail,
-    setUserEmail,
-    userAvatar,
-    setUserAvatar,
-    userRole,
-  } = useCompany();
+  const { user, updateProfile } = useAuth();
+  const { addNotification } = useNotifications();
 
-  const [name, setName] = useState(userName);
-  const [email, setEmail] = useState(userEmail);
-  const [avatar, setAvatar] = useState<string | null>(userAvatar);
+  const [name, setName] = useState(user?.fullName || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [avatar, setAvatar] = useState<string | null>(user?.avatar || null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setName(userName);
-    setEmail(userEmail);
-    setAvatar(userAvatar);
-  }, [userName, userEmail, userAvatar]);
+    if (user) {
+      setName(user.fullName || '');
+      setEmail(user.email || '');
+      setAvatar(user.avatar || null);
+    }
+  }, [user]);
 
-  const handleUpdate = () => {
-    console.log("Updating profile:", {
+  const handleUpdate = async () => {
+    console.log('Updating profile:', {
       name,
       email,
       avatar,
     });
-    setUserName(name);
-    setUserEmail(email);
-    if (avatar) setUserAvatar(avatar);
-    alert("Cập nhật hồ sơ thành công!");
+
+    await updateProfile({
+      fullName: name,
+      email: email,
+      avatar: avatar || undefined,
+    });
+
+    addNotification({
+      title: 'Cập nhật thành công',
+      message: 'Thông tin hồ sơ của bạn đã được cập nhật.',
+      type: 'success',
+    });
   };
 
   const handleAvatarUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,12 +64,12 @@ const ProfileTab = () => {
         <div className="flex flex-col items-center gap-4 py-6">
           <div className="relative group">
             <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
-              <AvatarImage src={avatar || ""} alt="User Avatar" />
+              <AvatarImage src={avatar || ''} alt="User Avatar" />
               <AvatarFallback className="bg-gradient-to-br from-green-400 to-green-600 text-white text-3xl font-bold">
                 {name
-                  .split(" ")
+                  .split(' ')
                   .map((n) => n[0])
-                  .join("")
+                  .join('')
                   .substring(0, 2)
                   .toUpperCase()}
               </AvatarFallback>
@@ -87,7 +91,9 @@ const ProfileTab = () => {
           </div>
           <div className="text-center">
             <h3 className="text-xl font-bold text-gray-900">{name}</h3>
-            <p className="text-sm text-muted-foreground">{userRole}</p>
+            <p className="text-sm text-muted-foreground">
+              {user?.role || 'USER'}
+            </p>
           </div>
         </div>
 
@@ -120,7 +126,7 @@ const ProfileTab = () => {
               </Label>
               <Input
                 id="role"
-                value={userRole}
+                value={user?.role || 'USER'}
                 disabled
                 className="h-11 bg-gray-50 text-gray-500"
               />

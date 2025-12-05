@@ -1,13 +1,14 @@
-import { useState, useRef, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Upload } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useState, useRef, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Upload } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { useCompany } from '@/contexts/CompanyContext';
+import { useNotifications } from '@/contexts/NotificationContext';
 
 interface FormErrors {
   name?: string;
@@ -26,16 +27,17 @@ const BasicInfoTab = () => {
     logo: contextLogo,
     setLogo: setContextLogo,
   } = useCompany();
+  const { addNotification } = useNotifications();
   const [name, setName] = useState(companyName);
-  const [address, setAddress] = useState("317 QL20, Liên Đầm, Di Linh");
-  const [employees, setEmployees] = useState("");
-  const [unitSystem, setUnitSystem] = useState("default");
-  const [website, setWebsite] = useState("https://greentrack.vn");
-  const [taxId, setTaxId] = useState("");
-  const [industry, setIndustry] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [description, setDescription] = useState("");
+  const [address, setAddress] = useState('317 QL20, Liên Đầm, Di Linh');
+  const [employees, setEmployees] = useState('');
+  const [unitSystem, setUnitSystem] = useState('default');
+  const [website, setWebsite] = useState('https://greentrack.vn');
+  const [taxId, setTaxId] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [description, setDescription] = useState('');
   const [logo, setLogo] = useState<string | null>(contextLogo);
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -52,28 +54,28 @@ const BasicInfoTab = () => {
 
     // Required fields
     if (!name.trim()) {
-      newErrors.name = "Tên doanh nghiệp không được để trống";
+      newErrors.name = 'Tên doanh nghiệp không được để trống';
       isValid = false;
     }
 
     if (!address.trim()) {
-      newErrors.address = "Địa chỉ không được để trống";
+      newErrors.address = 'Địa chỉ không được để trống';
       isValid = false;
     }
 
     if (!email.trim()) {
-      newErrors.email = "Email không được để trống";
+      newErrors.email = 'Email không được để trống';
       isValid = false;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Email không đúng định dạng";
+      newErrors.email = 'Email không đúng định dạng';
       isValid = false;
     }
 
     if (!phone.trim()) {
-      newErrors.phone = "Số điện thoại không được để trống";
+      newErrors.phone = 'Số điện thoại không được để trống';
       isValid = false;
     } else if (!/^(0|\+84)\d{9,10}$/.test(phone)) {
-      newErrors.phone = "Số điện thoại không hợp lệ (VD: 0912345678)";
+      newErrors.phone = 'Số điện thoại không hợp lệ (VD: 0912345678)';
       isValid = false;
     }
 
@@ -81,15 +83,15 @@ const BasicInfoTab = () => {
     if (
       website &&
       !/^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/.test(
-        website
+        website,
       )
     ) {
-      newErrors.website = "Website không đúng định dạng URL";
+      newErrors.website = 'Website không đúng định dạng URL';
       isValid = false;
     }
 
     if (employees && !/^\d+$/.test(employees)) {
-      newErrors.employees = "Số nhân viên phải là số";
+      newErrors.employees = 'Số nhân viên phải là số';
       isValid = false;
     }
 
@@ -99,7 +101,7 @@ const BasicInfoTab = () => {
 
   const handleUpdate = () => {
     if (validateForm()) {
-      console.log("Updating settings:", {
+      console.log('Updating settings:', {
         name,
         address,
         employees,
@@ -114,23 +116,32 @@ const BasicInfoTab = () => {
       });
       setCompanyName(name);
       if (logo) setContextLogo(logo);
-      alert("Cập nhật thành công!");
+
+      addNotification({
+        title: 'Cập nhật thành công',
+        message: 'Thông tin doanh nghiệp đã được cập nhật.',
+        type: 'success',
+      });
     } else {
-      alert("Vui lòng kiểm tra lại thông tin!");
+      addNotification({
+        title: 'Cập nhật thất bại',
+        message: 'Vui lòng kiểm tra lại thông tin đã nhập.',
+        type: 'error',
+      });
     }
   };
 
   const handleCancel = () => {
     setName(companyName);
-    setAddress("317 QL20, Liên Đầm, Di Linh");
-    setEmployees("");
-    setUnitSystem("default");
-    setWebsite("https://greentrack.vn");
-    setTaxId("");
-    setIndustry("");
-    setPhone("");
-    setEmail("");
-    setDescription("");
+    setAddress('317 QL20, Liên Đầm, Di Linh');
+    setEmployees('');
+    setUnitSystem('default');
+    setWebsite('https://greentrack.vn');
+    setTaxId('');
+    setIndustry('');
+    setPhone('');
+    setEmail('');
+    setDescription('');
     setLogo(contextLogo);
     setErrors({});
   };
@@ -156,7 +167,7 @@ const BasicInfoTab = () => {
           <div className="flex flex-col items-center gap-4">
             <Avatar className="h-32 w-32 border-2 border-dashed border-gray-300">
               <AvatarImage
-                src={logo || "/placeholder-logo.png"}
+                src={logo || '/placeholder-logo.png'}
                 alt="Company Logo"
               />
               <AvatarFallback className="bg-gray-50 text-gray-400 text-xl">
@@ -200,7 +211,7 @@ const BasicInfoTab = () => {
                     setName(e.target.value);
                     if (errors.name) setErrors({ ...errors, name: undefined });
                   }}
-                  className={`h-11 ${errors.name ? "border-red-500" : ""}`}
+                  className={`h-11 ${errors.name ? 'border-red-500' : ''}`}
                 />
                 {errors.name && (
                   <p className="text-sm text-red-500">{errors.name}</p>
@@ -234,7 +245,7 @@ const BasicInfoTab = () => {
                     if (errors.email)
                       setErrors({ ...errors, email: undefined });
                   }}
-                  className={`h-11 ${errors.email ? "border-red-500" : ""}`}
+                  className={`h-11 ${errors.email ? 'border-red-500' : ''}`}
                 />
                 {errors.email && (
                   <p className="text-sm text-red-500">{errors.email}</p>
@@ -254,7 +265,7 @@ const BasicInfoTab = () => {
                     if (errors.phone)
                       setErrors({ ...errors, phone: undefined });
                   }}
-                  className={`h-11 ${errors.phone ? "border-red-500" : ""}`}
+                  className={`h-11 ${errors.phone ? 'border-red-500' : ''}`}
                 />
                 {errors.phone && (
                   <p className="text-sm text-red-500">{errors.phone}</p>
@@ -282,7 +293,7 @@ const BasicInfoTab = () => {
                   if (errors.address)
                     setErrors({ ...errors, address: undefined });
                 }}
-                className={`h-11 ${errors.address ? "border-red-500" : ""}`}
+                className={`h-11 ${errors.address ? 'border-red-500' : ''}`}
               />
               {errors.address && (
                 <p className="text-sm text-red-500">{errors.address}</p>
@@ -302,7 +313,7 @@ const BasicInfoTab = () => {
                   if (errors.employees)
                     setErrors({ ...errors, employees: undefined });
                 }}
-                className={`h-11 ${errors.employees ? "border-red-500" : ""}`}
+                className={`h-11 ${errors.employees ? 'border-red-500' : ''}`}
               />
               {errors.employees && (
                 <p className="text-sm text-red-500">{errors.employees}</p>
@@ -322,7 +333,7 @@ const BasicInfoTab = () => {
                   if (errors.website)
                     setErrors({ ...errors, website: undefined });
                 }}
-                className={`h-11 ${errors.website ? "border-red-500" : ""}`}
+                className={`h-11 ${errors.website ? 'border-red-500' : ''}`}
               />
               {errors.website && (
                 <p className="text-sm text-red-500">{errors.website}</p>

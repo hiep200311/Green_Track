@@ -1,27 +1,36 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { Save, ArrowLeft, ChevronRight } from "lucide-react";
+import React, { useState, useMemo, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useNotifications } from '@/contexts/NotificationContext';
+import { Save, ArrowLeft, ChevronRight } from 'lucide-react';
 
 // Types & Constants
-import { FacilityFormData, TabType, EmissionResults } from "./AddFacility/types";
-import { ELECTRICITY_EF, WASTEWATER_EF } from "./AddFacility/constants";
+import {
+  FacilityFormData,
+  TabType,
+  EmissionResults,
+} from './AddFacility/types';
+import { ELECTRICITY_EF, WASTEWATER_EF } from './AddFacility/constants';
 
 // Components
-import TabNavigation from "./AddFacility/TabNavigation";
-import GeneralInfoTab from "./AddFacility/GeneralInfoTab";
-import Scope1Tab from "./AddFacility/Scope1Tab";
-import Scope2Tab from "./AddFacility/Scope2Tab";
-import Scope3Tab from "./AddFacility/Scope3Tab";
-import OverviewTab from "./AddFacility/OverviewTab";
-import OutputTab from "./AddFacility/OutputTab";
+import TabNavigation from './AddFacility/TabNavigation';
+import GeneralInfoTab from './AddFacility/GeneralInfoTab';
+import Scope1Tab from './AddFacility/Scope1Tab';
+import Scope2Tab from './AddFacility/Scope2Tab';
+import Scope3Tab from './AddFacility/Scope3Tab';
+import OverviewTab from './AddFacility/OverviewTab';
+import OutputTab from './AddFacility/OutputTab';
 
 // Services
-import { api } from "../../../services/api";
+import { api } from '../../../services/api';
 
 const EditReportPage: React.FC = () => {
   const navigate = useNavigate();
-  const { facilityId, reportId } = useParams<{ facilityId: string; reportId: string }>();
-  
+  const { facilityId, reportId } = useParams<{
+    facilityId: string;
+    reportId: string;
+  }>();
+  const { addNotification } = useNotifications();
+
   const [currentTab, setCurrentTab] = useState<TabType>('general');
   const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
@@ -38,29 +47,56 @@ const EditReportPage: React.FC = () => {
     reportDescription: '',
 
     // FACILITY-LEVEL DATA
-    facilityName: "", capacity: "", address: "", businessLicense: "",
-    repName: "", repDob: "", repNationality: "Việt Nam", repTitle: "", repContactAddress: "",
+    facilityName: '',
+    capacity: '',
+    address: '',
+    businessLicense: '',
+    repName: '',
+    repDob: '',
+    repNationality: 'Việt Nam',
+    repTitle: '',
+    repContactAddress: '',
     machineList: [],
-    productionImage: null,
-    productionImageUrl: undefined,
-    productionDescription: "",
-    hasWastewaterTreatment: false,
-    wastewaterTreatmentImage: null,
-    wastewaterTreatmentImageUrl: undefined,
-    wastewaterTreatmentDescription: "",
-    
+    productionProcesses: [],
+    wastewaterProcesses: [],
+
     // REPORT-LEVEL DATA
-    landArea: "", boundaryMethod: 'OPERATIONAL_CONTROL', projectLocation: "", reportBoundaryDescription: "", 
+    landArea: '',
+    boundaryMethod: 'OPERATIONAL_CONTROL',
+    projectLocation: '',
+    reportBoundaryDescription: '',
     emissionSources: [],
-    workerCount: "", designCapacity: "", initialCapital: "",
-    boundaryEast: "", boundaryWest: "", boundarySouth: "", boundaryNorth: "",
-    infrastructureList: [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
+    workerCount: '',
+    designCapacity: '',
+    initialCapital: '',
+    boundaryEast: '',
+    boundaryWest: '',
+    boundarySouth: '',
+    boundaryNorth: '',
+    infrastructureList: [
+      { name: 'Nhà xưởng', area: '' },
+      { name: 'Văn phòng', area: '' },
+    ],
     fixedCombustion: [],
     mobileCombustion: [],
     fugitiveEmissions: [],
-    wastewater: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "" })),
-    electricity: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, val1: "", val2: "", dataSource: "Hóa đơn điện lực" })),
+    wastewater: Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1,
+      val1: '',
+      val2: '',
+    })),
+    electricity: Array.from({ length: 12 }, (_, i) => ({
+      month: i + 1,
+      val1: '',
+      val2: '',
+      dataSource: 'Hóa đơn điện lực',
+    })),
     scope3Emissions: [],
+    workHoursPerShift: '',
+    shiftsPerDay: '',
+    workingDaysPerMonth: '',
+    orgChartImage: null,
+    orgChartImageUrl: undefined,
   });
 
   // --- FETCH FULL REPORT DATA ---
@@ -76,7 +112,7 @@ const EditReportPage: React.FC = () => {
         console.log('✅ Loaded full report data:', data);
 
         // Map data to form
-        setForm(prev => ({
+        setForm((prev) => ({
           ...prev,
           // Report metadata
           selectedFacilityId: data.facilityId,
@@ -87,119 +123,174 @@ const EditReportPage: React.FC = () => {
           reportDescription: data.description || '',
 
           // Facility data
-          facilityName: data.facility.name || "",
-          capacity: data.facility.capacity || "",
-          address: data.facility.address || "",
-          businessLicense: data.facility.businessLicense || "",
-          
+          facilityName: data.facility.name || '',
+          capacity: data.facility.capacity || '',
+          address: data.facility.address || '',
+          businessLicense: data.facility.businessLicense || '',
+
           // Legal representative
-          repName: data.facility.legalRepresentatives?.[0]?.fullName || "",
-          repDob: data.facility.legalRepresentatives?.[0]?.dateOfBirth 
-            ? new Date(data.facility.legalRepresentatives[0].dateOfBirth).toISOString().split('T')[0] 
-            : "",
-          repNationality: data.facility.legalRepresentatives?.[0]?.nationality || "Việt Nam",
-          repTitle: data.facility.legalRepresentatives?.[0]?.positionTitle || "",
-          repContactAddress: data.facility.legalRepresentatives?.[0]?.contactAddress || "",
-          
+          repName: data.facility.legalRepresentatives?.[0]?.fullName || '',
+          repDob: data.facility.legalRepresentatives?.[0]?.dateOfBirth
+            ? new Date(data.facility.legalRepresentatives[0].dateOfBirth)
+                .toISOString()
+                .split('T')[0]
+            : '',
+          repNationality:
+            data.facility.legalRepresentatives?.[0]?.nationality || 'Việt Nam',
+          repTitle:
+            data.facility.legalRepresentatives?.[0]?.positionTitle || '',
+          repContactAddress:
+            data.facility.legalRepresentatives?.[0]?.contactAddress || '',
+
           // Equipment
-          machineList: data.facility.equipments?.map((eq: any) => ({
-            name: eq.equipmentName,
-            brand: eq.brand || "",
-            capacity: eq.capacity || "",
-            fuelType: eq.fuelType || "",
-            quantity: eq.quantity?.toString() || "",
-            notes: eq.notes || "",
-          })) || [],
-          
+          machineList:
+            data.facility.equipments?.map((eq: any) => ({
+              name: eq.equipmentName,
+              brand: eq.brand || '',
+              capacity: eq.capacity || '',
+              fuelType: eq.fuelType || '',
+              quantity: eq.quantity?.toString() || '',
+              notes: eq.notes || '',
+            })) || [],
+
           // Production process
-          productionImageUrl: data.facility.productionProcess?.processImageUrl,
-          productionDescription: data.facility.productionProcess?.description || "",
-          
+
+          productionProcesses: data.facility.productionProcess
+            ? [
+                {
+                  image: null,
+                  imageUrl: data.facility.productionProcess.processImageUrl,
+                  description:
+                    data.facility.productionProcess.description || '',
+                },
+              ]
+            : [],
+
           // Wastewater treatment
-          hasWastewaterTreatment: data.facility.wastewaterTreatmentProcess?.hasTreatment || false,
-          wastewaterTreatmentImageUrl: data.facility.wastewaterTreatmentProcess?.processImageUrl,
-          wastewaterTreatmentDescription: data.facility.wastewaterTreatmentProcess?.description || "",
+          wastewaterProcesses: data.facility.wastewaterTreatmentProcess
+            ? [
+                {
+                  treatmentType: 'WASTEWATER',
+                  hasTreatment:
+                    data.facility.wastewaterTreatmentProcess.hasTreatment ||
+                    false,
+                  image: null,
+                  imageUrl:
+                    data.facility.wastewaterTreatmentProcess.processImageUrl,
+                  description:
+                    data.facility.wastewaterTreatmentProcess.description || '',
+                },
+              ]
+            : [],
 
           // Report scale
-          landArea: data.reportScale?.facilityAreaM2?.toString() || "",
-          boundaryMethod: data.reportScale?.boundaryMethod || 'OPERATIONAL_CONTROL',
-          projectLocation: data.reportScale?.projectLocation || "",
-          reportBoundaryDescription: data.reportScale?.emissionBoundaryDesc || "",
-          workerCount: data.reportScale?.laborCount?.toString() || "",
-          designCapacity: data.reportScale?.designCapacity || "",
-          initialCapital: data.reportScale?.initialCharterCapital?.toString() || "",
+          landArea: data.reportScale?.facilityAreaM2?.toString() || '',
+          boundaryMethod:
+            data.reportScale?.boundaryMethod || 'OPERATIONAL_CONTROL',
+          projectLocation: data.reportScale?.projectLocation || '',
+          reportBoundaryDescription:
+            data.reportScale?.emissionBoundaryDesc || '',
+          workerCount: data.reportScale?.laborCount?.toString() || '',
+          designCapacity: data.reportScale?.designCapacity || '',
+          initialCapital:
+            data.reportScale?.initialCharterCapital?.toString() || '',
+
+          workHoursPerShift:
+            data.reportScale?.workHoursPerShift?.toString() || '',
+          shiftsPerDay: data.reportScale?.shiftsPerDay?.toString() || '',
+          workingDaysPerMonth:
+            data.reportScale?.workingDaysPerMonth?.toString() || '',
+
+          orgChartImageUrl: data.reportScale?.orgChartImageUrl,
 
           // Geographic boundaries
-          boundaryEast: data.reportGeographicBoundary?.eastBoundary || "",
-          boundaryWest: data.reportGeographicBoundary?.westBoundary || "",
-          boundarySouth: data.reportGeographicBoundary?.southBoundary || "",
-          boundaryNorth: data.reportGeographicBoundary?.northBoundary || "",
+          boundaryEast: data.reportGeographicBoundary?.eastBoundary || '',
+          boundaryWest: data.reportGeographicBoundary?.westBoundary || '',
+          boundarySouth: data.reportGeographicBoundary?.southBoundary || '',
+          boundaryNorth: data.reportGeographicBoundary?.northBoundary || '',
 
           // Infrastructure
-          infrastructureList: data.reportConstructionItems?.map((item: any) => ({
-            name: item.itemName,
-            area: item.areaM2?.toString() || "",
-          })) || [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
+          infrastructureList: data.reportConstructionItems?.map(
+            (item: any) => ({
+              name: item.itemName,
+              area: item.areaM2?.toString() || '',
+            }),
+          ) || [
+            { name: 'Nhà xưởng', area: '' },
+            { name: 'Văn phòng', area: '' },
+          ],
 
           // Scope 1 - Stationary combustion
-          fixedCombustion: data.scope1StationaryCombustions?.map((item: any) => ({
-            fuelType: item.fuelType,
-            unit: item.unit,
-            activityData: item.amount?.toString() || "",
-            dataSource: item.dataSource || "",
-          })) || [],
+          fixedCombustion:
+            data.scope1StationaryCombustions?.map((item: any) => ({
+              fuelType: item.fuelType,
+              unit: item.unit,
+              activityData: item.amount?.toString() || '',
+              dataSource: item.dataSource || '',
+            })) || [],
 
           // Scope 1 - Mobile combustion
-          mobileCombustion: data.scope1MobileCombustions?.map((item: any) => ({
-            fuelType: item.fuelType,
-            unit: item.unit,
-            activityData: item.amount?.toString() || "",
-            dataSource: item.dataSource || "",
-          })) || [],
+          mobileCombustion:
+            data.scope1MobileCombustions?.map((item: any) => ({
+              fuelType: item.fuelType,
+              unit: item.unit,
+              activityData: item.amount?.toString() || '',
+              dataSource: item.dataSource || '',
+            })) || [],
 
           // Scope 1 - Refrigerant leakage
-          fugitiveEmissions: data.scope1RefrigerantLeakages?.map((item: any) => ({
-            sourceName: item.sourceName || "",
-            refrigerant: item.refrigerantType,
-            topUpAmount: item.rechargeAmount?.toString() || "",
-            quantity: item.equipmentCount?.toString() || "1",
-            dataSource: item.dataSource || "",
-          })) || [],
+          fugitiveEmissions:
+            data.scope1RefrigerantLeakages?.map((item: any) => ({
+              sourceName: item.sourceName || '',
+              refrigerant: item.refrigerantType,
+              topUpAmount: item.rechargeAmount?.toString() || '',
+              quantity: item.equipmentCount?.toString() || '1',
+              dataSource: item.dataSource || '',
+            })) || [],
 
           // Scope 1 - Wastewater
           wastewater: Array.from({ length: 12 }, (_, i) => {
-            const monthData = data.domesticWastewaterEmissions?.find((item: any) => item.month === i + 1);
+            const monthData = data.domesticWastewaterEmissions?.find(
+              (item: any) => item.month === i + 1,
+            );
             return {
               month: i + 1,
-              val1: monthData?.workingDays?.toString() || "",
-              val2: monthData?.employeeCount?.toString() || "",
+              val1: monthData?.workingDays?.toString() || '',
+              val2: monthData?.employeeCount?.toString() || '',
             };
           }),
 
           // Scope 2 - Electricity
           electricity: Array.from({ length: 12 }, (_, i) => {
-            const monthData = data.scope2ElectricityEmissions?.find((item: any) => item.month === i + 1);
+            const monthData = data.scope2ElectricityEmissions?.find(
+              (item: any) => item.month === i + 1,
+            );
             return {
               month: i + 1,
-              val1: monthData?.electricityAmount?.toString() || "",
-              val2: "", // Not used
-              dataSource: monthData?.dataSource || "Hóa đơn điện lực",
+              val1: monthData?.electricityAmount?.toString() || '',
+              val2: '', // Not used
+              dataSource: monthData?.dataSource || 'Hóa đơn điện lực',
             };
           }),
 
           // Emission sources
-          emissionSources: data.ghgEmissionScopes?.map((item: any) => ({
-            scope: item.scope,
-            category: item.category,
-            source: item.sourceName || "",
-            ghgType: item.ghgEmitted || "",
-            activity: item.activityOrEquipment || "",
-          })) || [],
+          emissionSources:
+            data.ghgEmissionScopes?.map((item: any) => ({
+              scope: item.scope,
+              category: item.category,
+              source: item.sourceName || '',
+              ghgType: item.ghgEmitted || '',
+              activity: item.activityOrEquipment || '',
+            })) || [],
         }));
-
       } catch (error) {
         console.error('❌ Error loading report:', error);
-        alert('Lỗi khi tải dữ liệu báo cáo');
+        // alert('Lỗi khi tải dữ liệu báo cáo');
+        addNotification({
+          title: 'Lỗi tải dữ liệu',
+          message: 'Không thể tải dữ liệu báo cáo. Vui lòng thử lại sau.',
+          type: 'error',
+        });
         navigate('/facilities');
       } finally {
         setIsLoading(false);
@@ -211,36 +302,60 @@ const EditReportPage: React.FC = () => {
 
   // --- HANDLERS ---
   const handleChange = (field: keyof FacilityFormData, value: any) => {
-    setForm(prev => ({ ...prev, [field]: value }));
+    setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleDeepChange = (list: keyof FacilityFormData, index: number, field: string, value: any) => {
-    setForm(prev => ({
+  const handleDeepChange = (
+    list: keyof FacilityFormData,
+    index: number,
+    field: string,
+    value: any,
+  ) => {
+    setForm((prev) => ({
       ...prev,
       // @ts-ignore
-      [list]: prev[list].map((item, i) => i === index ? { ...item, [field]: value } : item)
+      [list]: prev[list].map((item, i) =>
+        i === index ? { ...item, [field]: value } : item,
+      ),
     }));
   };
 
   const addRow = (list: keyof FacilityFormData, template: any) => {
     // @ts-ignore
-    setForm(prev => ({ ...prev, [list]: [...prev[list], template] }));
+    setForm((prev) => ({ ...prev, [list]: [...prev[list], template] }));
   };
 
   const removeRow = (list: keyof FacilityFormData, index: number) => {
-    // @ts-ignore
-    setForm(prev => ({ ...prev, [list]: prev[list].filter((_, i) => i !== index) }));
+    setForm((prev) => {
+      const currentList = prev[list];
+      if (Array.isArray(currentList)) {
+        return {
+          ...prev,
+          [list]: currentList.filter((_, i) => i !== index),
+        };
+      }
+      return prev;
+    });
   };
 
   // --- VALIDATION ---
   const validateTab = (tab: TabType): boolean => {
     switch (tab) {
       case 'general':
-        return !!(form.facilityName && form.address && form.capacity && form.machineList.length > 0);
+        return !!(
+          form.facilityName &&
+          form.address &&
+          form.capacity &&
+          form.machineList.length > 0
+        );
       case 'scope1':
-        return form.fixedCombustion.length > 0 || form.mobileCombustion.length > 0 || form.fugitiveEmissions.length > 0;
+        return (
+          form.fixedCombustion.length > 0 ||
+          form.mobileCombustion.length > 0 ||
+          form.fugitiveEmissions.length > 0
+        );
       case 'scope2':
-        return form.electricity.some(item => parseFloat(item.val1) > 0);
+        return form.electricity.some((item) => parseFloat(item.val1) > 0);
       case 'scope3':
         return true; // Scope 3 is optional
       case 'overview':
@@ -259,45 +374,92 @@ const EditReportPage: React.FC = () => {
 
   const handleNext = () => {
     if (validateTab(currentTab)) {
-      setCompletedTabs(prev => new Set([...prev, currentTab]));
-      
-      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
+      setCompletedTabs((prev) => new Set([...prev, currentTab]));
+
+      const tabs: TabType[] = [
+        'general',
+        'scope1',
+        'scope2',
+        'scope3',
+        'overview',
+        'output',
+      ];
       const currentIndex = tabs.indexOf(currentTab);
       if (currentIndex < tabs.length - 1) {
         setCurrentTab(tabs[currentIndex + 1]);
       }
     } else {
-      alert('Vui lòng điền đầy đủ thông tin trước khi chuyển sang bước tiếp theo');
+      // alert('Vui lòng điền đầy đủ thông tin trước khi chuyển sang bước tiếp theo');
+      addNotification({
+        title: 'Thông tin chưa đầy đủ',
+        message:
+          'Vui lòng điền đầy đủ thông tin trước khi chuyển sang bước tiếp theo',
+        type: 'warning',
+      });
     }
   };
 
   // --- CALCULATION ---
   const results: EmissionResults = useMemo(() => {
-    const fixed = form.fixedCombustion.reduce((acc, item) => 
-      acc + (parseFloat(item.activityData) || 0) * (item.factor || 0), 0) / 1000;
-    
-    const mobile = form.mobileCombustion.reduce((acc, item) => 
-      acc + (parseFloat(item.activityData) || 0) * (item.factor || 0), 0) / 1000;
-    
-    const fugitive = form.fugitiveEmissions.reduce((acc, item) => 
-      acc + ((parseFloat(item.topUpAmount) || 0) * (item.gwp || 0)), 0) / 1000;
-    
-    const wastewater = form.wastewater.reduce((acc, item) => 
-      acc + ((parseFloat(item.val1) || 0) * (parseFloat(item.val2) || 0) * WASTEWATER_EF), 0) / 1000;
-    
-    const electricity = form.electricity.reduce((acc, item) => 
-      acc + (parseFloat(item.val1) || 0) * ELECTRICITY_EF, 0) / 1000;
+    const fixed =
+      form.fixedCombustion.reduce(
+        (acc, item) =>
+          acc + (parseFloat(item.activityData) || 0) * (item.factor || 0),
+        0,
+      ) / 1000;
+
+    const mobile =
+      form.mobileCombustion.reduce(
+        (acc, item) =>
+          acc + (parseFloat(item.activityData) || 0) * (item.factor || 0),
+        0,
+      ) / 1000;
+
+    const fugitive =
+      form.fugitiveEmissions.reduce(
+        (acc, item) =>
+          acc + (parseFloat(item.topUpAmount) || 0) * (item.gwp || 0),
+        0,
+      ) / 1000;
+
+    const wastewater =
+      form.wastewater.reduce(
+        (acc, item) =>
+          acc +
+          (parseFloat(item.val1) || 0) *
+            (parseFloat(item.val2) || 0) *
+            WASTEWATER_EF,
+        0,
+      ) / 1000;
+
+    const electricity =
+      form.electricity.reduce(
+        (acc, item) => acc + (parseFloat(item.val1) || 0) * ELECTRICITY_EF,
+        0,
+      ) / 1000;
 
     // Scope 3 - user inputs directly in tCO2e
-    const scope3 = form.scope3Emissions?.reduce((acc, item) => 
-      acc + (parseFloat(item.emissionValue) || 0), 0) || 0;
+    const scope3 =
+      form.scope3Emissions?.reduce(
+        (acc, item) => acc + (parseFloat(item.emissionValue) || 0),
+        0,
+      ) || 0;
 
     const scope1Total = fixed + mobile + fugitive + wastewater;
     const scope2Total = electricity;
     const scope3Total = scope3;
     const total = scope1Total + scope2Total + scope3Total;
 
-    return { fixed, mobile, fugitive, wastewater, scope1Total, scope2Total, scope3Total, total };
+    return {
+      fixed,
+      mobile,
+      fugitive,
+      wastewater,
+      scope1Total,
+      scope2Total,
+      scope3Total,
+      total,
+    };
   }, [form]);
 
   // --- RENDER CURRENT TAB ---
@@ -305,9 +467,9 @@ const EditReportPage: React.FC = () => {
     switch (currentTab) {
       case 'general':
         return (
-          <GeneralInfoTab 
-            form={form} 
-            onChange={handleChange} 
+          <GeneralInfoTab
+            form={form}
+            onChange={handleChange}
             onDeepChange={handleDeepChange}
             onAddRow={addRow}
             onRemoveRow={removeRow}
@@ -315,8 +477,8 @@ const EditReportPage: React.FC = () => {
         );
       case 'scope1':
         return (
-          <Scope1Tab 
-            form={form} 
+          <Scope1Tab
+            form={form}
             onDeepChange={handleDeepChange}
             onAddRow={addRow}
             onRemoveRow={removeRow}
@@ -324,16 +486,11 @@ const EditReportPage: React.FC = () => {
           />
         );
       case 'scope2':
-        return (
-          <Scope2Tab 
-            form={form} 
-            onDeepChange={handleDeepChange}
-          />
-        );
+        return <Scope2Tab form={form} onDeepChange={handleDeepChange} />;
       case 'scope3':
         return (
-          <Scope3Tab 
-            form={form} 
+          <Scope3Tab
+            form={form}
             onDeepChange={handleDeepChange}
             onAddRow={addRow}
             onRemoveRow={removeRow}
@@ -352,8 +509,13 @@ const EditReportPage: React.FC = () => {
   const handleSave = async () => {
     // TODO: Implement update API call
     console.log('Update report data:', form);
-    console.log('Emission results:', results);
-    alert('🚧 Update API chưa implement');
+    // console.log('Emission results:', results);
+    // alert('🚧 Update API chưa implement');
+    addNotification({
+      title: 'Tính năng đang phát triển',
+      message: 'Chức năng cập nhật báo cáo đang được hoàn thiện.',
+      type: 'info',
+    });
   };
 
   if (isLoading) {
@@ -374,14 +536,16 @@ const EditReportPage: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <button 
-                onClick={() => navigate('/facilities')} 
+              <button
+                onClick={() => navigate('/facilities')}
                 className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <ArrowLeft size={20} className="text-slate-600" />
               </button>
               <div>
-                <h1 className="text-2xl font-bold text-slate-800">Cập nhật Báo cáo</h1>
+                <h1 className="text-2xl font-bold text-slate-800">
+                  Cập nhật Báo cáo
+                </h1>
                 <p className="text-sm text-slate-500 mt-0.5">
                   {form.facilityName} - Năm {form.reportYear}
                 </p>
@@ -392,9 +556,9 @@ const EditReportPage: React.FC = () => {
       </div>
 
       {/* Tab Navigation */}
-      <TabNavigation 
-        currentTab={currentTab} 
-        onTabChange={handleTabChange} 
+      <TabNavigation
+        currentTab={currentTab}
+        onTabChange={handleTabChange}
         completedTabs={completedTabs}
       />
 
@@ -404,13 +568,20 @@ const EditReportPage: React.FC = () => {
 
         {/* Navigation Buttons */}
         <div className="flex justify-between items-center pt-6 border-t border-slate-200">
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={() => {
               if (currentTab === 'general') {
-                navigate("/facilities");
+                navigate('/facilities');
               } else {
-                const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
+                const tabs: TabType[] = [
+                  'general',
+                  'scope1',
+                  'scope2',
+                  'scope3',
+                  'overview',
+                  'output',
+                ];
                 const currentIndex = tabs.indexOf(currentTab);
                 if (currentIndex > 0) {
                   setCurrentTab(tabs[currentIndex - 1]);
@@ -421,35 +592,35 @@ const EditReportPage: React.FC = () => {
           >
             {currentTab === 'general' ? 'Hủy bỏ' : 'Quay lại'}
           </button>
-          
+
           <div className="flex gap-3">
             {currentTab !== 'output' && currentTab !== 'overview' && (
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={handleNext}
                 className="px-6 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center gap-2 transition-all"
               >
-                Tiếp theo <ChevronRight size={18}/>
+                Tiếp theo <ChevronRight size={18} />
               </button>
             )}
 
             {currentTab === 'overview' && (
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={handleSave}
                 className="px-8 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center gap-2 transition-all"
               >
-                <Save size={18}/> Cập nhật Báo cáo
+                <Save size={18} /> Cập nhật Báo cáo
               </button>
             )}
-            
+
             {currentTab === 'output' && (
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={handleNext}
                 className="px-6 py-3 bg-slate-600 text-white rounded-lg font-bold hover:bg-slate-700 shadow-lg flex items-center gap-2 transition-all"
               >
-                Xem kết quả <ChevronRight size={18}/>
+                Xem kết quả <ChevronRight size={18} />
               </button>
             )}
           </div>

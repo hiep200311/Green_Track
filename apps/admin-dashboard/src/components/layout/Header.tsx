@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNotifications } from '@/contexts/NotificationContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -34,6 +35,8 @@ import { Badge } from '@/components/ui/badge';
 const Header: React.FC = () => {
   const { toggle } = useSidebar();
   const { user, logout } = useAuth();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } =
+    useNotifications();
   const location = useLocation();
 
   // Generate breadcrumbs based on path
@@ -153,14 +156,77 @@ const Header: React.FC = () => {
         <div className="h-8 w-px bg-slate-200 mx-2 hidden sm:block"></div>
 
         {/* Notifications */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative text-slate-500 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-2 right-2 h-2 w-2 bg-red-500 rounded-full ring-2 ring-white animate-pulse"></span>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative text-slate-500 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors"
+            >
+              <Bell className="h-5 w-5" />
+              {unreadCount > 0 && (
+                <span className="absolute top-2 right-2 h-2 w-2 bg-red-500 rounded-full ring-2 ring-white animate-pulse"></span>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-80 p-0 rounded-xl shadow-xl border-slate-100"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/50 rounded-t-xl">
+              <h3 className="font-semibold text-slate-900">Thông báo</h3>
+              {unreadCount > 0 && (
+                <button
+                  onClick={markAllAsRead}
+                  className="text-xs text-green-600 hover:text-green-700 font-medium hover:underline"
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+            </div>
+            <div className="max-h-[400px] overflow-y-auto py-1">
+              {notifications.length > 0 ? (
+                notifications.map((notification) => (
+                  <DropdownMenuItem
+                    key={notification.id}
+                    className="flex flex-col items-start gap-1 px-4 py-3 cursor-pointer hover:bg-slate-50 focus:bg-slate-50 border-b border-slate-50 last:border-0"
+                    onClick={() => markAsRead(notification.id)}
+                  >
+                    <div className="flex items-start justify-between w-full gap-2">
+                      <span
+                        className={`font-medium text-sm ${notification.read ? 'text-slate-600' : 'text-slate-900'}`}
+                      >
+                        {notification.title}
+                      </span>
+                      {!notification.read && (
+                        <span className="h-2 w-2 rounded-full bg-green-500 mt-1.5 flex-shrink-0" />
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 line-clamp-2">
+                      {notification.message}
+                    </p>
+                    <span className="text-[10px] text-slate-400 mt-1">
+                      {new Date(notification.timestamp).toLocaleString('vi-VN')}
+                    </span>
+                  </DropdownMenuItem>
+                ))
+              ) : (
+                <div className="px-4 py-8 text-center text-slate-500">
+                  <Bell className="h-8 w-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm">Không có thông báo nào</p>
+                </div>
+              )}
+            </div>
+            <div className="p-2 border-t border-slate-100 bg-slate-50/50 rounded-b-xl text-center">
+              <Link
+                to="/settings"
+                className="text-xs text-slate-500 hover:text-green-600 font-medium"
+              >
+                Xem tất cả thông báo
+              </Link>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Messages */}
         <Button
