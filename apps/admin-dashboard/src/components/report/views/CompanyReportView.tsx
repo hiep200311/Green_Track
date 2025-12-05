@@ -1,10 +1,6 @@
 import React from 'react';
 import { ReportActions } from '@/components/report/ReportActions';
-import { mockReportData } from '@/mocks/reportData';
-import { ReportSection1 } from '../sections/ReportSection1';
-import { ReportSection2 } from '../sections/ReportSection2';
-import { ReportSection3 } from '../sections/ReportSection3';
-import { ReportSection4 } from '../sections/ReportSection4';
+import { ReportDocument } from '@/components/report/ReportDocument';
 
 interface CompanyReportViewProps {
   selectedYear: string;
@@ -21,30 +17,27 @@ export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
   onExport,
   onSave,
 }) => {
-  const data = mockReportData;
-
   return (
-    <div className="space-y-8 max-w-5xl mx-auto">
-      {/* Report Actions */}
-      <ReportActions
-        selectedYear={selectedYear}
-        setSelectedYear={setSelectedYear}
-        onExport={onExport}
-        onSave={onSave}
-        isExporting={isExporting}
-      />
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Actions Bar */}
+      <div>
+        <ReportActions
+          selectedYear={selectedYear}
+          setSelectedYear={setSelectedYear}
+          onExport={onExport}
+          onSave={onSave}
+          isExporting={isExporting}
+        />
+      </div>
 
-      {/* Section 1: Facility Info */}
-      <ReportSection1 data={data.facilityInfo} />
-
-      {/* Section 2: Activity Data */}
-      <ReportSection2 data={data} />
-
-      {/* Section 3: Inventory Results */}
-      <ReportSection3 data={data.inventoryResults} />
-
-      {/* Section 4: References */}
-      <ReportSection4 selectedYear={selectedYear} />
+      {/* Document View Container */}
+      {/* Providing a gray background to simulate a desk/preview area */}
+      <div className="bg-slate-100/50 p-4 md:p-8 rounded-xl border border-slate-200/60 shadow-inner flex justify-center min-h-[calc(100vh-200px)] overflow-x-auto">
+        {/* The simulated paper document - constrained to A4 width (approx 210mm ~ 794px at 96dpi) */}
+        <div className="w-full max-w-[794px] shrink-0">
+          <ReportDocument selectedYear={selectedYear} />
+        </div>
+      </div>
     </div>
   );
 };
