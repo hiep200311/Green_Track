@@ -70,6 +70,7 @@ export class GoogleDocsService {
 
       const response = await this.drive.files.copy({
         fileId: templateDocId,
+        supportsAllDrives: true,
         requestBody: {
           name: newFileName,
           parents: [outputFolderId],
@@ -564,6 +565,257 @@ export class GoogleDocsService {
       this.logger.log(`✅ Shared document with ${email}`);
     } catch (error) {
       this.logger.error('❌ Failed to share document:', error.message);
+    }
+  }
+
+  /**
+   * Export Google Doc as PDF and upload to Drive
+   */
+  async exportDocAsPDF(
+    docId: string,
+    fileName: string,
+    outputFolderId: string
+  ): Promise<{ fileId: string; downloadUrl: string }> {
+    try {
+      this.logger.log(`📥 Exporting document ${docId} as PDF...`);
+
+      // 1. Export Google Doc as PDF
+      const response = await this.drive.files.export(
+        {
+          fileId: docId,
+          mimeType: 'application/pdf',
+          supportsAllDrives: true,
+        },
+        { responseType: 'stream' }
+      );
+
+      // 2. Buffer the PDF stream
+      const chunks: Buffer[] = [];
+      for await (const chunk of response.data) {
+        chunks.push(Buffer.from(chunk));
+      }
+      const pdfBuffer = Buffer.concat(chunks);
+
+      this.logger.log(`✅ PDF exported (${pdfBuffer.length} bytes)`);
+
+      // 3. Upload PDF to Drive
+      this.logger.log(`📤 Uploading PDF to Drive folder: ${outputFolderId}`);
+
+      const uploadResponse = await this.drive.files.create({
+        supportsAllDrives: true,
+        requestBody: {
+          name: `${fileName}.pdf`,
+          parents: [outputFolderId],
+          mimeType: 'application/pdf',
+        },
+        media: {
+          mimeType: 'application/pdf',
+          body: require('stream').Readable.from(pdfBuffer),
+        },
+        fields: 'id, webViewLink, webContentLink',
+      });
+
+      const pdfFileId = uploadResponse.data.id;
+
+      // 4. Make file accessible (anyone with link can view)
+      await this.drive.permissions.create({
+        fileId: pdfFileId,
+        supportsAllDrives: true,
+        requestBody: {
+          role: 'reader',
+          type: 'anyone',
+        },
+      });
+
+      // 5. Get download URL
+      const downloadUrl = `https://drive.google.com/uc?export=download&id=${pdfFileId}`;
+
+      this.logger.log(`✅ PDF uploaded: ${pdfFileId}`);
+      this.logger.log(`🔗 Download URL: ${downloadUrl}`);
+
+      return {
+        fileId: pdfFileId,
+        downloadUrl,
+      };
+    } catch (error) {
+      this.logger.error('❌ Failed to export PDF:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Export Google Doc as DOCX and upload to Drive
+   */
+  async exportDocAsDOCX(
+    docId: string,
+    fileName: string,
+    outputFolderId: string
+  ): Promise<{ fileId: string; downloadUrl: string }> {
+    try {
+      this.logger.log(`📥 Exporting document ${docId} as DOCX...`);
+
+      // 1. Export Google Doc as DOCX
+      const response = await this.drive.files.export(
+        {
+          fileId: docId,
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          supportsAllDrives: true,
+        },
+        { responseType: 'stream' }
+      );
+
+      // 2. Buffer the DOCX stream
+      const chunks: Buffer[] = [];
+      for await (const chunk of response.data) {
+        chunks.push(Buffer.from(chunk));
+      }
+      const docxBuffer = Buffer.concat(chunks);
+
+      this.logger.log(`✅ DOCX exported (${docxBuffer.length} bytes)`);
+
+      // 3. Upload DOCX to Drive
+      this.logger.log(`📤 Uploading DOCX to Drive folder: ${outputFolderId}`);
+
+      const uploadResponse = await this.drive.files.create({
+        supportsAllDrives: true,
+        requestBody: {
+          name: `${fileName}.docx`,
+          parents: [outputFolderId],
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        },
+        media: {
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          body: require('stream').Readable.from(docxBuffer),
+        },
+        fields: 'id, webViewLink, webContentLink',
+      });
+
+      const docxFileId = uploadResponse.data.id;
+
+      // 4. Make file accessible (anyone with link can view)
+      await this.drive.permissions.create({
+        fileId: docxFileId,
+        supportsAllDrives: true,
+        requestBody: {
+          role: 'reader',
+          type: 'anyone',
+        },
+      });
+
+      // 5. Get download URL
+      const downloadUrl = `https://drive.google.com/uc?export=download&id=${docxFileId}`;
+
+      this.logger.log(`✅ DOCX uploaded: ${docxFileId}`);
+      this.logger.log(`🔗 Download URL: ${downloadUrl}`);
+
+      return {
+        fileId: docxFileId,
+        downloadUrl,
+      };
+    } catch (error) {
+      this.logger.error('❌ Failed to export DOCX:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete temporary Google Doc after export
+   */
+  async deleteDocument(docId: string): Promise<void> {
+    try {
+      await this.drive.files.delete({
+        fileId: docId,
+        supportsAllDrives: true,
+      });
+      this.logger.log(`🗑️ Temporary document deleted: ${docId}`);
+    } catch (error) {
+      this.logger.warn(`⚠️ Failed to delete document ${docId}:`, error.message);
+    }
+  }
+
+  /**
+   * List all files in a folder
+   */
+  async listFilesInFolder(folderId: string): Promise<any[]> {
+    try {
+      const response = await this.drive.files.list({
+        q: `'${folderId}' in parents and trashed=false`,
+        fields: 'files(id, name, size, createdTime, mimeType)',
+        orderBy: 'createdTime desc',
+        pageSize: 1000,
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
+      });
+
+      return response.data.files || [];
+    } catch (error) {
+      this.logger.error('❌ Failed to list files:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete old files from folder (keep only N most recent)
+   */
+  async cleanupOldFiles(folderId: string, keepCount: number = 10): Promise<number> {
+    try {
+      this.logger.log(`🧹 Starting cleanup of folder: ${folderId}`);
+      
+      const files = await this.listFilesInFolder(folderId);
+      this.logger.log(`Found ${files.length} files`);
+
+      if (files.length <= keepCount) {
+        this.logger.log(`No cleanup needed (${files.length} <= ${keepCount})`);
+        return 0;
+      }
+
+      // Delete old files (keep only keepCount most recent)
+      const filesToDelete = files.slice(keepCount);
+      let deletedCount = 0;
+
+      for (const file of filesToDelete) {
+        try {
+          await this.drive.files.delete({ fileId: file.id, supportsAllDrives: true });
+          deletedCount++;
+          this.logger.log(`🗑️ Deleted: ${file.name}`);
+        } catch (error) {
+          this.logger.warn(`Failed to delete ${file.name}:`, error.message);
+        }
+      }
+
+      this.logger.log(`✅ Cleanup completed: ${deletedCount} files deleted`);
+      return deletedCount;
+    } catch (error) {
+      this.logger.error('❌ Cleanup failed:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete all files in folder
+   */
+  async deleteAllFilesInFolder(folderId: string): Promise<number> {
+    try {
+      this.logger.log(`🧹 Deleting all files in folder: ${folderId}`);
+      
+      const files = await this.listFilesInFolder(folderId);
+      let deletedCount = 0;
+
+      for (const file of files) {
+        try {
+          await this.drive.files.delete({ fileId: file.id, supportsAllDrives: true });
+          deletedCount++;
+          this.logger.log(`🗑️ Deleted: ${file.name}`);
+        } catch (error) {
+          this.logger.warn(`Failed to delete ${file.name}:`, error.message);
+        }
+      }
+
+      this.logger.log(`✅ Deleted ${deletedCount} files`);
+      return deletedCount;
+    } catch (error) {
+      this.logger.error('❌ Failed to delete all files:', error.message);
+      throw error;
     }
   }
 

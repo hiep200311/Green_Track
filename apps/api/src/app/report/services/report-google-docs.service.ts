@@ -12,15 +12,15 @@ export class ReportGoogleDocsService {
   ) {}
 
   /**
-   * Generate complete Google Docs report
+   * Generate complete Google Docs report and export as PDF
    */
   async generateGoogleDocsReport(
     ghgReportId: number,
-    userEmail?: string
-  ): Promise<{ docId: string; url: string }> {
+    format: 'pdf' | 'docx' = 'pdf'
+  ): Promise<{ fileId: string; downloadUrl: string; format: string }> {
     try {
       this.logger.log(`=== START GENERATING GOOGLE DOCS REPORT ===`);
-      this.logger.log(`Report ID: ${ghgReportId}`);
+      this.logger.log(`Report ID: ${ghgReportId}, Format: ${format}`);
 
       // 1. Fetch data
       this.logger.log('Step 1: Fetching report data...');
@@ -59,21 +59,40 @@ export class ReportGoogleDocsService {
       await this.insertAllImages(newDocId, reportData);
       this.logger.log('✅ Images inserted');
 
-      // 6. Share với user nếu có
-      if (userEmail) {
-        this.logger.log(`Step 6: Sharing with ${userEmail}...`);
-        await this.googleDocsService.shareDocument(newDocId, userEmail, 'writer');
-        this.logger.log('✅ Document shared');
+      // 6. Export as PDF or DOCX
+      this.logger.log(`Step 6: Exporting as ${format.toUpperCase()}...`);
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+      const fileName = `BaoCao_KNK_${reportData.facility_name}_${reportData.report_year}_${timestamp}`;
+
+      let exportResult: { fileId: string; downloadUrl: string };
+
+      if (format === 'pdf') {
+        exportResult = await this.googleDocsService.exportDocAsPDF(
+          newDocId,
+          fileName,
+          outputFolderId
+        );
+      } else {
+        exportResult = await this.googleDocsService.exportDocAsDOCX(
+          newDocId,
+          fileName,
+          outputFolderId
+        );
       }
 
-      const docUrl = this.googleDocsService.getDocumentUrl(newDocId);
+      this.logger.log(`✅ ${format.toUpperCase()} exported`);
+
+      // 7. Delete temporary Google Doc
+      this.logger.log('Step 7: Cleaning up temporary document...');
+      await this.googleDocsService.deleteDocument(newDocId);
+      this.logger.log('✅ Temporary document deleted');
 
       this.logger.log('=== REPORT GENERATION COMPLETED ===');
-      this.logger.log(`URL: ${docUrl}`);
+      this.logger.log(`Download URL: ${exportResult.downloadUrl}`);
 
       return {
-        docId: newDocId,
-        url: docUrl,
+        ...exportResult,
+        format,
       };
     } catch (error) {
       this.logger.error('❌ Failed to generate report:', error.message);

@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-
 import { Calendar, Building2, FileDown, FileText } from 'lucide-react';
 import { FilterSelect } from './FilterSelect';
 import {
@@ -14,6 +13,9 @@ import {
 interface ReportActionsProps {
   selectedYear: string;
   setSelectedYear: (year: string) => void;
+  selectedFacility?: string;
+  setSelectedFacility?: (facility: string) => void;
+  facilityOptions?: Array<{ value: string; label: string }>;
   onExport: (format: 'pdf' | 'docx' | 'google-docs') => void;
   onSave: () => void;
   isExporting?: boolean;
@@ -22,6 +24,9 @@ interface ReportActionsProps {
 export const ReportActions = ({
   selectedYear,
   setSelectedYear,
+  selectedFacility,
+  setSelectedFacility,
+  facilityOptions = [],
   onExport,
   onSave,
   isExporting = false,
@@ -30,17 +35,16 @@ export const ReportActions = ({
     <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm transition-all hover:shadow-md">
       <div className="flex flex-col space-y-5 md:flex-row md:items-end md:space-x-5 md:space-y-0">
         <div className="grid grid-cols-1 gap-5 flex-1 md:grid-cols-2">
-          <FilterSelect
-            label="Phạm vi báo cáo"
-            icon={Building2}
-            placeholder="Toàn bộ cơ sở"
-            options={[
-              { value: 'all', label: 'Toàn bộ doanh nghiệp' },
-              { value: 'facility1', label: 'Nhà máy A (Hà Nội)' },
-              { value: 'facility2', label: 'Nhà máy B (Bình Dương)' },
-              { value: 'office', label: 'Văn phòng chính' },
-            ]}
-          />
+          {setSelectedFacility && facilityOptions.length > 0 && (
+            <FilterSelect
+              label="Phạm vi báo cáo"
+              icon={Building2}
+              placeholder="Toàn bộ cơ sở"
+              defaultValue={selectedFacility}
+              onValueChange={setSelectedFacility}
+              options={facilityOptions}
+            />
+          )}
 
           <FilterSelect
             label="Kỳ báo cáo"

@@ -1,146 +1,126 @@
-import { useState, useRef } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ReportDocument } from '@/components/report/ReportDocument';
+import { useState, useEffect } from 'react';
 import { CompanyReportView } from '@/components/report/views/CompanyReportView';
-import { FacilityReportView } from '@/components/report/views/FacilityReportView';
-import { HistoryReportView } from '@/components/report/views/HistoryReportView';
+import { 
+  getFacilities, 
+  getAllGhgReports, 
+  generateGoogleDocs,
+  type Facility,
+  type GhgReport 
+} from '@/services/reportService';
+import { toast } from 'sonner';
 
 const ReportPage = () => {
   const [selectedYear, setSelectedYear] = useState<string>(
     new Date().getFullYear().toString(),
   );
   const [isExporting, setIsExporting] = useState(false);
-  const [selectedFacility, setSelectedFacility] = useState<string | null>(null);
-  const componentRef = useRef<HTMLDivElement>(null);
+  const [selectedFacility, setSelectedFacility] = useState<string>('all');
+  const [selectedReport, setSelectedReport] = useState<number | null>(null);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [reports, setReports] = useState<GhgReport[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const exportToPDF = async () => {
-    const element = componentRef.current;
-    if (!element) {
-      console.error('Element ref is null');
-      alert('Không tìm thấy nội dung báo cáo. Vui lòng thử lại.');
+  // Load facilities và reports khi component mount
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [facilitiesData, reportsData] = await Promise.all([
+        getFacilities(),
+        getAllGhgReports()
+      ]);
+      setFacilities(facilitiesData);
+      setReports(reportsData);
+    } catch (error) {
+      console.error('Error loading data:', error);
+      toast.error('Không thể tải dữ liệu');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveReport = async () => {
+    if (!selectedReport) {
+      toast.error('Vui lòng chọn báo cáo để lưu');
       return;
     }
 
     setIsExporting(true);
-    console.log('Starting PDF export...');
-
     try {
-      // Wait for element to fully render
-      console.log('Waiting for element to render...');
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      console.log('Element dimensions:', {
-        scrollWidth: element.scrollWidth,
-        scrollHeight: element.scrollHeight,
-        offsetWidth: element.offsetWidth,
-        offsetHeight: element.offsetHeight,
-        clientWidth: element.clientWidth,
-        clientHeight: element.clientHeight,
+      toast.loading('Đang tạo và lưu báo cáo PDF lên Drive...', { id: 'save-report' });
+      
+      const result = await generateGoogleDocs(selectedReport, {
+        format: 'pdf'
       });
 
-      console.log('Importing libraries...');
-      // Dynamically import jsPDF and html2canvas
-      const { default: jsPDF } = await import('jspdf');
-      const html2canvas = (await import('html2canvas')).default;
-      console.log('Libraries loaded successfully');
-
-      console.log('Capturing element as canvas...');
-      // Capture the element as canvas with improved settings
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: true,
-        backgroundColor: '#ffffff',
-        windowWidth: element.scrollWidth || 794,
-        windowHeight: element.scrollHeight || 1123,
-        onclone: () => {
-          console.log('Document cloned for rendering');
-        },
-      });
-
-      console.log('Canvas captured:', canvas.width, 'x', canvas.height);
-
-      // Validate canvas dimensions
-      if (
-        !canvas.width ||
-        !canvas.height ||
-        canvas.width <= 0 ||
-        canvas.height <= 0
-      ) {
-        throw new Error(
-          `Canvas has invalid dimensions: ${canvas.width}x${canvas.height}`,
-        );
+      // Check if request was successful
+      if (!result.success) {
+        if (result.error === 'QUOTA_EXCEEDED') {
+          toast.error('Google Drive đã hết dung lượng. Vui lòng liên hệ quản trị viên.', { id: 'save-report', duration: 5000 });
+        } else {
+          toast.error(result.message || 'Có lỗi khi lưu báo cáo', { id: 'save-report' });
+        }
+        return;
       }
 
-      // Calculate PDF dimensions
-      const imgWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-      // Validate calculated dimensions
-      if (!isFinite(imgHeight) || imgHeight <= 0) {
-        throw new Error('Invalid image height calculation');
-      }
-
-      console.log('PDF dimensions:', { imgWidth, imgHeight, pageHeight });
-
-      console.log('Creating PDF...');
-      // Create PDF
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        compress: true,
-      });
-
-      // Convert canvas to image data
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      console.log('Image data created, adding to PDF...');
-
-      // Add first page
-      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
-
-      // Add more pages if content is longer than one page
-      let heightLeft = imgHeight - pageHeight;
-      let pageCount = 1;
-
-      while (heightLeft > 0) {
-        pdf.addPage();
-        pageCount++;
-        const position = -(pageHeight * (pageCount - 1));
-        pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-
-      console.log(`PDF created with ${pageCount} page(s)`);
-
-      // Save PDF
-      const fileName = `Bao_cao_kiem_ke_KNK_${selectedYear}.pdf`;
-      pdf.save(fileName);
-      console.log('PDF saved successfully:', fileName);
-
+      toast.success('Báo cáo PDF đã được lưu lên Google Drive thành công!', { id: 'save-report' });
+      
+      // Download file
+      window.open(result.data.downloadUrl, '_blank');
+      
+    } catch (error: any) {
+      console.error('Error saving report:', error);
+      toast.error(error.response?.data?.message || 'Có lỗi khi lưu báo cáo', { id: 'save-report' });
+    } finally {
       setIsExporting(false);
-    } catch (err: any) {
-      console.error('PDF Export Error:', err);
-      console.error('Error stack:', err.stack);
-      setIsExporting(false);
-      alert(
-        `Có lỗi khi xuất PDF: ${
-          err.message || 'Unknown error'
-        }. Vui lòng kiểm tra console để biết thêm chi tiết.`,
-      );
     }
   };
 
-  const exportToDOCX = async () => {
-    alert('Tính năng xuất báo cáo Word (.docx) đang được phát triển.');
+  const exportToGoogleDocs = async () => {
+    if (!selectedReport) {
+      toast.error('Vui lòng chọn báo cáo để xuất');
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      toast.loading('Đang tạo báo cáo PDF...', { id: 'google-docs' });
+      
+      const result = await generateGoogleDocs(selectedReport, {
+        format: 'pdf'
+      });
+
+      // Check if request was successful
+      if (!result.success) {
+        if (result.error === 'QUOTA_EXCEEDED') {
+          toast.error('Google Drive đã hết dung lượng. Vui lòng liên hệ quản trị viên.', { id: 'google-docs', duration: 5000 });
+        } else {
+          toast.error(result.message || 'Có lỗi khi tạo báo cáo', { id: 'google-docs' });
+        }
+        return;
+      }
+
+      toast.success(result.message, { id: 'google-docs' });
+      
+      // Download file
+      window.open(result.data.downloadUrl, '_blank');
+      
+    } catch (error: any) {
+      console.error('Error generating PDF:', error);
+      toast.error(error.response?.data?.message || 'Có lỗi khi tạo báo cáo PDF', { id: 'google-docs' });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
-  const handleExport = (format: 'pdf' | 'docx') => {
-    if (format === 'pdf') {
-      exportToPDF();
+  const handleExport = (format: 'pdf' | 'docx' | 'google-docs') => {
+    if (format === 'google-docs') {
+      exportToGoogleDocs();
     } else {
-      exportToDOCX();
+      toast.info('Tính năng này đang được phát triển');
     }
   };
 
@@ -150,55 +130,20 @@ const ReportPage = () => {
         <h1 className="text-2xl font-bold tracking-tight">Báo cáo & Kiểm kê</h1>
       </div>
 
-      <Tabs defaultValue="company" className="space-y-4">
-        <div className="flex items-center">
-          <TabsList>
-            <TabsTrigger value="company">Toàn doanh nghiệp</TabsTrigger>
-            <TabsTrigger value="facility">Theo cơ sở</TabsTrigger>
-            <TabsTrigger value="history">Lịch sử báo cáo</TabsTrigger>
-          </TabsList>
-        </div>
-
-        <TabsContent value="company">
-          <CompanyReportView
-            selectedYear={selectedYear}
-            setSelectedYear={setSelectedYear}
-            isExporting={isExporting}
-            onExport={handleExport}
-          />
-        </TabsContent>
-
-        <TabsContent value="facility">
-          <FacilityReportView
-            selectedYear={selectedYear}
-            selectedFacility={selectedFacility}
-            setSelectedFacility={setSelectedFacility}
-            isExporting={isExporting}
-            onExport={handleExport}
-          />
-        </TabsContent>
-
-        <TabsContent value="history">
-          <HistoryReportView />
-        </TabsContent>
-      </Tabs>
-
-      {/* Hidden print component - positioned off-screen for html2canvas */}
-      <div
-        style={{
-          position: 'fixed',
-          left: '-10000px',
-          top: 0,
-          width: '794px', // A4 width in pixels (210mm at 96 DPI)
-          minHeight: '1123px', // A4 height in pixels (297mm at 96 DPI)
-          backgroundColor: '#ffffff',
-          pointerEvents: 'none',
-          zIndex: -9999,
-          overflow: 'visible',
-        }}
-      >
-        <ReportDocument ref={componentRef} selectedYear={selectedYear} />
-      </div>
+      <CompanyReportView
+        selectedYear={selectedYear}
+        setSelectedYear={setSelectedYear}
+        selectedFacility={selectedFacility}
+        setSelectedFacility={setSelectedFacility}
+        isExporting={isExporting}
+        onExport={handleExport}
+        onSave={handleSaveReport}
+        reports={reports}
+        facilities={facilities}
+        loading={loading}
+        selectedReport={selectedReport}
+        setSelectedReport={setSelectedReport}
+      />
     </main>
   );
 };

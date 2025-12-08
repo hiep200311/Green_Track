@@ -121,12 +121,18 @@ export class ReportGeneratorService {
     // ==========================================
     // SECTION 3: RANH GIỚI ĐỊA LÝ
     // ==========================================
-    const geographicBoundary = {
+    const geographicBoundaryInfo = {
       boundary_east: geoBoundary?.eastBoundary || '',
       boundary_west: geoBoundary?.westBoundary || '',
       boundary_south: geoBoundary?.southBoundary || '',
       boundary_north: geoBoundary?.northBoundary || '',
     };
+
+    // Tính tổng diện tích công trình trước
+    const totalConstructionArea = report.reportConstructionItems.reduce(
+      (sum, item) => sum + Number(item.areaM2),
+      0
+    );
 
     // Hạng mục công trình
     const constructionItems = report.reportConstructionItems.map((item, idx) => ({
@@ -136,11 +142,6 @@ export class ReportGeneratorService {
       ci_area_percent: this.formatNumber((Number(item.areaM2) / totalConstructionArea) * 100, 2),
       ci_notes: item.notes || '',
     }));
-
-    const totalConstructionArea = report.reportConstructionItems.reduce(
-      (sum, item) => sum + Number(item.areaM2),
-      0
-    );
 
     // ==========================================
     // SECTION 4: QUY MÔ
@@ -410,7 +411,7 @@ export class ReportGeneratorService {
       wastewater_process_count: wastewaterProcesses.length,
 
       // Section 3: Geographic Boundary
-      ...geographicBoundary,
+      ...geographicBoundaryInfo,
       construction_items: constructionItems,
       construction_item_count: constructionItems.length,
       total_construction_area: this.formatNumber(totalConstructionArea, 2),
