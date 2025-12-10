@@ -32,11 +32,14 @@ const MainLayoutContent: React.FC<MainLayoutProps> = () => {
 };
 
 import { CompanyProvider } from '@/contexts/CompanyContext';
+import { DashboardProvider } from '@/contexts/DashboardContext';
 
 const MainLayout: React.FC = () => (
   <CompanyProvider>
     <SidebarProvider>
-      <MainLayoutContent />
+      <DashboardProvider>
+        <MainLayoutContent />
+      </DashboardProvider>
     </SidebarProvider>
   </CompanyProvider>
 );

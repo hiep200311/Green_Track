@@ -139,18 +139,35 @@ export const InteractiveLineChart: React.FC<InteractiveChartProps> = ({
 };
 
 // 2. BAR CHART (Responsive Width)
-export const InteractiveBarChart: React.FC = () => {
-  const data: BarData[] = [
+interface BarChartProps {
+  data?: BarData[];
+}
+
+export const InteractiveBarChart: React.FC<BarChartProps> = ({
+  data: propData,
+}) => {
+  const defaultData: BarData[] = [
     { label: 'Phạm vi 1', value: 1850, color: '#3b82f6' },
     { label: 'Phạm vi 2', value: 2650, color: '#6366f1' },
     { label: 'Phạm vi 3', value: 1700, color: '#a5b4fc' },
   ];
 
+  const data = propData || defaultData;
+
   const [hoveredBar, setHoveredBar] = useState<BarData | null>(null);
   const width = 300;
   const height = 160;
-  const maxVal = 3000;
-  const yLabels = ['3k', '2.2k', '1.5k', '750', '0'];
+
+  // Calculate maxVal dynamically based on data
+  const maxVal = Math.max(...data.map((d) => d.value), 100) * 1.1; // Add 10% buffer
+
+  // Create Labels
+  const yLabels = Array.from({ length: 5 }, (_, i) => {
+    const val = maxVal * (1 - i / 4);
+    return val >= 1000
+      ? `${(val / 1000).toFixed(1)}k`
+      : Math.round(val).toString();
+  });
 
   return (
     <div className="w-full mt-4 flex gap-4">
@@ -166,7 +183,9 @@ export const InteractiveBarChart: React.FC = () => {
             className="absolute z-20 bg-slate-800 text-white text-xs rounded px-2 py-1.5 shadow-xl pointer-events-none transition-all"
             style={{ left: '50%', top: '-5px', transform: 'translateX(-50%)' }}
           >
-            <div className="font-bold text-sm">{hoveredBar.value}</div>
+            <div className="font-bold text-sm">
+              {hoveredBar.value.toLocaleString()}
+            </div>
             <div className="text-[10px] text-slate-300 opacity-80">tCO2e</div>
             <div className="absolute bottom-[-4px] left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-800 rotate-45"></div>
           </div>
@@ -190,7 +209,7 @@ export const InteractiveBarChart: React.FC = () => {
             />
           ))}
           {data.map((item, i) => {
-            const barHeight = (item.value / maxVal) * height;
+            const barHeight = (item.value / maxVal) * height || 0;
             const barWidth = 60; // Wider bars
             const x =
               (width / data.length) * i + (width / data.length - barWidth) / 2;
@@ -225,13 +244,28 @@ export const InteractiveBarChart: React.FC = () => {
 };
 
 // 3. DONUT CHART (Centered)
-export const InteractiveDonutChart: React.FC = () => {
-  const data: Slice[] = [
+interface DonutChartProps {
+  data?: Slice[];
+}
+
+export const InteractiveDonutChart: React.FC<DonutChartProps> = ({
+  data: propData,
+}) => {
+  const defaultData: Slice[] = [
     { label: 'Khí đốt', value: 32, color: '#3b82f6' },
     { label: 'Điện', value: 25, color: '#10b981' },
     { label: 'Dầu Diesel', value: 18, color: '#a5b4fc' },
     { label: 'Nước', value: 16, color: '#2dd4bf' },
   ];
+
+  const data = propData || defaultData;
+  const totalValue = data.reduce((acc, curr) => acc + curr.value, 0);
+
+  // Normalize values to percentages for the chart stroke
+  const normalizedData = data.map((item) => ({
+    ...item,
+    percentage: totalValue > 0 ? (item.value / totalValue) * 100 : 0,
+  }));
 
   const radius = 16;
   const circumference = 2 * Math.PI * radius;
@@ -243,13 +277,13 @@ export const InteractiveDonutChart: React.FC = () => {
     <div className="flex flex-col xl:flex-row items-center gap-6 h-full justify-center">
       <div className="relative w-32 h-32 xl:w-40 xl:h-40 flex-shrink-0">
         <svg viewBox="0 0 40 40" className="w-full h-full transform -rotate-90">
-          {data.map((slice, i) => {
-            const strokeDasharray = `${(slice.value / 100) * circumference} ${circumference}`;
+          {normalizedData.map((slice, i) => {
+            const strokeDasharray = `${(slice.percentage / 100) * circumference} ${circumference}`;
             const strokeDashoffset = -(
               (accumulatedPercent / 100) *
               circumference
             );
-            accumulatedPercent += slice.value;
+            accumulatedPercent += slice.percentage;
 
             return (
               <circle
@@ -263,9 +297,11 @@ export const InteractiveDonutChart: React.FC = () => {
                 strokeDasharray={strokeDasharray}
                 strokeDashoffset={strokeDashoffset}
                 className="transition-all duration-300 cursor-pointer hover:opacity-80"
-                onMouseEnter={() => setHoveredSlice(slice)}
+                onMouseEnter={() => setHoveredSlice(data[i])}
                 onMouseLeave={() => setHoveredSlice(null)}
-                style={{ strokeWidth: hoveredSlice === slice ? 9 : 8 }}
+                style={{
+                  strokeWidth: hoveredSlice?.label === slice.label ? 9 : 8,
+                }}
               />
             );
           })}
@@ -273,17 +309,21 @@ export const InteractiveDonutChart: React.FC = () => {
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
           {hoveredSlice ? (
             <>
-              <span className="text-xl font-bold text-slate-900">
-                {hoveredSlice.value}%
+              <span className="text-lg font-bold text-slate-900">
+                {hoveredSlice.value.toLocaleString()}
               </span>
-              <span className="text-[10px] text-slate-500 font-medium">
+              <span className="text-[10px] text-slate-500 font-medium text-center px-1 truncate w-full">
                 {hoveredSlice.label}
               </span>
             </>
           ) : (
             <>
-              <span className="text-xl font-bold text-slate-900">100%</span>
-              <span className="text-[10px] text-slate-400">Tổng</span>
+              <span className="text-lg font-bold text-slate-900">
+                {totalValue > 1000
+                  ? `${(totalValue / 1000).toFixed(1)}k`
+                  : totalValue}
+              </span>
+              <span className="text-[10px] text-slate-400">Tổng tCO2e</span>
             </>
           )}
         </div>
@@ -303,8 +343,16 @@ export const InteractiveDonutChart: React.FC = () => {
               style={{ backgroundColor: item.color }}
             ></div>
             <div className="flex flex-col">
-              <span className="text-slate-500 font-medium">{item.label}</span>
-              <span className="font-bold text-slate-800">{item.value}%</span>
+              <span className="text-slate-500 font-medium truncate max-w-[80px]">
+                {item.label}
+              </span>
+              <span className="font-bold text-slate-800">
+                {/* Calculate percentage for display or show value */}
+                {totalValue > 0
+                  ? Math.round((item.value / totalValue) * 100)
+                  : 0}
+                %
+              </span>
             </div>
           </div>
         ))}

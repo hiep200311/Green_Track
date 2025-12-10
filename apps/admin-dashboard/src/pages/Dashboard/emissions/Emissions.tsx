@@ -154,7 +154,7 @@ const EmissionsPage = () => {
   }
 
   return (
-    <div className="p-6 space-y-8 max-w-[1600px] mx-auto animate-in fade-in duration-500 w-full min-w-0">
+    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6 animate-in fade-in duration-500">
       {/* Page Header */}
       <PageHeader
         title="Khí thải"
@@ -304,7 +304,7 @@ const EmissionsPage = () => {
           })}
         </div>
       )}
-    </div>
+    </main>
   );
 };
 

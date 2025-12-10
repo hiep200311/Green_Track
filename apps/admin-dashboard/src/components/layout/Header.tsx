@@ -30,14 +30,95 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
+// Mock Data
+const mockNotifications = [
+  {
+    id: 1,
+    title: 'Cảnh báo vượt ngưỡng',
+    content: 'Phát thải tại Nhà máy A vượt quá 10% so với hạn mức tháng.',
+    time: '5 phút trước',
+    read: false,
+    type: 'alert',
+  },
+  {
+    id: 2,
+    title: 'Báo cáo hoàn thành',
+    content: 'Báo cáo kiểm kê KNK năm 2024 đã được tạo thành công.',
+    time: '1 giờ trước',
+    read: false,
+    type: 'success',
+  },
+  {
+    id: 3,
+    title: 'Cập nhật hệ thống',
+    content: 'Hệ thống sẽ bảo trì vào lúc 22:00 tối nay.',
+    time: '1 ngày trước',
+    read: true,
+    type: 'info',
+  },
+];
+
+const mockMessages = [
+  {
+    id: 1,
+    sender: 'Nguyễn Văn A',
+    avatar: '',
+    content: 'Đã cập nhật số liệu điện năng tháng 10, nhờ anh kiểm tra giúp.',
+    time: '10 phút trước',
+    unread: true,
+  },
+  {
+    id: 2,
+    sender: 'Hỗ trợ kỹ thuật',
+    avatar: '',
+    content: 'Yêu cầu hỗ trợ #1234 của bạn đã được xử lý.',
+    time: '2 giờ trước',
+    unread: true,
+  },
+  {
+    id: 3,
+    sender: 'Trần Thị B',
+    avatar: '',
+    content: 'Gửi anh bản nháp báo cáo ESG quý 3.',
+    time: '1 ngày trước',
+    unread: true,
+  },
+];
+
 const Header: React.FC = () => {
   const { toggle } = useSidebar();
   const { user, logout } = useAuth();
   const location = useLocation();
   const { query, setQuery, results, navigate } = useSearch();
   const [isFocused, setIsFocused] = useState(false);
-
   const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  // --- STATE FOR NOTIFICATIONS & MESSAGES ---
+  const [notifications, setNotifications] = useState(mockNotifications);
+  const [messages, setMessages] = useState(mockMessages);
+
+  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+  const unreadMessagesCount = messages.filter((m) => m.unread).length;
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const markNotificationRead = (id: number) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
+  };
+
+  const markAllMessagesRead = () => {
+    setMessages((prev) => prev.map((m) => ({ ...m, unread: false })));
+  };
+
+  const markMessageRead = (id: number) => {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, unread: false } : m)),
+    );
+  };
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -227,26 +308,206 @@ const Header: React.FC = () => {
         <div className="h-8 w-px bg-slate-200 mx-2 hidden sm:block"></div>
 
         {/* Notifications */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative text-slate-500 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-2 right-2 h-2 w-2 bg-red-500 rounded-full ring-2 ring-white animate-pulse"></span>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative text-slate-500 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors"
+            >
+              <Bell className="h-5 w-5" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute top-2 right-2 h-2 w-2 bg-red-500 rounded-full ring-2 ring-white animate-pulse"></span>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-80 p-0 rounded-xl border-slate-100 shadow-xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/50">
+              <span className="font-semibold text-sm text-slate-900">
+                Thông báo ({unreadNotificationsCount})
+              </span>
+              {unreadNotificationsCount > 0 && (
+                <button
+                  onClick={markAllNotificationsRead}
+                  className="text-xs text-green-600 font-medium hover:underline cursor-pointer"
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+            </div>
+            <div className="max-h-[350px] overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="p-8 text-center text-slate-500">
+                  <Bell className="h-8 w-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm">Bạn không có thông báo nào</p>
+                </div>
+              ) : (
+                notifications.map((notif) => (
+                  <DropdownMenuItem
+                    key={notif.id}
+                    className={`flex flex-col items-start gap-1 p-3 cursor-pointer border-b border-slate-50 last:border-0 transition-colors ${
+                      notif.read ? 'bg-white' : 'bg-green-50/30'
+                    }`}
+                    onClick={() => markNotificationRead(notif.id)}
+                  >
+                    <div className="flex items-start gap-3 w-full">
+                      <div
+                        className={`mt-1 p-1.5 rounded-full flex-shrink-0 ${
+                          notif.type === 'alert'
+                            ? 'bg-red-100 text-red-600'
+                            : notif.type === 'success'
+                              ? 'bg-green-100 text-green-600'
+                              : 'bg-blue-100 text-blue-600'
+                        }`}
+                      >
+                        {notif.type === 'alert' ? (
+                          <div className="h-3 w-3 rounded-full bg-current" />
+                        ) : notif.type === 'success' ? (
+                          <div className="h-3 w-3 rounded-full bg-current" />
+                        ) : (
+                          <div className="h-3 w-3 rounded-full bg-current" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`font-semibold text-sm truncate ${
+                              !notif.read ? 'text-slate-900' : 'text-slate-600'
+                            }`}
+                          >
+                            {notif.title}
+                          </span>
+                          <span className="text-[10px] text-slate-400 whitespace-nowrap ml-2">
+                            {notif.time}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mt-0.5">
+                          {notif.content}
+                        </p>
+                      </div>
+                      {!notif.read && (
+                        <span className="h-2 w-2 rounded-full bg-green-500 flex-shrink-0 mt-2"></span>
+                      )}
+                    </div>
+                  </DropdownMenuItem>
+                ))
+              )}
+            </div>
+            <div className="p-2 border-t border-slate-100 bg-slate-50/30 text-center">
+              <Link
+                to="/notifications"
+                className="text-xs font-medium text-slate-500 hover:text-green-600 transition-colors flex items-center justify-center gap-1 group"
+              >
+                Xem tất cả thông báo
+                <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Messages */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative text-slate-500 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors hidden sm:flex"
-        >
-          <Mail className="h-5 w-5" />
-          <Badge className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center text-[10px] bg-green-600 hover:bg-green-700 border-2 border-white">
-            3
-          </Badge>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative text-slate-500 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors hidden sm:flex"
+            >
+              <Mail className="h-5 w-5" />
+              {unreadMessagesCount > 0 && (
+                <Badge className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center text-[10px] bg-green-600 hover:bg-green-700 border-2 border-white animate-in zoom-in-0 duration-300">
+                  {unreadMessagesCount}
+                </Badge>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="w-80 p-0 rounded-xl border-slate-100 shadow-xl overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/50">
+              <span className="font-semibold text-sm text-slate-900">
+                Tin nhắn ({unreadMessagesCount})
+              </span>
+              {unreadMessagesCount > 0 && (
+                <button
+                  onClick={markAllMessagesRead}
+                  className="text-xs text-green-600 font-medium hover:underline cursor-pointer"
+                >
+                  Đánh dấu đã đọc
+                </button>
+              )}
+            </div>
+            <div className="max-h-[350px] overflow-y-auto">
+              {messages.length === 0 ? (
+                <div className="p-8 text-center text-slate-500">
+                  <Mail className="h-8 w-8 mx-auto mb-2 text-slate-300" />
+                  <p className="text-sm">Hộp thư đến trống</p>
+                </div>
+              ) : (
+                messages.map((msg) => (
+                  <DropdownMenuItem
+                    key={msg.id}
+                    className={`flex items-start gap-3 p-3 cursor-pointer border-b border-slate-50 last:border-0 transition-colors ${
+                      msg.unread ? 'bg-green-50/30' : 'bg-white'
+                    }`}
+                    onClick={() => markMessageRead(msg.id)}
+                  >
+                    <Avatar className="h-9 w-9 border border-slate-200 shadow-sm">
+                      <AvatarFallback
+                        className={`${
+                          msg.unread
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-slate-100 text-slate-500'
+                        } text-xs font-bold transition-colors`}
+                      >
+                        {msg.sender.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between w-full mb-0.5">
+                        <span
+                          className={`font-semibold text-sm truncate ${
+                            msg.unread ? 'text-slate-900' : 'text-slate-600'
+                          }`}
+                        >
+                          {msg.sender}
+                        </span>
+                        <span className="text-[10px] text-slate-400 whitespace-nowrap ml-2">
+                          {msg.time}
+                        </span>
+                      </div>
+                      <p
+                        className={`text-xs line-clamp-1 truncate ${
+                          msg.unread
+                            ? 'text-slate-800 font-medium'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {msg.content}
+                      </p>
+                    </div>
+                    {msg.unread && (
+                      <span className="h-2 w-2 rounded-full bg-blue-500 self-center"></span>
+                    )}
+                  </DropdownMenuItem>
+                ))
+              )}
+            </div>
+            <div className="p-2 border-t border-slate-100 bg-slate-50/30 text-center">
+              <Link
+                to="/messages"
+                className="text-xs font-medium text-slate-500 hover:text-green-600 transition-colors flex items-center justify-center gap-1 group"
+              >
+                Xem tất cả tin nhắn
+                <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* User Profile */}
         <DropdownMenu>
@@ -303,13 +564,23 @@ const Header: React.FC = () => {
 
             <div className="p-2">
               <DropdownMenuGroup>
-                <DropdownMenuItem className="flex items-center rounded-lg cursor-pointer hover:bg-slate-50 focus:bg-slate-50 py-2.5 text-slate-600 focus:text-slate-900">
-                  <Settings className="mr-3 h-4 w-4 text-slate-400" />
-                  <span className="font-medium">Cài đặt tài khoản</span>
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/settings"
+                    className="flex items-center rounded-lg cursor-pointer hover:bg-slate-50 focus:bg-slate-50 py-2.5 text-slate-600 focus:text-slate-900"
+                  >
+                    <Settings className="mr-3 h-4 w-4 text-slate-400" />
+                    <span className="font-medium">Cài đặt tài khoản</span>
+                  </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="flex items-center rounded-lg cursor-pointer hover:bg-slate-50 focus:bg-slate-50 py-2.5 text-slate-600 focus:text-slate-900">
-                  <HelpCircle className="mr-3 h-4 w-4 text-slate-400" />
-                  <span className="font-medium">Trợ giúp & Hỗ trợ</span>
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/support"
+                    className="flex items-center rounded-lg cursor-pointer hover:bg-slate-50 focus:bg-slate-50 py-2.5 text-slate-600 focus:text-slate-900"
+                  >
+                    <HelpCircle className="mr-3 h-4 w-4 text-slate-400" />
+                    <span className="font-medium">Trợ giúp & Hỗ trợ</span>
+                  </Link>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator className="bg-slate-100 my-1" />

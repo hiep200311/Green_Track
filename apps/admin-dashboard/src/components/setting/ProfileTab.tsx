@@ -1,44 +1,46 @@
-import { useState, useRef, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Upload, User, Mail, Shield } from "lucide-react";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useState, useRef, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Upload, User, Mail, Shield } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 const ProfileTab = () => {
-  const {
-    userName,
-    setUserName,
-    userEmail,
-    setUserEmail,
-    userAvatar,
-    setUserAvatar,
-    userRole,
-  } = useCompany();
+  const { user, updateProfile } = useAuth();
 
-  const [name, setName] = useState(userName);
-  const [email, setEmail] = useState(userEmail);
-  const [avatar, setAvatar] = useState<string | null>(userAvatar);
+  // Initialize state from global auth user
+  const [name, setName] = useState(user?.fullName || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [avatar, setAvatar] = useState<string | null>(user?.avatar || null);
+  const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Sync state if user changes (e.g. initial load)
   useEffect(() => {
-    setName(userName);
-    setEmail(userEmail);
-    setAvatar(userAvatar);
-  }, [userName, userEmail, userAvatar]);
+    if (user) {
+      setName(user.fullName || '');
+      setEmail(user.email || '');
+      setAvatar(user.avatar || null);
+    }
+  }, [user]);
 
-  const handleUpdate = () => {
-    console.log("Updating profile:", {
-      name,
-      email,
-      avatar,
-    });
-    setUserName(name);
-    setUserEmail(email);
-    if (avatar) setUserAvatar(avatar);
-    alert("Cập nhật hồ sơ thành công!");
+  const handleUpdate = async () => {
+    setLoading(true);
+    try {
+      await updateProfile({
+        fullName: name,
+        email: email,
+        avatar: avatar || undefined,
+      });
+      alert('Cập nhật hồ sơ thành công!');
+    } catch (error) {
+      console.error('Update failed', error);
+      alert('Cập nhật thất bại. Vui lòng thử lại.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAvatarUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,12 +62,12 @@ const ProfileTab = () => {
         <div className="flex flex-col items-center gap-4 py-6">
           <div className="relative group">
             <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
-              <AvatarImage src={avatar || ""} alt="User Avatar" />
+              <AvatarImage src={avatar || ''} alt="User Avatar" />
               <AvatarFallback className="bg-gradient-to-br from-green-400 to-green-600 text-white text-3xl font-bold">
                 {name
-                  .split(" ")
+                  .split(' ')
                   .map((n) => n[0])
-                  .join("")
+                  .join('')
                   .substring(0, 2)
                   .toUpperCase()}
               </AvatarFallback>
@@ -86,8 +88,12 @@ const ProfileTab = () => {
             />
           </div>
           <div className="text-center">
-            <h3 className="text-xl font-bold text-gray-900">{name}</h3>
-            <p className="text-sm text-muted-foreground">{userRole}</p>
+            <h3 className="text-xl font-bold text-gray-900">
+              {name || 'User'}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {user?.role || 'USER'}
+            </p>
           </div>
         </div>
 
@@ -120,7 +126,7 @@ const ProfileTab = () => {
               </Label>
               <Input
                 id="role"
-                value={userRole}
+                value={user?.role || ''}
                 disabled
                 className="h-11 bg-gray-50 text-gray-500"
               />
@@ -148,8 +154,9 @@ const ProfileTab = () => {
             <Button
               className="bg-[#0F172A] hover:bg-[#1E293B] h-11 px-8"
               onClick={handleUpdate}
+              disabled={loading}
             >
-              Lưu thay đổi
+              {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
             </Button>
           </div>
         </div>

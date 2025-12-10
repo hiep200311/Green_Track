@@ -3,6 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 
+import LoadingScreen from '@/components/ui/loading-screen';
+
 interface OnboardingStatus {
   hasCompanyInfo: boolean;
   hasFacility: boolean;
@@ -42,14 +44,7 @@ const OnboardingGuard: React.FC<OnboardingGuardProps> = ({ children }) => {
   }, [user]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-          <p className="text-slate-600">Đang kiểm tra...</p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (!user) {
@@ -59,9 +54,16 @@ const OnboardingGuard: React.FC<OnboardingGuardProps> = ({ children }) => {
   // If onboarding is not complete, redirect to appropriate step
   if (status && !status.isComplete) {
     // Allow access to onboarding pages and /facilities/new
-    if (location.pathname.startsWith('/onboarding') || location.pathname === '/facilities/new') {
+    if (
+      location.pathname.startsWith('/onboarding') ||
+      location.pathname === '/facilities/new'
+    ) {
       // If on company page but company is already complete, redirect to add facility
-      if (location.pathname === '/onboarding/company' && status.hasCompanyInfo && !status.hasFacility) {
+      if (
+        location.pathname === '/onboarding/company' &&
+        status.hasCompanyInfo &&
+        !status.hasFacility
+      ) {
         return <Navigate to="/facilities/new" replace />;
       }
       return <>{children}</>;

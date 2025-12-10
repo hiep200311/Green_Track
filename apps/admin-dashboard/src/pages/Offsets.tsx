@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 
 const Offsets = () => {
   return (
-    <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <PageHeader
         title="Bù trừ phát thải"
         description="Quản lý các dự án và chứng chỉ bù trừ carbon của bạn."

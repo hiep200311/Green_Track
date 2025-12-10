@@ -22,6 +22,7 @@ interface AuthContextType {
   }) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<void>;
   isSystemAdmin: boolean;
   isCompanyAdmin: boolean;
 }
@@ -62,23 +63,30 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      // Real API login
-      const response = await authService.login({ email, password });
-      setUser(response.user);
-      
-      // MOCK LOGIN for frontend development (commented out)
-      // console.log('Mock login active');
-      // await new Promise((resolve) => setTimeout(resolve, 800));
-      // setUser({
-      //   id: '1',
-      //   email,
-      //   fullName: 'Demo User',
-      //   role: 'COMPANY_ADMIN',
-      //   companyId: '1',
-      //   isActive: true,
-      //   createdAt: new Date().toISOString(),
-      //   updatedAt: new Date().toISOString(),
-      // });
+      // Mock login for frontend development
+      console.log('Mock login active');
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      setUser({
+        id: '1',
+        email,
+        fullName: 'Demo User',
+        role: 'COMPANY_ADMIN',
+        companyId: '1',
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      // Store dummy token
+      localStorage.setItem('accessToken', 'mock-token');
+      localStorage.setItem(
+        'user',
+        JSON.stringify({
+          id: '1',
+          email,
+          fullName: 'Demo User',
+          role: 'COMPANY_ADMIN',
+        }),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -118,14 +126,35 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const updateProfile = async (data: Partial<User>) => {
+    setIsLoading(true);
+    try {
+      // Simulate update
+      setUser((prev) => {
+        if (!prev) return null;
+        const updated = {
+          ...prev,
+          ...data,
+          updatedAt: new Date().toISOString(),
+        };
+        localStorage.setItem('user', JSON.stringify(updated));
+        return updated;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const value: AuthContextType = {
     user,
-    isAuthenticated: !!user, // Modified to rely on user state for mock support
+    isAuthenticated: !!user,
     isLoading,
     login,
     register,
     logout,
     refreshProfile,
+    updateProfile,
     isSystemAdmin: user?.role === 'SYSTEM_ADMIN',
     isCompanyAdmin: user?.role === 'COMPANY_ADMIN',
   };

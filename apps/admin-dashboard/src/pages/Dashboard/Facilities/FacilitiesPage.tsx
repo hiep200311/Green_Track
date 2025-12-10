@@ -204,7 +204,7 @@ const FacilitiesPage = () => {
   );
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto min-h-screen bg-slate-50/50 font-sans text-slate-900">
+    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       {/* --- HEADER --- */}
       <PageHeader
         title="Danh sách Cơ sở & Địa điểm"
@@ -453,7 +453,7 @@ const FacilitiesPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 };
 

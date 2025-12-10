@@ -1,5 +1,5 @@
 import React from 'react';
-import { mockReportData } from '@/mocks/reportData';
+import { initialReportData } from './reportData';
 import { ReportTitlePage } from './sections/ReportTitlePage';
 import { ReportTableOfContents } from './sections/ReportTableOfContents';
 import { ReportSection1 } from './sections/ReportSection1';
@@ -17,7 +17,7 @@ export const ReportDocument = React.forwardRef<
   HTMLDivElement,
   ReportDocumentProps
 >(({ selectedYear, facilityName }, ref) => {
-  const data = mockReportData;
+  const data = initialReportData;
   const currentFacilityName = facilityName || data.facilityInfo.name;
 
   return (

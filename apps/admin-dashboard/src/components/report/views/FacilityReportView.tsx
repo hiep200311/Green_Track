@@ -7,20 +7,7 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  ArrowLeft,
-  Download,
-  FileDown,
-  FileText,
-  Calendar,
-} from 'lucide-react';
+import { ArrowLeft, Download, FileDown, FileText } from 'lucide-react';
 import { ReportDocument } from '@/components/report/ReportDocument';
 import {
   DropdownMenu,
@@ -31,7 +18,6 @@ import {
 
 interface FacilityReportViewProps {
   selectedYear: string;
-  setSelectedYear: (year: string) => void;
   selectedFacility: string | null;
   setSelectedFacility: (facility: string | null) => void;
   isExporting: boolean;
@@ -40,7 +26,6 @@ interface FacilityReportViewProps {
 
 export const FacilityReportView: React.FC<FacilityReportViewProps> = ({
   selectedYear,
-  setSelectedYear,
   selectedFacility,
   setSelectedFacility,
   isExporting,
@@ -111,51 +96,30 @@ export const FacilityReportView: React.FC<FacilityReportViewProps> = ({
                 </p>
               </div>
             </div>
-
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 bg-white border rounded-md px-3 py-1 shadow-sm">
-                <Calendar className="h-4 w-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-600 whitespace-nowrap">
-                  Năm báo cáo:
-                </span>
-                <Select value={selectedYear} onValueChange={setSelectedYear}>
-                  <SelectTrigger className="w-[100px] h-8 border-none shadow-none focus:ring-0 px-2">
-                    <SelectValue placeholder="Chọn năm" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="2025">2025</SelectItem>
-                    <SelectItem value="2024">2024</SelectItem>
-                    <SelectItem value="2023">2023</SelectItem>
-                    <SelectItem value="2022">2022</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button disabled={isExporting}>
-                    {isExporting ? (
-                      'Đang xuất...'
-                    ) : (
-                      <>
-                        <Download className="mr-2 h-4 w-4" />
-                        Tải xuống
-                      </>
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => onExport('pdf')}>
-                    <FileDown className="mr-2 h-4 w-4" />
-                    Xuất PDF (.pdf)
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => onExport('docx')}>
-                    <FileText className="mr-2 h-4 w-4" />
-                    Xuất Google Docs
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button disabled={isExporting}>
+                  {isExporting ? (
+                    'Đang xuất...'
+                  ) : (
+                    <>
+                      <Download className="mr-2 h-4 w-4" />
+                      Tải xuống
+                    </>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onExport('pdf')}>
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Xuất PDF (.pdf)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport('docx')}>
+                  <FileText className="mr-2 h-4 w-4" />
+                  Xuất Word (.docx)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <div className="border rounded-lg overflow-hidden bg-gray-100 p-4 md:p-8 h-[800px] overflow-y-auto">

@@ -7,9 +7,11 @@ import {
   Shield,
   Bell,
   Settings as SettingsIcon,
+  Users,
 } from 'lucide-react';
 import BasicInfoTab from '@/components/setting/BasicInfoTab';
 import ProfileTab from '@/components/setting/ProfileTab';
+import MembersTab from '@/components/setting/MembersTab';
 import OrganizationBoundariesTab from '@/components/setting/OrganizationBoundariesTab';
 import LogsTab from '@/components/setting/LogsTab';
 import SecurityTab from '@/components/setting/SecurityTab';
@@ -18,7 +20,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 
 const Settings = () => {
   return (
-    <div className="p-6 max-w-[1600px] mx-auto min-h-screen bg-slate-50/50 font-sans text-slate-900">
+    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <PageHeader
         title="Cài đặt"
         description="Quản lý thông tin và cấu hình hệ thống của bạn."
@@ -41,6 +43,13 @@ const Settings = () => {
           >
             <User className="h-4 w-4" />
             Hồ sơ cá nhân
+          </TabsTrigger>
+          <TabsTrigger
+            value="members"
+            className="flex items-center gap-2 px-6 py-3 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+          >
+            <Users className="h-4 w-4" />
+            Thành viên
           </TabsTrigger>
           <TabsTrigger
             value="organization"
@@ -80,6 +89,10 @@ const Settings = () => {
           <ProfileTab />
         </TabsContent>
 
+        <TabsContent value="members">
+          <MembersTab />
+        </TabsContent>
+
         <TabsContent value="organization">
           <OrganizationBoundariesTab />
         </TabsContent>
@@ -96,7 +109,7 @@ const Settings = () => {
           <LogsTab />
         </TabsContent>
       </Tabs>
-    </div>
+    </main>
   );
 };
 

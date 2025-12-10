@@ -27,21 +27,25 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
   onValueChange,
 }) => {
   return (
-    <div className="space-y-2">
-      <label className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
-        <Icon className="h-4 w-4" /> {label}
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1.5 ml-1">
+        <Icon className="h-3.5 w-3.5" /> {label}
       </label>
       <Select
         value={value}
         defaultValue={defaultValue}
         onValueChange={onValueChange}
       >
-        <SelectTrigger className="bg-background">
+        <SelectTrigger className="w-full bg-white border-slate-200 h-10 px-3 py-2 text-sm ring-offset-background focus:ring-2 focus:ring-slate-400 focus:outline-none rounded-lg shadow-sm hover:bg-slate-50 transition-colors">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="rounded-lg shadow-lg border-slate-100 bg-white">
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              className="cursor-pointer focus:bg-slate-50 focus:text-slate-900 py-2.5 pl-8 pr-2 text-sm text-slate-600 my-0.5 rounded-md"
+            >
               {option.label}
             </SelectItem>
           ))}
