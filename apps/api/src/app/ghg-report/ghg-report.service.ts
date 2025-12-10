@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UncertaintyService } from '../uncertainty/services/uncertainty.service';
 import { CreateGhgReportDto, UpdateGhgReportDto, GhgReportResponseDto } from './dto/ghg-report.dto';
 
 @Injectable()
 export class GhgReportService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private uncertaintyService: UncertaintyService,
+  ) {}
 
   /**
    * Create new GHG Report
@@ -155,6 +159,9 @@ export class GhgReportService {
         },
         reportScales: true,
         ghgEmissionScopes: {
+          orderBy: { createdAt: 'asc' },
+        },
+        scope3IndirectEmissions: {
           orderBy: { createdAt: 'asc' },
         },
       },
@@ -309,15 +316,19 @@ export class GhgReportService {
           notes: item.notes || null,
         })),
       
-        reportScale: report.reportScales ? {
-          id: safeToString(report.reportScales.id, 'reportScale.id'),
-          facilityAreaM2: safeParseFloat(report.reportScales.facilityAreaM2, 'reportScale.facilityAreaM2'),
-          boundaryMethod: report.reportScales.boundaryMethod || null,
-          projectLocation: report.reportScales.projectLocation || null,
-          emissionBoundaryDesc: report.reportScales.emissionBoundaryDesc || null,
-          laborCount: report.reportScales.laborCount || null,
-          designCapacity: report.reportScales.designCapacity || null,
-          initialCharterCapital: safeParseFloat(report.reportScales.initialCharterCapital, 'reportScale.initialCharterCapital'),
+        reportScale: report.reportScales?.[0] ? {
+          id: safeToString(report.reportScales[0].id, 'reportScale.id'),
+          facilityAreaM2: safeParseFloat(report.reportScales[0].facilityAreaM2, 'reportScale.facilityAreaM2'),
+          boundaryMethod: report.reportScales[0].boundaryMethod || null,
+          projectLocation: report.reportScales[0].projectLocation || null,
+          emissionBoundaryDesc: report.reportScales[0].emissionBoundaryDesc || null,
+          laborCount: report.reportScales[0].laborCount || null,
+          workHoursPerShift: report.reportScales[0].work_hours_per_shift || null,
+          shiftsPerDay: report.reportScales[0].shifts_per_day || null,
+          workingDaysPerMonth: report.reportScales[0].working_days_per_month || null,
+          orgChartImageUrl: report.reportScales[0].orgChartImageUrl || null,
+          designCapacity: report.reportScales[0].designCapacity || null,
+          initialCharterCapital: safeParseFloat(report.reportScales[0].initialCharterCapital, 'reportScale.initialCharterCapital'),
         } : null,
       
         ghgEmissionScopes: report.ghgEmissionScopes?.map((item: any) => ({
@@ -328,6 +339,15 @@ export class GhgReportService {
           activityOrEquipment: item.activityOrEquipment,
           ghgEmitted: item.ghgEmitted,
           notes: item.notes,
+        })),
+
+        scope3IndirectEmissions: report.scope3IndirectEmissions?.map((item: any) => ({
+          id: safeToString(item.id, 'scope3.id'),
+          category: item.category,
+          itemName: item.itemName,
+          emissionValue: safeParseFloat(item.emissionValue, 'scope3.emissionValue'),
+          unit: item.unit,
+          dataSource: item.dataSource,
         })),
       };
     } catch (error) {
@@ -394,6 +414,31 @@ export class GhgReportService {
     await this.prisma.ghgReport.delete({
       where: { id: BigInt(id) },
     });
+  }
+
+  /**
+   * Recalculate uncertainty for a report
+   * This should be called after updating emissions data
+   */
+  async recalculateUncertainty(id: string): Promise<any> {
+    const existing = await this.prisma.ghgReport.findUnique({
+      where: { id: BigInt(id) },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('GHG Report not found');
+    }
+
+    // Call uncertainty service to recalculate
+    const result = await this.uncertaintyService.calculateUncertaintyForReport(
+      BigInt(id)
+    );
+
+    return {
+      success: true,
+      message: 'Uncertainty recalculated successfully',
+      data: result,
+    };
   }
 
   /**

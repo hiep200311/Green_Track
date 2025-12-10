@@ -75,6 +75,12 @@ export class GhgEmissionScopeService {
     });
   }
 
+  async removeByReport(ghgReportId: bigint) {
+    return this.prisma.ghgEmissionScope.deleteMany({
+      where: { ghgReportId },
+    });
+  }
+
   async remove(id: bigint) {
     return this.prisma.ghgEmissionScope.delete({
       where: { id },

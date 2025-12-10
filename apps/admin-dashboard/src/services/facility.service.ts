@@ -326,7 +326,7 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
           month: item.month,
           workingDays: parseInt(item.val1),
           employeeCount: parseInt(item.val2),
-          dataSource: undefined,
+          dataSource: item.dataSource || undefined,
           wastewaterFactorId: 1, // TODO: Map actual factor ID
         })),
     },
@@ -351,6 +351,7 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
           itemName: item.itemName,
           emissionValue: parseFloat(item.emissionValue),
           unit: item.unit || 'tCO2e',
+          dataSource: item.dataSource || undefined,
         })),
     },
   };
@@ -431,6 +432,11 @@ export const saveCompleteFacility = async (
     // 5. Submit complete facility data
     const data = await createCompleteFacility(payload);
 
+    // 6. Auto-recalculate uncertainty after saving emissions
+    if (data?.ghgReport?.id) {
+      await recalculateUncertainty(data.ghgReport.id.toString());
+    }
+
     return { success: true, data };
   } catch (error: any) {
     console.error('Failed to save facility:', error);
@@ -450,5 +456,233 @@ export const getAllFacilities = async (companyId?: number): Promise<any[]> => {
   } catch (error) {
     console.error('Error fetching facilities:', error);
     throw error;
+  }
+};
+
+/**
+ * Update complete report - update all related data
+ */
+export const updateCompleteReport = async (
+  reportId: string,
+  facilityId: string,
+  form: FacilityFormData
+): Promise<{ success: boolean; error?: string }> => {
+  try {
+    // 1. Update Facility basic info
+    await api.put(`/facilities/${facilityId}`, {
+      name: form.facilityName,
+      capacity: form.capacity,
+      address: form.address,
+      businessLicense: form.businessLicense,
+    });
+
+    // 2. Update GHG Report metadata
+    await api.put(`/ghg-reports/${reportId}`, {
+      reportYear: form.reportYear,
+      periodStart: form.reportPeriodStart,
+      periodEnd: form.reportPeriodEnd,
+      controlMethod: form.reportControlMethod,
+      description: form.reportDescription,
+    });
+
+    // 3. Update Report Scale
+    await api.put(`/report-scale/report/${reportId}`, {
+      facilityAreaM2: form.landArea ? parseFloat(form.landArea) : undefined,
+      boundaryMethod: form.boundaryMethod || undefined,
+      projectLocation: form.projectLocation || undefined,
+      emissionBoundaryDesc: form.reportBoundaryDescription || undefined,
+      laborCount: form.workerCount ? parseInt(form.workerCount) : undefined,
+      workHoursPerShift: form.workHoursPerShift ? parseInt(form.workHoursPerShift) : undefined,
+      shiftsPerDay: form.shiftsPerDay ? parseInt(form.shiftsPerDay) : undefined,
+      workingDaysPerMonth: form.workingDaysPerMonth ? parseInt(form.workingDaysPerMonth) : undefined,
+      orgChartImageUrl: form.orgChartImageUrl || undefined,
+      designCapacity: form.designCapacity || undefined,
+      initialCharterCapital: form.initialCapital ? parseFloat(form.initialCapital) : undefined,
+    });
+
+    // 4. Update Geographic Boundary
+    await api.put(`/report-geographic-boundary/report/${reportId}`, {
+      eastBoundary: form.boundaryEast || null,
+      westBoundary: form.boundaryWest || null,
+      southBoundary: form.boundarySouth || null,
+      northBoundary: form.boundaryNorth || null,
+    });
+
+    // 5. Update Construction Items (delete all then create new)
+    await api.delete(`/report-construction-items/report/${reportId}`);
+    if (form.infrastructureList.length > 0) {
+      const validItems = form.infrastructureList.filter(item => item.name && item.area);
+      if (validItems.length > 0) {
+        await api.post(`/report-construction-items/bulk`, {
+          ghgReportId: reportId,
+          items: validItems.map((item, idx) => ({
+            sortOrder: idx + 1,
+            itemName: item.name,
+            areaM2: parseFloat(item.area),
+          })),
+        });
+      }
+    }
+
+    // 6. Update Emission Scopes (delete all then create new)
+    console.log('📋 Deleting existing emission scopes for report:', reportId);
+    await api.delete(`/ghg-emission-scopes/report/${reportId}`);
+    console.log('📋 emissionSources to save:', form.emissionSources);
+    if (form.emissionSources.length > 0) {
+      const bulkData = form.emissionSources.map(source => ({
+        ghgReportId: parseInt(reportId),
+        scope: source.scope,
+        category: source.category,
+        sourceName: source.source || null,
+        activityOrEquipment: source.activity || null,
+        ghgEmitted: source.ghg,
+      }));
+      console.log('📋 Creating emission scopes with data:', bulkData);
+      await api.post(`/ghg-emission-scopes/bulk`, bulkData);
+    } else {
+      console.log('⚠️ No emission sources to save');
+    }
+
+    // 8. Update Scope 1 - Stationary Combustion (delete all then create new)
+    console.log('🔥 Updating Scope 1 - Stationary Combustion');
+    await api.delete(`/scope1/stationary/report/${reportId}`);
+    if (form.fixedCombustion.length > 0) {
+      const validFixed = form.fixedCombustion.filter(item => item.fuelType && item.activityData);
+      if (validFixed.length > 0) {
+        const stationaryFactorIds = await Promise.all(
+          validFixed.map(item => getFuelFactorId(item.fuelType, 'stationary'))
+        );
+        for (let i = 0; i < validFixed.length; i++) {
+          const item = validFixed[i];
+          await api.post(`/scope1/stationary`, {
+            ghgReportId: parseInt(reportId),
+            fuelEmissionFactorId: stationaryFactorIds[i],
+            amount: parseFloat(item.activityData),
+            unit: item.unit,
+            dataSource: item.dataSource || undefined,
+          });
+        }
+      }
+    }
+
+    // 9. Update Scope 1 - Mobile Combustion
+    console.log('🚗 Updating Scope 1 - Mobile Combustion');
+    await api.delete(`/scope1/mobile/report/${reportId}`);
+    if (form.mobileCombustion.length > 0) {
+      const validMobile = form.mobileCombustion.filter(item => item.fuelType && item.activityData);
+      if (validMobile.length > 0) {
+        const mobileFactorIds = await Promise.all(
+          validMobile.map(item => getFuelFactorId(item.fuelType, 'mobile'))
+        );
+        for (let i = 0; i < validMobile.length; i++) {
+          const item = validMobile[i];
+          await api.post(`/scope1/mobile`, {
+            ghgReportId: parseInt(reportId),
+            fuelEmissionFactorId: mobileFactorIds[i],
+            amount: parseFloat(item.activityData),
+            unit: item.unit,
+            dataSource: item.dataSource || undefined,
+          });
+        }
+      }
+    }
+
+    // 10. Update Scope 1 - Refrigerant Leakage
+    console.log('❄️ Updating Scope 1 - Refrigerant Leakage');
+    await api.delete(`/scope1/refrigerant-leakage/report/${reportId}`);
+    if (form.fugitiveEmissions.length > 0) {
+      const validRefrigerant = form.fugitiveEmissions.filter(item => item.refrigerant && item.topUpAmount);
+      if (validRefrigerant.length > 0) {
+        for (const item of validRefrigerant) {
+          await api.post(`/scope1/refrigerant-leakage`, {
+            ghgReportId: parseInt(reportId),
+            month: 1, // TODO: Get actual month from form
+            sourceName: item.sourceName || undefined,
+            refrigerantType: item.refrigerant,
+            rechargeAmount: parseFloat(item.topUpAmount),
+            equipmentCount: item.quantity ? parseInt(item.quantity) : undefined,
+            dataSource: item.dataSource || undefined,
+          });
+        }
+      }
+    }
+
+    // 11. Update Scope 1 - Wastewater
+    console.log('💧 Updating Scope 1 - Wastewater');
+    await api.delete(`/scope1/wastewater/report/${reportId}`);
+    const validWastewater = form.wastewater.filter(item => item.val1 && item.val2);
+    if (validWastewater.length > 0) {
+      for (const item of validWastewater) {
+        await api.post(`/scope1/wastewater`, {
+          ghgReportId: parseInt(reportId),
+          month: item.month,
+          workingDays: parseInt(item.val1),
+          employeeCount: parseInt(item.val2),
+          dataSource: item.dataSource || undefined,
+        });
+      }
+    }
+
+    // 12. Update Scope 2 - Electricity
+    console.log('⚡ Updating Scope 2 - Electricity');
+    await api.delete(`/scope2/electricity/report/${reportId}`);
+    const validElectricity = form.electricity.filter(item => item.val1);
+    if (validElectricity.length > 0) {
+      for (const item of validElectricity) {
+        await api.post(`/scope2/electricity`, {
+          ghgReportId: parseInt(reportId),
+          month: item.month,
+          electricityAmount: parseFloat(item.val1),
+          unit: 'kWh',
+          dataSource: item.dataSource || undefined,
+        });
+      }
+    }
+
+    // 13. Update Scope 3 Indirect Emissions (delete all then create new)
+    await api.delete(`/scope3/indirect-emissions/report/${reportId}`);
+    if (form.scope3Emissions && form.scope3Emissions.length > 0) {
+      const validScope3 = form.scope3Emissions.filter(e => e.emissionValue);
+      if (validScope3.length > 0) {
+        await api.post(`/scope3/indirect-emissions/batch`, 
+          validScope3.map(item => ({
+            ghgReportId: parseInt(reportId),
+            category: item.category,
+            itemName: item.itemName,
+            emissionValue: parseFloat(item.emissionValue),
+            unit: item.unit || 'tCO2e',
+            dataSource: item.dataSource || undefined,
+          }))
+        );
+      }
+    }
+
+    // Auto-recalculate uncertainty after updating emissions
+    await recalculateUncertainty(reportId);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error('Failed to update report:', error);
+    return {
+      success: false,
+      error: error.response?.data?.message || error.message || 'Unknown error',
+    };
+  }
+};
+
+/**
+ * Recalculate uncertainty for a report
+ * Should be called after updating emissions data
+ */
+export const recalculateUncertainty = async (reportId: string): Promise<{ success: boolean; error?: string }> => {
+  try {
+    await api.put(`/ghg-reports/${reportId}/recalculate-uncertainty`);
+    return { success: true };
+  } catch (error: any) {
+    console.error('Failed to recalculate uncertainty:', error);
+    return {
+      success: false,
+      error: error.response?.data?.message || error.message || 'Unknown error',
+    };
   }
 };

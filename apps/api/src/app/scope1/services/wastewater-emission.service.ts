@@ -96,4 +96,10 @@ export class WastewaterEmissionService {
       updatedAt: record.updatedAt,
     };
   }
+
+  async deleteByReport(ghgReportId: bigint) {
+    return this.prisma.domesticWastewaterEmission.deleteMany({
+      where: { ghgReportId },
+    });
+  }
 }

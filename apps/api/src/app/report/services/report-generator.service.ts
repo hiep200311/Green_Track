@@ -165,23 +165,171 @@ export class ReportGeneratorService {
     // ==========================================
     // SECTION 5: PHẠM VI NHẬN DIỆN NGUỒN PHÁT THẢI
     // ==========================================
-    const emissionScopes = report.ghgEmissionScopes.map((es, idx) => ({
-      es_stt: idx + 1,
-      es_scope: es.scope === '1' ? 'Phạm vi 1' : es.scope === '2' ? 'Phạm vi 2' : 'Phạm vi 3',
-      es_category: this.getCategoryLabel(es.category),
-      es_source_name: es.sourceName || '(Không có)',
-      es_activity: es.activityOrEquipment || '',
-      es_ghg_emitted: es.ghgEmitted,
-    }));
+    // Helper function để xác định scope đúng dựa trên category
+    const getCorrectScope = (category: string, originalScope: string): string => {
+      // Scope 1: đốt cháy cố định, di động, rò rỉ ga lạnh, nước thải
+      if (
+        category.includes('stationary') ||
+        category.includes('mobile') ||
+        category.includes('fugitive') ||
+        category.includes('wastewater')
+      ) {
+        return '1';
+      }
+      // Scope 2: tiêu thụ điện
+      if (category.includes('electricity')) {
+        return '2';
+      }
+      // Scope 3: các nguồn gián tiếp khác
+      if (
+        category.includes('transport') ||
+        category.includes('org-products') ||
+        category.includes('external') ||
+        category.includes('other')
+      ) {
+        return '3';
+      }
+      // Fallback: sử dụng giá trị gốc
+      return originalScope;
+    };
+
+    const emissionScopes = report.ghgEmissionScopes.map((es, idx) => {
+      const correctedScope = getCorrectScope(es.category, es.scope);
+      return {
+        es_stt: idx + 1,
+        es_scope: correctedScope === '1' ? 'Phạm vi 1' : correctedScope === '2' ? 'Phạm vi 2' : 'Phạm vi 3',
+        es_category: this.getCategoryLabel(es.category),
+        es_source_name: this.getSourceNameLabel(es.sourceName),
+        es_activity: es.activityOrEquipment || '',
+        es_ghg_emitted: es.ghgEmitted,
+      };
+    });
 
     // Phân nhóm theo scope
     const scope1Sources = emissionScopes.filter(es => es.es_scope === 'Phạm vi 1');
     const scope2Sources = emissionScopes.filter(es => es.es_scope === 'Phạm vi 2');
     const scope3Sources = emissionScopes.filter(es => es.es_scope === 'Phạm vi 3');
 
+    // Chi tiết khí nhà kính phát sinh (với đánh dấu x cho từng loại khí)
+    const ghgDetailScopes = report.ghgEmissionScopes.map((es, idx) => {
+      const ghgEmitted = es.ghgEmitted || '';
+      const correctedScope = getCorrectScope(es.category, es.scope);
+      return {
+        ghg_stt: idx + 1,
+        ghg_source_name: this.getCategoryLabel(es.category),
+        ghg_activity: es.activityOrEquipment || '',
+        ghg_fuel_type: this.getSourceNameLabel(es.sourceName),
+        ghg_co2: ghgEmitted.includes('CO₂') || ghgEmitted.includes('CO2') ? 'x' : '',
+        ghg_ch4: ghgEmitted.includes('CH₄') || ghgEmitted.includes('CH4') ? 'x' : '',
+        ghg_n2o: ghgEmitted.includes('N₂O') || ghgEmitted.includes('N2O') ? 'x' : '',
+        ghg_hfc: ghgEmitted.includes('HFC') ? 'x' : '',
+        ghg_hcfc: ghgEmitted.includes('HCFC') || ghgEmitted.includes('PFC') ? 'x' : '',
+        ghg_sf6: ghgEmitted.includes('SF₆') || ghgEmitted.includes('SF6') ? 'x' : '',
+        ghg_scope: correctedScope === '1' ? 'Phạm vi 1' : correctedScope === '2' ? 'Phạm vi 2' : 'Phạm vi 3',
+      };
+    });
+
+    const ghgDetailScope1 = ghgDetailScopes.filter(g => g.ghg_scope === 'Phạm vi 1');
+    const ghgDetailScope2 = ghgDetailScopes.filter(g => g.ghg_scope === 'Phạm vi 2');
+    const ghgDetailScope3 = ghgDetailScopes.filter(g => g.ghg_scope === 'Phạm vi 3');
+
+    // Bảng STATIONARY_SOURCE - Lấy TẤT CẢ dữ liệu từ GhgEmissionScope (không lọc gì)
+    // Format giống GHG_DETAIL_SCOPE1: TT | Nguồn | Hoạt động | Loại NL | 5 cột khí
+    const stationarySourceTable = report.ghgEmissionScopes
+      .filter(es => es.scope === 'scope1' && es.category.includes('stationary'))
+      .map((es, idx) => {
+        const ghgEmitted = es.ghgEmitted || '';
+        const hfcs = (ghgEmitted.includes('HFC') || ghgEmitted.includes('HCFC')) ? 'x' : '';
+        return {
+          stt: idx + 1,
+          source_name: this.getCategoryLabel(es.category),
+          activity: es.activityOrEquipment || '',
+          fuel_type: this.getSourceNameLabel(es.sourceName),
+          co2: ghgEmitted.includes('CO₂') || ghgEmitted.includes('CO2') ? 'x' : '',
+          ch4: ghgEmitted.includes('CH₄') || ghgEmitted.includes('CH4') ? 'x' : '',
+          n2o: ghgEmitted.includes('N₂O') || ghgEmitted.includes('N2O') ? 'x' : '',
+          hfcs: hfcs,
+          sf6: ghgEmitted.includes('SF₆') || ghgEmitted.includes('SF6') ? 'x' : '',
+        };
+      });
+
+    const mobileSourceTable = report.ghgEmissionScopes
+      .filter(es => es.scope === 'scope1' && es.category.includes('mobile'))
+      .map((es, idx) => {
+        const ghgEmitted = es.ghgEmitted || '';
+        const hfcs = (ghgEmitted.includes('HFC') || ghgEmitted.includes('HCFC')) ? 'x' : '';
+        return {
+          stt: idx + 1,
+          source_name: this.getCategoryLabel(es.category),
+          activity: es.activityOrEquipment || '',
+          fuel_type: this.getSourceNameLabel(es.sourceName),
+          co2: ghgEmitted.includes('CO₂') || ghgEmitted.includes('CO2') ? 'x' : '',
+          ch4: ghgEmitted.includes('CH₄') || ghgEmitted.includes('CH4') ? 'x' : '',
+          n2o: ghgEmitted.includes('N₂O') || ghgEmitted.includes('N2O') ? 'x' : '',
+          hfcs: hfcs,
+          sf6: ghgEmitted.includes('SF₆') || ghgEmitted.includes('SF6') ? 'x' : '',
+        };
+      });
+
+    // REFRIGERANT_SOURCE: Theo hình 1 - Dữ liệu thu thập | Số lượng (cái) | Môi chất | Nguồn dữ liệu
+    const refrigerantSourceTable = report.scope1RefrigerantLeakages.map((rl, idx) => ({
+      stt: idx + 1,
+      equipment_info: rl.sourceName || 'Máy lạnh',  // Dữ liệu thu thập
+      equipment_count: rl.equipmentCount || 0,  // Số lượng (cái)
+      refrigerant_type: this.getRefrigerantLabel(rl.refrigerantType),  // Môi chất (description)
+      data_source: rl.dataSource || 'Thống kê tại sản',  // Nguồn dữ liệu
+    }));
+
+    // REFRIGERANT_RESULT: Theo hình 2 - Kết quả tính toán
+    const refrigerantResultTable = report.scope1RefrigerantLeakages.map((rl, idx) => ({
+      stt: idx + 1,
+      source_name: rl.sourceName || 'Máy lạnh',  // Nguồn phát thải
+      recharge_amount: this.formatNumber(rl.rechargeAmount, 2),  // Khối lượng môi chất lạnh (kg/năm)
+      gwp: this.formatNumber(rl.gwp, 0),  // GWP của chất làm lạnh
+      emission_co2e: this.formatNumber(rl.emissionCo2e, 4),  // Tổng CO2e phát thải (Tấn)
+    }));
+
+    // WASTEWATER_SOURCE: Theo hình 3 - Tháng | Ngày làm việc | Nhân viên | Nước thải (m³) | Phát thải (tCO2e)
+    const wastewaterSourceTable = report.domesticWastewaterEmissions.map((dw) => ({
+      month: dw.month,
+      working_days: dw.workingDays,
+      employee_count: dw.employeeCount,
+      wastewater_volume: this.formatNumber(dw.wastewaterVolume, 2),
+      emission_co2e: this.formatNumber(dw.emissionCo2e, 6),
+    }));
+
+    // WASTEWATER_RESULT: Theo hình 4 - Kết quả tổng hợp
+    const wastewaterResultTable = report.domesticWastewaterEmissions.map((dw) => ({
+      month: dw.month,
+      working_days: dw.workingDays,
+      employee_count: dw.employeeCount,
+      wastewater_volume: this.formatNumber(dw.wastewaterVolume, 2),
+      emission_co2e: this.formatNumber(dw.emissionCo2e, 4),
+    }));
+
+    // ==========================================
+    // SECTION 5D: TEXT SUMMARY - Liệt kê nguồn Scope 1
+    // ==========================================
+    const scope1SummaryText = this.generateScope1SummaryText(
+      report.scope1StationaryCombustions,
+      report.scope1MobileCombustions,
+      report.scope1RefrigerantLeakages,
+      report.domesticWastewaterEmissions
+    );
+
+    // STATIONARY_SUMMARY: Liệt kê chi tiết nguồn đốt cháy cố định
+    const stationarySummaryText = this.generateStationarySummaryText(
+      report.scope1StationaryCombustions
+    );
+
+    // MOBILE_SUMMARY: Liệt kê chi tiết nguồn đốt cháy di động
+    const mobileSummaryText = this.generateMobileSummaryText(
+      report.scope1MobileCombustions
+    );
+
     // ==========================================
     // SECTION 6: SCOPE 1 - ĐỐT CHÁY CỐ ĐỊNH
-    // ==========================================
+    // ===========================================
     const stationaryCombustions = report.scope1StationaryCombustions.map((sc, idx) => ({
       sc_stt: idx + 1,
       sc_fuel_type: sc.fuelEmissionFactor?.fuelType || '',
@@ -302,6 +450,14 @@ export class ReportGeneratorService {
       0
     );
 
+    // ELECTRICITY_RESULT: Theo hình 5 - Tháng | Lượng điện | Hệ số | Phát thải
+    const electricityResultTable = report.scope2ElectricityEmissions.map((ee) => ({
+      month: ee.month,
+      electricity_amount: this.formatNumber(ee.electricityAmount, 3),
+      ef_co2_per_kwh: this.formatNumber(ee.efCo2PerKwh, 4),
+      emission_co2e: this.formatNumber(ee.emissionCo2e, 3),
+    }));
+
     // ==========================================
     // SECTION 11: SCOPE 3 - PHÁT THẢI GIÁN TIẾP KHÁC
     // ==========================================
@@ -355,31 +511,210 @@ export class ReportGeneratorService {
       grand_total_co2e: this.formatNumber(grandTotalCo2e, 4),
     };
 
+    // SUMMARY_RESULT: Theo hình 2 - Bảng tổng hợp kết quả
+    // Group nhiên liệu theo fuelType từ FuelEmissionFactor
+    const stationaryFuelGroups = new Map<string, number>();
+    report.scope1StationaryCombustions.forEach((sc) => {
+      const fuelType = sc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const current = stationaryFuelGroups.get(fuelType) || 0;
+      stationaryFuelGroups.set(fuelType, current + Number(sc.emissionCo2e));
+    });
+
+    const mobileFuelGroups = new Map<string, number>();
+    report.scope1MobileCombustions.forEach((mc) => {
+      const fuelType = mc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const current = mobileFuelGroups.get(fuelType) || 0;
+      mobileFuelGroups.set(fuelType, current + Number(mc.emissionCo2e));
+    });
+
+    // Tạo bảng summary với đầy đủ structure
+    const summaryResultTable = [];
+    let sttCounter = 0;
+
+    // Phạm vi 1 - Header row
+    summaryResultTable.push({
+      stt: '',
+      source_name: 'Phạm vi 1',
+      emission_co2e: this.formatNumber(totalScope1Co2e, 3),
+      percent: this.formatNumber((totalScope1Co2e / grandTotalCo2e) * 100, 2),
+    });
+
+    // Nguồn đốt cháy cố định - Category header
+    if (totalStationaryCo2e > 0) {
+      summaryResultTable.push({
+        stt: '',
+        source_name: 'Nguồn đốt cháy cố định',
+        emission_co2e: this.formatNumber(totalStationaryCo2e, 3),
+        percent: this.formatNumber((totalStationaryCo2e / grandTotalCo2e) * 100, 2),
+      });
+
+      // Chi tiết từng loại nhiên liệu cố định
+      stationaryFuelGroups.forEach((emission, fuelType) => {
+        sttCounter++;
+        summaryResultTable.push({
+          stt: sttCounter.toString(),
+          source_name: `- ${fuelType}`,
+          emission_co2e: this.formatNumber(emission, 3),
+          percent: this.formatNumber((emission / grandTotalCo2e) * 100, 2),
+        });
+      });
+    }
+
+    // Nguồn đốt cháy di động - Category header (nếu có)
+    if (totalMobileCo2e > 0) {
+      summaryResultTable.push({
+        stt: '',
+        source_name: 'Nguồn đốt cháy di động',
+        emission_co2e: this.formatNumber(totalMobileCo2e, 3),
+        percent: this.formatNumber((totalMobileCo2e / grandTotalCo2e) * 100, 2),
+      });
+
+      // Chi tiết từng loại nhiên liệu di động
+      mobileFuelGroups.forEach((emission, fuelType) => {
+        sttCounter++;
+        summaryResultTable.push({
+          stt: sttCounter.toString(),
+          source_name: `- ${fuelType}`,
+          emission_co2e: this.formatNumber(emission, 3),
+          percent: this.formatNumber((emission / grandTotalCo2e) * 100, 2),
+        });
+      });
+    }
+
+    // Nguồn thải phân tán (rò rỉ) - Category header
+    if (totalRefrigerantCo2e > 0) {
+      summaryResultTable.push({
+        stt: '',
+        source_name: 'Nguồn thải phân tán (rò rỉ)',
+        emission_co2e: this.formatNumber(totalRefrigerantCo2e, 3),
+        percent: this.formatNumber((totalRefrigerantCo2e / grandTotalCo2e) * 100, 2),
+      });
+
+      // Group refrigerants by type
+      const refrigerantGroups = new Map<string, number>();
+      report.scope1RefrigerantLeakages.forEach((rl) => {
+        const type = rl.refrigerantType || 'Không xác định';
+        const current = refrigerantGroups.get(type) || 0;
+        refrigerantGroups.set(type, current + Number(rl.emissionCo2e || 0));
+      });
+
+      refrigerantGroups.forEach((emission, type) => {
+        sttCounter++;
+        summaryResultTable.push({
+          stt: sttCounter.toString(),
+          source_name: `- Rò rỉ môi chất làm lạnh (${type})`,
+          emission_co2e: this.formatNumber(emission, 3),
+          percent: this.formatNumber((emission / grandTotalCo2e) * 100, 2),
+        });
+      });
+    }
+
+    // Phát thải từ nước thải sinh hoạt - Category header
+    if (totalWastewaterCo2e > 0) {
+      summaryResultTable.push({
+        stt: '',
+        source_name: 'Phát thải từ nước thải sinh hoạt',
+        emission_co2e: this.formatNumber(totalWastewaterCo2e, 4),
+        percent: this.formatNumber((totalWastewaterCo2e / grandTotalCo2e) * 100, 2),
+      });
+
+      sttCounter++;
+      summaryResultTable.push({
+        stt: sttCounter.toString(),
+        source_name: '- Nước thải sinh hoạt',
+        emission_co2e: this.formatNumber(totalWastewaterCo2e, 4),
+        percent: this.formatNumber((totalWastewaterCo2e / grandTotalCo2e) * 100, 2),
+      });
+    }
+
+    // Phạm vi 2 - Header row
+    summaryResultTable.push({
+      stt: '',
+      source_name: 'Phạm vi 2',
+      emission_co2e: this.formatNumber(totalScope2Co2e, 3),
+      percent: this.formatNumber((totalScope2Co2e / grandTotalCo2e) * 100, 2),
+    });
+
+    sttCounter++;
+    summaryResultTable.push({
+      stt: sttCounter.toString(),
+      source_name: '- Điện lưới quốc gia',
+      emission_co2e: this.formatNumber(totalScope2Co2e, 3),
+      percent: this.formatNumber((totalScope2Co2e / grandTotalCo2e) * 100, 2),
+    });
+
+    // Phạm vi 3 - Header row (nếu có)
+    if (totalScope3Co2e > 0) {
+      summaryResultTable.push({
+        stt: '',
+        source_name: 'Phạm vi 3',
+        emission_co2e: this.formatNumber(totalScope3Co2e, 3),
+        percent: this.formatNumber((totalScope3Co2e / grandTotalCo2e) * 100, 2),
+      });
+
+      // Group Scope3 by category
+      const scope3CategoryGroups = new Map<string, number>();
+      report.scope3IndirectEmissions.forEach((s3) => {
+        const categoryLabel = this.getScope3CategoryLabel(s3.category);
+        const current = scope3CategoryGroups.get(categoryLabel) || 0;
+        scope3CategoryGroups.set(categoryLabel, current + Number(s3.emissionValue));
+      });
+
+      // Chi tiết từng category Scope 3
+      scope3CategoryGroups.forEach((emission, categoryLabel) => {
+        sttCounter++;
+        summaryResultTable.push({
+          stt: sttCounter.toString(),
+          source_name: `- ${categoryLabel}`,
+          emission_co2e: this.formatNumber(emission, 3),
+          percent: this.formatNumber((emission / grandTotalCo2e) * 100, 2),
+        });
+      });
+    }
+
+    // Tổng phát thải (1 + 2 + 3)
+    summaryResultTable.push({
+      stt: '',
+      source_name: 'Tổng phát thải (1 + 2 + 3)',
+      emission_co2e: this.formatNumber(grandTotalCo2e, 1),
+      percent: '100%',
+    });
+
     // ==========================================
     // SECTION 13: ĐÁNH GIÁ ĐỘ KHÔNG CHẮC CHẮN
     // ==========================================
-    const uncertaintyItems = report.reportUncertaintyItems.map((ui, idx) => ({
-      ui_stt: idx + 1,
-      ui_fuel_name: ui.fuelName,
-      ui_emission_category: this.getCategoryLabel(ui.emissionCategory),
-      ui_statistical_method: ui.statisticalMethod,
-      ui_emission_factor_source: ui.emissionFactorSource,
-      ui_m_score: ui.mScore,
-      ui_m_method_desc: ui.mMethod?.description || '',
-      ui_f_score: ui.fScore,
-      ui_f_source_desc: ui.fSource?.description || '',
-      ui_p_score: this.formatNumber(ui.pScore, 4),
-      ui_share_percent_k: this.formatNumber(ui.sharePercentK, 4),
-      ui_u_score: this.formatNumber(ui.uScore, 6),
-    }));
+    // UNCERTAINTY: Theo hình 7 - Hạng mục | Phương pháp | Điểm M | Loại hệ số | Điểm F | P | % KNK | U
+    // Lấy dữ liệu trực tiếp từ reportUncertaintyItems đã tính toán và lưu trong DB
+    
+    // Build uncertainty items từ reportUncertaintyItems (đã có sẵn trong DB)
+    const uncertaintyItems = report.reportUncertaintyItems
+      .sort((a, b) => Number(a.id) - Number(b.id))  // Sort by ID to maintain order
+      .map((ui, idx) => {
+        return {
+          ui_stt: idx + 1,
+          ui_item_name: ui.fuelName,
+          ui_method: ui.mMethod?.description || ui.statisticalMethod || 'Tự thống kê (qua hóa đơn, ghi chép)',
+          ui_m_score: ui.mScore || 3,
+          ui_factor_source: ui.fSource?.description || ui.emissionFactorSource || 'Hệ số phát thải có điều chỉnh theo đặc thù của Quốc gia, khu vực',
+          ui_f_score: ui.fScore || 3,
+          ui_p_score: this.formatNumber(Number(ui.pScore) || 3, 2),
+          ui_share_percent_k: this.formatNumber(Number(ui.sharePercentK), 1),
+          ui_u_score: this.formatUScore(Number(ui.uScore) || 0),
+        };
+      });
 
+    // Tính tổng U score từ các items (từ DB)
     const totalUScore = report.reportUncertaintyItems.reduce(
       (sum, ui) => sum + Number(ui.uScore),
       0
     );
 
+    // Tính điểm trung bình U
+    const averageUScore = uncertaintyItems.length > 0 ? totalUScore / uncertaintyItems.length : 0;
+
     const uncertaintySummary = {
-      total_u_score: this.formatNumber(totalUScore, 4),
+      total_u_score: this.formatNumber(totalUScore, 2),
+      average_u_score: this.formatNumber(averageUScore, 2),
       uncertainty_level: this.getUncertaintyLevel(totalUScore),
     };
 
@@ -428,6 +763,24 @@ export class ReportGeneratorService {
       scope2_source_count: scope2Sources.length,
       scope3_source_count: scope3Sources.length,
 
+      // Section 5B: GHG Detail with gas type markers
+      ghg_detail_scope1: ghgDetailScope1,
+      ghg_detail_scope2: ghgDetailScope2,
+      ghg_detail_scope3: ghgDetailScope3,
+
+      // Section 5C: Simple 2-column sub-tables for each category
+      stationary_source_table: stationarySourceTable,
+      mobile_source_table: mobileSourceTable,
+      refrigerant_source_table: refrigerantSourceTable,
+      refrigerant_result_table: refrigerantResultTable,
+      wastewater_source_table: wastewaterSourceTable,
+      wastewater_result_table: wastewaterResultTable,
+
+      // Section 5D: Text summary for Scope 1 sources
+      scope1_summary_text: scope1SummaryText,
+      stationary_summary_text: stationarySummaryText,
+      mobile_summary_text: mobileSummaryText,
+
       // Section 6-9: Scope 1 Details
       stationary_combustions: stationaryCombustions,
       stationary_combustion_count: stationaryCombustions.length,
@@ -441,6 +794,7 @@ export class ReportGeneratorService {
       // Section 10: Scope 2
       electricity_emissions: electricityEmissions,
       electricity_emission_count: electricityEmissions.length,
+      electricity_result_table: electricityResultTable,
 
       // Section 11: Scope 3
       scope3_emissions: scope3Emissions,
@@ -449,12 +803,38 @@ export class ReportGeneratorService {
 
       // Section 12: Summary
       ...emissionSummary,
+      summary_result_table: summaryResultTable,
 
       // Section 13: Uncertainty
       uncertainty_items: uncertaintyItems,
       uncertainty_item_count: uncertaintyItems.length,
       ...uncertaintySummary,
     };
+  }
+
+  /**
+   * Extract fuel type based on category and source name
+   */
+  private extractFuelType(category: string, sourceName: string | null): string {
+    if (!sourceName) return '';
+
+    // For refrigerant categories, return the refrigerant type (R23, R410A, etc.)
+    if (category.includes('refrigerant') || category.includes('fugitive')) {
+      return sourceName;
+    }
+
+    // For combustion categories, return fuel name
+    if (category.includes('stationary') || category.includes('mobile')) {
+      return sourceName;
+    }
+
+    // For wastewater
+    if (category.includes('wastewater')) {
+      return sourceName;
+    }
+
+    // Default: return source name
+    return sourceName;
   }
 
   // ==========================================
@@ -529,5 +909,194 @@ export class ReportGeneratorService {
     if (uScore <= 10) return 'Tốt (Level 2)';
     if (uScore <= 20) return 'Trung bình (Level 3)';
     return 'Kém (Level 4)';
+  }
+
+  /**
+   * Tạo text summary liệt kê các nguồn Scope 1
+   * Ví dụ: "Xăng A95, dầu DO, LPG (nhiên liệu đốt sử dụng cho nguồn đốt cố định và nguồn đốt di động).
+   *         Môi chất lạnh.
+   *         Nước thải (phát thải CH4) từ xử lý nước thải."
+   */
+  private generateScope1SummaryText(
+    stationaryCombustions: any[],
+    mobileCombustions: any[],
+    refrigerantLeakages: any[],
+    wastewaterEmissions: any[]
+  ): string {
+    const lines: string[] = [];
+
+    // 1. Thu thập nhiên liệu từ đốt cháy cố định và di động
+    const fuelTypes = new Set<string>();
+    stationaryCombustions.forEach(sc => {
+      if (sc.fuelEmissionFactor?.fuelType) {
+        fuelTypes.add(sc.fuelEmissionFactor.fuelType);
+      }
+    });
+    mobileCombustions.forEach(mc => {
+      if (mc.fuelEmissionFactor?.fuelType) {
+        fuelTypes.add(mc.fuelEmissionFactor.fuelType);
+      }
+    });
+
+    if (fuelTypes.size > 0) {
+      const fuelList = Array.from(fuelTypes).join(', ');
+      lines.push(`${fuelList} (nhiên liệu đốt sử dụng cho nguồn đốt cố định và nguồn đốt di động).`);
+    }
+
+    // 2. Môi chất lạnh
+    if (refrigerantLeakages.length > 0) {
+      lines.push('Môi chất lạnh.');
+    }
+
+    // 3. Nước thải
+    if (wastewaterEmissions.length > 0) {
+      lines.push('Nước thải (phát thải CH₄) từ xử lý nước thải.');
+    }
+
+    return lines.join('\n');
+  }
+
+  /**
+   * Tạo text chi tiết cho nguồn đốt cháy cố định
+   * Group theo fuel type và liệt kê mục đích sử dụng
+   * Ví dụ: "- Dầu DO sử dụng cho sản xuất (lò hơi), máy bơm chữa cháy và máy phát điện."
+   */
+  private generateStationarySummaryText(stationaryCombustions: any[]): string {
+    // Group theo fuel type
+    const fuelGroups = new Map<string, Set<string>>();
+    
+    stationaryCombustions.forEach(sc => {
+      const fuelType = sc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const purpose = sc.dataSource || sc.sourceName || 'hoạt động chung';
+      
+      if (!fuelGroups.has(fuelType)) {
+        fuelGroups.set(fuelType, new Set());
+      }
+      fuelGroups.get(fuelType)!.add(purpose);
+    });
+
+    // Tạo text cho từng fuel type
+    const lines: string[] = [];
+    fuelGroups.forEach((purposes, fuelType) => {
+      const purposeList = Array.from(purposes).join(', ');
+      lines.push(`- ${fuelType} sử dụng cho ${purposeList}.`);
+    });
+
+    return lines.join('\n');
+  }
+
+  /**
+   * Tạo text chi tiết cho nguồn đốt cháy di động
+   * Ví dụ: "- Xăng sử dụng cho vận chuyển."
+   */
+  private generateMobileSummaryText(mobileCombustions: any[]): string {
+    // Group theo fuel type
+    const fuelGroups = new Map<string, Set<string>>();
+    
+    mobileCombustions.forEach(mc => {
+      const fuelType = mc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const purpose = mc.dataSource || mc.sourceName || 'vận chuyển';
+      
+      if (!fuelGroups.has(fuelType)) {
+        fuelGroups.set(fuelType, new Set());
+      }
+      fuelGroups.get(fuelType)!.add(purpose);
+    });
+
+    // Tạo text cho từng fuel type
+    const lines: string[] = [];
+    fuelGroups.forEach((purposes, fuelType) => {
+      const purposeList = Array.from(purposes).join(', ');
+      lines.push(`- ${fuelType} sử dụng cho ${purposeList}.`);
+    });
+
+    return lines.join('\n');
+  }
+
+  /**
+   * Dịch refrigerantType từ mã code sang description đầy đủ
+   */
+  private getRefrigerantLabel(refrigerantType: string): string {
+    const labels: Record<string, string> = {
+      'R22': 'R-22',
+      'R32': 'R-32',
+      'R134a': 'R-134a',
+      'R(134a)': 'R-134a',
+      'R410A': 'R-410A',
+      'R404A': 'R-404A',
+      'R407C': 'R-407C',
+      'R23': 'R-23',
+      'R123': 'R-123',
+      'R125': 'R-125',
+      'R143a': 'R-143a',
+      'R(143a)': 'R-143a',
+      'R41': 'R-41',
+      'R152A': 'R-152A',
+      'CO2': 'CO₂',
+    };
+    return labels[refrigerantType] || refrigerantType;
+  }
+
+  /**
+   * Dịch sourceName từ mã code sang tiếng Việt
+   */
+  private getSourceNameLabel(sourceName: string | null): string {
+    if (!sourceName) return '(Không có)';
+    
+    const labels: Record<string, string> = {
+      // Nhiên liệu đốt cháy
+      'diesel': 'Dầu diesel (DO)',
+      'gasoline': 'Xăng',
+      'lpg': 'Gas LPG',
+      'natural-gas': 'Khí tự nhiên',
+      'coal': 'Than đá',
+      'biomass': 'Sinh khối',
+      'fuel-oil': 'Dầu FO',
+      
+      // Môi chất lạnh
+      'R22': 'R22',
+      'R32': 'R32',
+      'R134a': 'R134a',
+      'R410A': 'R410A',
+      'R404A': 'R404A',
+      'R407C': 'R407C',
+      
+      // Điện
+      'electricity': 'Điện lưới quốc gia',
+      'grid-electricity': 'Điện lưới quốc gia',
+      
+      // Nước thải
+      'domestic-wastewater': 'Nước thải sinh hoạt',
+      'wastewater': 'Nước thải',
+      
+      // Category labels (nếu sourceName lưu category)
+      'stationary-combustion': 'Đốt cháy cố định',
+      'mobile-combustion': 'Đốt cháy di động',
+      'fugitive': 'Rò rỉ môi chất lạnh',
+      'transportation-services': 'Dịch vụ vận tải',
+      'org-products': 'Sử dụng sản phẩm của tổ chức',
+      'external-products': 'Sử dụng sản phẩm bên ngoài',
+      'other-sources': 'Các nguồn khác',
+    };
+    
+    // Nếu có mapping, dùng mapping
+    if (labels[sourceName.toLowerCase()]) {
+      return labels[sourceName.toLowerCase()];
+    }
+    
+    // Nếu không có, trả về sourceName gốc (có thể đã là tiếng Việt)
+    return sourceName;
+  }
+
+  /**
+   * Format U score theo quy tắc:
+   * - Nếu U < 0.01: hiển thị 0.0
+   * - Nếu U >= 0.01: làm tròn 1 chữ số thập phân
+   */
+  private formatUScore(uScore: number): string {
+    if (uScore < 0.01) {
+      return '0.0';
+    }
+    return uScore.toFixed(1);
   }
 }

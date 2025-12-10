@@ -46,6 +46,7 @@ export interface Scope3EmissionItem {
   itemName: string; // Mô tả ngắn: "Vận tải thuê ngoài", "Chôn lấp rác thuê ngoài"
   emissionValue: string; // Giá trị phát thải user tự nhập (tCO2e)
   unit: string; // Default 'tCO2e'
+  dataSource?: string; // Nguồn dữ liệu
 }
 
 // Emission Source Identification (Phạm vi nhận diện nguồn phát thải)

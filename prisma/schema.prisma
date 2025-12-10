@@ -610,6 +610,7 @@ model Scope3IndirectEmission {
 
   emissionValue  Decimal        @map("emission_value") @db.Decimal(20, 6)  // Giá trị phát thải user nhập (tCO2e)
   unit           String         @default("tCO2e") @db.VarChar(20)  // Đơn vị, mặc định 'tCO2e'
+  dataSource     String?        @map("data_source") @db.VarChar(100)  // Nguồn dữ liệu
 
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")

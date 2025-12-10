@@ -50,4 +50,9 @@ export class GhgReportController {
   async remove(@Param('id') id: string): Promise<void> {
     return this.ghgReportService.remove(id);
   }
+
+  @Put(':id/recalculate-uncertainty')
+  async recalculateUncertainty(@Param('id') id: string): Promise<any> {
+    return this.ghgReportService.recalculateUncertainty(id);
+  }
 }

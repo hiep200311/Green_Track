@@ -121,47 +121,70 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
       <div className="bg-slate-50 p-5 rounded-lg border border-slate-200">
         <div className="flex items-center gap-2 mb-4">
           <Image className="text-slate-700" size={20} />
-          <h3 className="text-lg font-semibold text-slate-900">Quy trình sản xuất</h3>
+          <h3 className="text-lg font-semibold text-slate-900">Quy trình sản xuất ({form.productionProcesses?.length || 0})</h3>
         </div>
-        {(form.productionImageUrl || form.productionImage) && (
-          <img 
-            src={
-              form.productionImageUrl 
-                ? (form.productionImageUrl.startsWith('http') ? form.productionImageUrl : `http://localhost:3000${form.productionImageUrl}`)
-                : (form.productionImage ? URL.createObjectURL(form.productionImage) : '')
-            } 
-            alt="Production process" 
-            className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-          />
+        {form.productionProcesses && form.productionProcesses.length > 0 ? (
+          <div className="space-y-4">
+            {form.productionProcesses.map((process, idx) => (
+              <div key={idx} className="bg-white p-4 rounded-lg border border-slate-200">
+                <h4 className="text-sm font-semibold text-slate-700 mb-2">Quy trình {idx + 1}</h4>
+                {(process.imageUrl || process.image) && (
+                  <img 
+                    src={
+                      process.imageUrl 
+                        ? (process.imageUrl.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)
+                        : (process.image ? URL.createObjectURL(process.image) : '')
+                    } 
+                    alt={`Production process ${idx + 1}`} 
+                    className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                )}
+                <p className="text-slate-700 text-sm whitespace-pre-wrap">
+                  {process.description || "Không có mô tả."}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-slate-600 text-sm">Chưa có quy trình sản xuất nào.</p>
         )}
-        <p className="text-slate-700 text-sm whitespace-pre-wrap">
-          {form.productionDescription || "Không có mô tả."}
-        </p>
       </div>
 
       {/* Section 5: Wastewater Treatment */}
-      {form.hasWastewaterTreatment && (
+      {form.wastewaterProcesses && form.wastewaterProcesses.length > 0 && (
         <div className="bg-slate-50 p-5 rounded-lg border border-slate-200">
           <div className="flex items-center gap-2 mb-4">
             <Droplets className="text-slate-700" size={20} />
-            <h3 className="text-lg font-semibold text-slate-900">Hệ thống xử lý nước thải</h3>
+            <h3 className="text-lg font-semibold text-slate-900">Công trình xử lý ({form.wastewaterProcesses.length})</h3>
           </div>
-          {(form.wastewaterTreatmentImageUrl || form.wastewaterTreatmentImage) && (
-            <img 
-              src={
-                form.wastewaterTreatmentImageUrl
-                  ? (form.wastewaterTreatmentImageUrl.startsWith('http') ? form.wastewaterTreatmentImageUrl : `http://localhost:3000${form.wastewaterTreatmentImageUrl}`)
-                  : (form.wastewaterTreatmentImage ? URL.createObjectURL(form.wastewaterTreatmentImage) : '')
-              } 
-              alt="Wastewater treatment" 
-              className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-            />
-          )}
-          <p className="text-slate-700 text-sm whitespace-pre-wrap">
-            {form.wastewaterTreatmentDescription || "Không có mô tả."}
-          </p>
+          <div className="space-y-4">
+            {form.wastewaterProcesses.map((process, idx) => (
+              <div key={idx} className="bg-white p-4 rounded-lg border border-slate-200">
+                <h4 className="text-sm font-semibold text-slate-700 mb-2">
+                  Công trình {idx + 1} - {process.treatmentType === 'WASTEWATER' ? 'Xử lý nước thải' : 
+                    process.treatmentType === 'AIR_EMISSION' ? 'Xử lý khí thải' : 
+                    process.treatmentType === 'SOLID_WASTE' ? 'Xử lý chất thải rắn' : 
+                    process.customTreatmentType || process.treatmentType}
+                </h4>
+                {(process.imageUrl || process.image) && (
+                  <img 
+                    src={
+                      process.imageUrl
+                        ? (process.imageUrl.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)
+                        : (process.image ? URL.createObjectURL(process.image) : '')
+                    } 
+                    alt={`Treatment process ${idx + 1}`} 
+                    className="w-full max-w-md h-48 object-contain bg-white rounded border border-slate-200 mb-3"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                )}
+                <p className="text-slate-700 text-sm whitespace-pre-wrap">
+                  {process.description || "Không có mô tả."}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

@@ -32,6 +32,7 @@ export class Scope3IndirectEmissionService {
         itemName: dto.itemName,
         emissionValue: new Decimal(dto.emissionValue),
         unit: dto.unit || 'tCO2e',
+        dataSource: dto.dataSource,
       },
     });
 
@@ -61,6 +62,7 @@ export class Scope3IndirectEmissionService {
             itemName: dto.itemName,
             emissionValue: new Decimal(dto.emissionValue),
             unit: dto.unit || 'tCO2e',
+            dataSource: dto.dataSource,
           },
         })
       )
@@ -83,6 +85,7 @@ export class Scope3IndirectEmissionService {
     if (dto.itemName !== undefined) updateData.itemName = dto.itemName;
     if (dto.emissionValue !== undefined) updateData.emissionValue = new Decimal(dto.emissionValue);
     if (dto.unit !== undefined) updateData.unit = dto.unit;
+    if (dto.dataSource !== undefined) updateData.dataSource = dto.dataSource;
 
     const record = await this.prisma.scope3IndirectEmission.update({
       where: { id: BigInt(id) },
@@ -175,6 +178,7 @@ export class Scope3IndirectEmissionService {
       itemName: record.itemName,
       emissionValue: record.emissionValue.toString(),
       unit: record.unit,
+      dataSource: record.dataSource,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     };

@@ -25,6 +25,14 @@ export class ReportConstructionItemController {
     return this.reportConstructionItemService.create(dto);
   }
 
+  @Post('bulk')
+  createBulk(@Body() body: { ghgReportId: string; items: any[] }) {
+    return this.reportConstructionItemService.createBulk(
+      BigInt(body.ghgReportId),
+      body.items
+    );
+  }
+
   @Get('report/:ghgReportId')
   findAllByReport(@Param('ghgReportId', ParseIntPipe) ghgReportId: number) {
     return this.reportConstructionItemService.findAllByReport(
@@ -43,6 +51,11 @@ export class ReportConstructionItemController {
     @Body() dto: UpdateReportConstructionItemDto
   ) {
     return this.reportConstructionItemService.update(BigInt(id), dto);
+  }
+
+  @Delete('report/:ghgReportId')
+  removeByReport(@Param('ghgReportId', ParseIntPipe) ghgReportId: number) {
+    return this.reportConstructionItemService.removeByReport(BigInt(ghgReportId));
   }
 
   @Delete(':id')

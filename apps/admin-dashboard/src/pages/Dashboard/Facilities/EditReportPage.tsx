@@ -17,6 +17,7 @@ import OutputTab from "./AddFacility/OutputTab";
 
 // Services
 import { api } from "../../../services/api";
+import { updateCompleteReport } from "../../../services/facility.service";
 
 const EditReportPage: React.FC = () => {
   const navigate = useNavigate();
@@ -41,18 +42,24 @@ const EditReportPage: React.FC = () => {
     facilityName: "", capacity: "", address: "", businessLicense: "",
     repName: "", repDob: "", repNationality: "Việt Nam", repTitle: "", repContactAddress: "",
     machineList: [],
-    productionImage: null,
-    productionImageUrl: undefined,
-    productionDescription: "",
-    hasWastewaterTreatment: false,
-    wastewaterTreatmentImage: null,
-    wastewaterTreatmentImageUrl: undefined,
-    wastewaterTreatmentDescription: "",
+    
+    // Production processes (array)
+    productionProcesses: [],
+    
+    // Wastewater processes (array)
+    wastewaterProcesses: [],
     
     // REPORT-LEVEL DATA
     landArea: "", boundaryMethod: 'OPERATIONAL_CONTROL', projectLocation: "", reportBoundaryDescription: "", 
     emissionSources: [],
-    workerCount: "", designCapacity: "", initialCapital: "",
+    workerCount: "", 
+    workHoursPerShift: "",
+    shiftsPerDay: "",
+    workingDaysPerMonth: "",
+    designCapacity: "", 
+    initialCapital: "",
+    orgChartImage: null,
+    orgChartImageUrl: undefined,
     boundaryEast: "", boundaryWest: "", boundarySouth: "", boundaryNorth: "",
     infrastructureList: [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
     fixedCombustion: [],
@@ -66,7 +73,11 @@ const EditReportPage: React.FC = () => {
   // --- FETCH FULL REPORT DATA ---
   useEffect(() => {
     const loadReportData = async () => {
-      if (!reportId) return;
+      if (!reportId) {
+        console.error('❌ No reportId provided');
+        setIsLoading(false);
+        return;
+      }
 
       setIsLoading(true);
       try {
@@ -79,46 +90,55 @@ const EditReportPage: React.FC = () => {
         setForm(prev => ({
           ...prev,
           // Report metadata
-          selectedFacilityId: data.facilityId,
-          reportYear: data.reportYear,
-          reportPeriodStart: data.periodStart.split('T')[0],
-          reportPeriodEnd: data.periodEnd.split('T')[0],
-          reportControlMethod: data.controlMethod,
+          selectedFacilityId: data.facilityId || facilityId,
+          reportYear: data.reportYear || new Date().getFullYear(),
+          reportPeriodStart: data.periodStart ? data.periodStart.split('T')[0] : `${new Date().getFullYear()}-01-01`,
+          reportPeriodEnd: data.periodEnd ? data.periodEnd.split('T')[0] : `${new Date().getFullYear()}-12-31`,
+          reportControlMethod: data.controlMethod || 'control',
           reportDescription: data.description || '',
 
           // Facility data
-          facilityName: data.facility.name || "",
-          capacity: data.facility.capacity || "",
-          address: data.facility.address || "",
-          businessLicense: data.facility.businessLicense || "",
+          facilityName: data.facility?.name || "",
+          capacity: data.facility?.capacity || "",
+          address: data.facility?.address || "",
+          businessLicense: data.facility?.businessLicense || "",
           
           // Legal representative
-          repName: data.facility.legalRepresentatives?.[0]?.fullName || "",
-          repDob: data.facility.legalRepresentatives?.[0]?.dateOfBirth 
+          repName: data.facility?.legalRepresentatives?.[0]?.fullName || "",
+          repDob: data.facility?.legalRepresentatives?.[0]?.dateOfBirth 
             ? new Date(data.facility.legalRepresentatives[0].dateOfBirth).toISOString().split('T')[0] 
             : "",
-          repNationality: data.facility.legalRepresentatives?.[0]?.nationality || "Việt Nam",
-          repTitle: data.facility.legalRepresentatives?.[0]?.positionTitle || "",
-          repContactAddress: data.facility.legalRepresentatives?.[0]?.contactAddress || "",
+          repNationality: data.facility?.legalRepresentatives?.[0]?.nationality || "Việt Nam",
+          repTitle: data.facility?.legalRepresentatives?.[0]?.positionTitle || "",
+          repContactAddress: data.facility?.legalRepresentatives?.[0]?.contactAddress || "",
           
           // Equipment
-          machineList: data.facility.equipments?.map((eq: any) => ({
-            name: eq.equipmentName,
+          machineList: data.facility?.equipments?.map((eq: any) => ({
+            name: eq.equipmentName || "",
             brand: eq.brand || "",
             capacity: eq.capacity || "",
             fuelType: eq.fuelType || "",
-            quantity: eq.quantity?.toString() || "",
+            quantity: eq.quantity?.toString() || "1",
             notes: eq.notes || "",
           })) || [],
           
-          // Production process
-          productionImageUrl: data.facility.productionProcess?.processImageUrl,
-          productionDescription: data.facility.productionProcess?.description || "",
+          // Production processes (array - backend returns singular object)
+          productionProcesses: data.facility?.productionProcess ? [{
+            id: data.facility.productionProcess.id?.toString(),
+            image: null,
+            imageUrl: data.facility.productionProcess.processImageUrl || undefined,
+            description: data.facility.productionProcess.description || "",
+          }] : [],
           
-          // Wastewater treatment
-          hasWastewaterTreatment: data.facility.wastewaterTreatmentProcess?.hasTreatment || false,
-          wastewaterTreatmentImageUrl: data.facility.wastewaterTreatmentProcess?.processImageUrl,
-          wastewaterTreatmentDescription: data.facility.wastewaterTreatmentProcess?.description || "",
+          // Wastewater processes (array - backend returns singular object)
+          wastewaterProcesses: data.facility?.wastewaterTreatmentProcess ? [{
+            id: data.facility.wastewaterTreatmentProcess.id?.toString(),
+            treatmentType: data.facility.wastewaterTreatmentProcess.treatmentType || 'WASTEWATER',
+            hasTreatment: data.facility.wastewaterTreatmentProcess.hasTreatment || false,
+            image: null,
+            imageUrl: data.facility.wastewaterTreatmentProcess.processImageUrl || undefined,
+            description: data.facility.wastewaterTreatmentProcess.description || "",
+          }] : [],
 
           // Report scale
           landArea: data.reportScale?.facilityAreaM2?.toString() || "",
@@ -126,6 +146,10 @@ const EditReportPage: React.FC = () => {
           projectLocation: data.reportScale?.projectLocation || "",
           reportBoundaryDescription: data.reportScale?.emissionBoundaryDesc || "",
           workerCount: data.reportScale?.laborCount?.toString() || "",
+          workHoursPerShift: data.reportScale?.workHoursPerShift?.toString() || "",
+          shiftsPerDay: data.reportScale?.shiftsPerDay?.toString() || "",
+          workingDaysPerMonth: data.reportScale?.workingDaysPerMonth?.toString() || "",
+          orgChartImageUrl: data.reportScale?.orgChartImageUrl || undefined,
           designCapacity: data.reportScale?.designCapacity || "",
           initialCapital: data.reportScale?.initialCharterCapital?.toString() || "",
 
@@ -137,22 +161,22 @@ const EditReportPage: React.FC = () => {
 
           // Infrastructure
           infrastructureList: data.reportConstructionItems?.map((item: any) => ({
-            name: item.itemName,
+            name: item.itemName || "",
             area: item.areaM2?.toString() || "",
           })) || [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
 
           // Scope 1 - Stationary combustion
           fixedCombustion: data.scope1StationaryCombustions?.map((item: any) => ({
-            fuelType: item.fuelType,
-            unit: item.unit,
+            fuelType: item.fuelType || "",
+            unit: item.unit || "",
             activityData: item.amount?.toString() || "",
             dataSource: item.dataSource || "",
           })) || [],
 
           // Scope 1 - Mobile combustion
           mobileCombustion: data.scope1MobileCombustions?.map((item: any) => ({
-            fuelType: item.fuelType,
-            unit: item.unit,
+            fuelType: item.fuelType || "",
+            unit: item.unit || "",
             activityData: item.amount?.toString() || "",
             dataSource: item.dataSource || "",
           })) || [],
@@ -160,7 +184,7 @@ const EditReportPage: React.FC = () => {
           // Scope 1 - Refrigerant leakage
           fugitiveEmissions: data.scope1RefrigerantLeakages?.map((item: any) => ({
             sourceName: item.sourceName || "",
-            refrigerant: item.refrigerantType,
+            refrigerant: item.refrigerantType || "",
             topUpAmount: item.rechargeAmount?.toString() || "",
             quantity: item.equipmentCount?.toString() || "1",
             dataSource: item.dataSource || "",
@@ -189,11 +213,19 @@ const EditReportPage: React.FC = () => {
 
           // Emission sources
           emissionSources: data.ghgEmissionScopes?.map((item: any) => ({
-            scope: item.scope,
-            category: item.category,
+            scope: item.scope || "scope1",
+            category: item.category || "",
             source: item.sourceName || "",
-            ghgType: item.ghgEmitted || "",
+            ghg: item.ghgEmitted || "",
             activity: item.activityOrEquipment || "",
+          })) || [],
+
+          // Scope 3 Emissions
+          scope3Emissions: data.scope3IndirectEmissions?.map((item: any) => ({
+            category: item.category || "CAT3_TRANSPORT",
+            itemName: item.itemName || "",
+            emissionValue: item.emissionValue?.toString() || "",
+            unit: item.unit || "tCO2e",
           })) || [],
         }));
 
@@ -350,10 +382,24 @@ const EditReportPage: React.FC = () => {
   };
 
   const handleSave = async () => {
-    // TODO: Implement update API call
-    console.log('Update report data:', form);
-    console.log('Emission results:', results);
-    alert('🚧 Update API chưa implement');
+    if (!reportId || !facilityId) {
+      alert('❌ Thiếu thông tin báo cáo hoặc cơ sở');
+      return;
+    }
+
+    try {
+      const result = await updateCompleteReport(reportId, facilityId, form);
+
+      if (result.success) {
+        alert('✅ Cập nhật báo cáo thành công!');
+        navigate('/facilities');
+      } else {
+        alert(`❌ Lỗi khi cập nhật: ${result.error}`);
+      }
+    } catch (error: any) {
+      console.error('Error updating report:', error);
+      alert(`❌ Lỗi: ${error.message || 'Unknown error'}`);
+    }
   };
 
   if (isLoading) {

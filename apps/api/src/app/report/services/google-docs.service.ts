@@ -155,7 +155,45 @@ export class GoogleDocsService {
   }
 
   /**
+   * Xóa marker khỏi document (khi không có dữ liệu cho bảng)
+   */
+  async removeMarker(docId: string, marker: string): Promise<void> {
+    try {
+      const markerPosition = await this.findMarkerPosition(docId, marker);
+      if (markerPosition === null) {
+        this.logger.log(`ℹ️ Marker ${marker} not found, nothing to remove`);
+        return;
+      }
+
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: {
+          requests: [
+            {
+              deleteContentRange: {
+                range: {
+                  startIndex: markerPosition,
+                  endIndex: markerPosition + marker.length,
+                },
+              },
+            },
+          ],
+        },
+      });
+
+      this.logger.log(`🗑️ Removed marker ${marker}`);
+    } catch (error) {
+      this.logger.warn(`⚠️ Failed to remove marker ${marker}:`, error.message);
+    }
+  }
+
+  /**
    * Insert table tại vị trí marker
+   * 
+   * Chiến lược mới:
+   * 1. Xóa marker và insert table
+   * 2. Fetch document để lấy table structure tại vị trí vừa insert
+   * 3. Fill data từ cuối lên đầu để tránh index shift
    */
   async insertTableAtMarker(
     docId: string,
@@ -171,9 +209,12 @@ export class GoogleDocsService {
         return;
       }
 
-      // 2. Tạo requests
-      const requests = [
-        // Xóa marker
+      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
+      this.logger.log(`📊 Creating table: ${headers.length} columns x ${rows.length + 1} rows`);
+
+      // 2. Xóa marker và insert table trong 1 batch
+      const createTableRequests = [
+        // Xóa marker trước
         {
           deleteContentRange: {
             range: {
@@ -182,7 +223,7 @@ export class GoogleDocsService {
             },
           },
         },
-        // Insert table
+        // Insert table tại vị trí marker (sau khi xóa)
         {
           insertTable: {
             rows: rows.length + 1, // +1 cho header
@@ -196,11 +237,22 @@ export class GoogleDocsService {
 
       await this.docs.documents.batchUpdate({
         documentId: docId,
-        requestBody: { requests },
+        requestBody: { requests: createTableRequests },
       });
 
-      // 3. Điền dữ liệu vào table (cần fetch lại document để có table structure)
-      await this.fillTableData(docId, markerPosition, headers, rows);
+      this.logger.log(`✅ Table structure created, now filling data...`);
+
+      // 3. Fetch document và tìm table tại vị trí vừa insert
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+
+      if (!table) {
+        this.logger.warn('⚠️ Table not found after insertion');
+        return;
+      }
+
+      // 4. Điền dữ liệu vào table
+      await this.fillTableDataDirect(docId, table, headers, rows);
 
       this.logger.log(`✅ Inserted table at ${marker} (${rows.length} rows)`);
     } catch (error) {
@@ -210,90 +262,114 @@ export class GoogleDocsService {
   }
 
   /**
-   * Điền dữ liệu vào table
+   * Tìm table tại vị trí gần với insertPosition
+   * Table sẽ được insert tại hoặc gần vị trí marker
    */
-  private async fillTableData(
+  private findTableAtPosition(content: any[], insertPosition: number): any {
+    // Tìm table có startIndex gần với insertPosition nhất
+    let closestTable = null;
+    let closestDistance = Infinity;
+
+    for (const element of content) {
+      if (element.table) {
+        const distance = Math.abs(element.startIndex - insertPosition);
+        this.logger.debug(`🔍 Table found at ${element.startIndex}, distance from ${insertPosition}: ${distance}`);
+        // Table phải ở gần vị trí insert (trong khoảng 200 characters để đảm bảo tìm được)
+        if (distance < closestDistance && distance < 200) {
+          closestTable = element.table;
+          closestDistance = distance;
+        }
+      }
+    }
+
+    if (closestTable) {
+      this.logger.log(`✅ Found table at distance ${closestDistance} from position ${insertPosition}`);
+    } else {
+      this.logger.warn(`⚠️ No table found near position ${insertPosition}`);
+    }
+
+    return closestTable;
+  }
+
+  /**
+   * Điền dữ liệu trực tiếp vào table đã biết
+   * Sử dụng chiến lược insert từ cuối lên đầu
+   */
+  private async fillTableDataDirect(
     docId: string,
-    tableStartIndex: number,
+    table: any,
     headers: string[],
     rows: any[][]
   ): Promise<void> {
     try {
-      // Fetch document để lấy table structure
-      const doc = await this.docs.documents.get({ documentId: docId });
-      const content = doc.data.body.content;
+      // Thu thập tất cả cells cần fill
+      const cells: Array<{
+        startIndex: number;
+        text: string;
+        isHeader: boolean;
+      }> = [];
 
-      // Tìm table
-      let table = null;
-      for (const element of content) {
-        if (
-          element.table &&
-          element.startIndex >= tableStartIndex &&
-          element.startIndex < tableStartIndex + 100
-        ) {
-          table = element.table;
-          break;
+      // Thu thập header cells
+      const headerRow = table.tableRows[0];
+      headers.forEach((header, colIndex) => {
+        if (header && header.trim()) {
+          const cell = headerRow.tableCells[colIndex];
+          if (cell && cell.content && cell.content[0]) {
+            cells.push({
+              startIndex: cell.content[0].startIndex,
+              text: header,
+              isHeader: true,
+            });
+          }
         }
-      }
+      });
 
-      if (!table) {
-        this.logger.warn('⚠️ Table not found after insertion');
+      // Thu thập data cells
+      rows.forEach((row, rowIndex) => {
+        const tableRow = table.tableRows[rowIndex + 1];
+        if (!tableRow) return;
+
+        row.forEach((cellValue, colIndex) => {
+          const text = this.formatValue(cellValue);
+          if (text && text.trim()) {
+            const cell = tableRow.tableCells[colIndex];
+            if (cell && cell.content && cell.content[0]) {
+              cells.push({
+                startIndex: cell.content[0].startIndex,
+                text,
+                isHeader: false,
+              });
+            }
+          }
+        });
+      });
+
+      if (cells.length === 0) {
+        this.logger.log('No cells to fill');
         return;
       }
 
-      const requests = [];
+      // Sắp xếp theo startIndex giảm dần (từ cuối lên đầu)
+      cells.sort((a, b) => b.startIndex - a.startIndex);
 
-      // Fill header row
-      const headerRow = table.tableRows[0];
-      headers.forEach((header, colIndex) => {
-        const cell = headerRow.tableCells[colIndex];
-        const cellStartIndex = cell.content[0].startIndex;
+      // Tạo insert requests
+      const insertRequests = cells.map((cell) => ({
+        insertText: {
+          location: { index: cell.startIndex },
+          text: cell.text,
+        },
+      }));
 
-        requests.push({
-          insertText: {
-            location: { index: cellStartIndex },
-            text: header,
-          },
-        });
-
-        // Bold header
-        requests.push({
-          updateTextStyle: {
-            range: {
-              startIndex: cellStartIndex,
-              endIndex: cellStartIndex + header.length,
-            },
-            textStyle: {
-              bold: true,
-            },
-            fields: 'bold',
-          },
-        });
+      // Execute insert requests
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests: insertRequests },
       });
 
-      // Fill data rows
-      rows.forEach((row, rowIndex) => {
-        const tableRow = table.tableRows[rowIndex + 1];
-        row.forEach((cellValue, colIndex) => {
-          const cell = tableRow.tableCells[colIndex];
-          const cellStartIndex = cell.content[0].startIndex;
-          const text = this.formatValue(cellValue);
+      // Style header row (bold)
+      await this.styleTableHeaders(docId, headers.length, rows.length + 1);
 
-          requests.push({
-            insertText: {
-              location: { index: cellStartIndex },
-              text: text,
-            },
-          });
-        });
-      });
-
-      if (requests.length > 0) {
-        await this.docs.documents.batchUpdate({
-          documentId: docId,
-          requestBody: { requests },
-        });
-      }
+      this.logger.log(`✅ Filled ${cells.length} cells`);
     } catch (error) {
       this.logger.error('❌ Failed to fill table data:', error.message);
       throw error;
@@ -301,7 +377,76 @@ export class GoogleDocsService {
   }
 
   /**
-   * Insert table với header grouping (cho Emission Sources)
+   * Style header row của table cuối cùng được thao tác
+   */
+  private async styleTableHeaders(
+    docId: string,
+    columnCount: number,
+    rowCount: number
+  ): Promise<void> {
+    try {
+      // Fetch lại document để lấy index mới
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const content = doc.data.body.content;
+
+      // Tìm table với kích thước khớp (table vừa fill data)
+      let targetTable = null;
+      for (const element of content) {
+        if (
+          element.table &&
+          element.table.tableRows.length === rowCount &&
+          element.table.tableRows[0].tableCells.length === columnCount
+        ) {
+          targetTable = element.table;
+        }
+      }
+
+      if (!targetTable) return;
+
+      const styleRequests = [];
+      const headerRow = targetTable.tableRows[0];
+
+      for (const cell of headerRow.tableCells) {
+        if (cell && cell.content) {
+          for (const contentElement of cell.content) {
+            if (contentElement.paragraph && contentElement.paragraph.elements) {
+              for (const textElement of contentElement.paragraph.elements) {
+                if (textElement.textRun && textElement.textRun.content.trim()) {
+                  styleRequests.push({
+                    updateTextStyle: {
+                      range: {
+                        startIndex: textElement.startIndex,
+                        endIndex: textElement.endIndex,
+                      },
+                      textStyle: { bold: true },
+                      fields: 'bold',
+                    },
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (styleRequests.length > 0) {
+        await this.docs.documents.batchUpdate({
+          documentId: docId,
+          requestBody: { requests: styleRequests },
+        });
+      }
+    } catch (error) {
+      this.logger.warn('⚠️ Failed to style headers:', error.message);
+    }
+  }
+
+  /**
+   * Insert table với header grouping (cho Emission Sources, GHG Detail, etc.)
+   * 
+   * Sử dụng cùng chiến lược như insertTableAtMarker:
+   * - Insert từ cuối lên đầu để tránh index shift
+   * 
+   * @param tableHeaders - Mảng header cho bảng (linh hoạt số cột)
    */
   async insertGroupedTable(
     docId: string,
@@ -309,7 +454,8 @@ export class GoogleDocsService {
     groups: Array<{
       header: string;
       rows: any[][];
-    }>
+    }>,
+    tableHeaders?: string[]
   ): Promise<void> {
     try {
       const markerPosition = await this.findMarkerPosition(docId, marker);
@@ -319,7 +465,13 @@ export class GoogleDocsService {
       }
 
       // Calculate total rows
-      let totalRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0); // +1 cho header của mỗi group
+      const totalRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0); // +1 cho header của mỗi group
+      
+      // Sử dụng headers được truyền vào hoặc headers mặc định
+      const headers = tableHeaders || ['Phân loại', 'Nguồn phát thải', 'Hoạt động/thiết bị', 'GHG phát sinh'];
+
+      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
+      this.logger.log(`📊 Creating grouped table: ${headers.length} columns x ${totalRows + 1} rows`);
 
       const requests = [
         // Xóa marker
@@ -335,7 +487,7 @@ export class GoogleDocsService {
         {
           insertTable: {
             rows: totalRows + 1, // +1 cho table header
-            columns: 4, // Phân loại, Nguồn, Hoạt động, GHG
+            columns: headers.length,
             location: {
               index: markerPosition,
             },
@@ -348,8 +500,17 @@ export class GoogleDocsService {
         requestBody: { requests },
       });
 
+      // Fetch document và tìm table tại vị trí vừa insert
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+
+      if (!table) {
+        this.logger.warn('⚠️ Grouped table not found after insertion');
+        return;
+      }
+
       // Fill grouped data
-      await this.fillGroupedTableData(docId, markerPosition, groups);
+      await this.fillGroupedTableDataDirect(docId, table, headers, groups, totalRows + 1);
 
       this.logger.log(`✅ Inserted grouped table at ${marker}`);
     } catch (error) {
@@ -359,123 +520,147 @@ export class GoogleDocsService {
   }
 
   /**
-   * Điền dữ liệu grouped table
+   * Insert table với row tổng cộng ở cuối
    */
-  private async fillGroupedTableData(
+  async insertTableWithTotalRow(
     docId: string,
-    tableStartIndex: number,
-    groups: Array<{ header: string; rows: any[][] }>
+    marker: string,
+    headers: string[],
+    rows: any[][],
+    totalRow: any[]
   ): Promise<void> {
     try {
-      const doc = await this.docs.documents.get({ documentId: docId });
-      const content = doc.data.body.content;
+      // Thêm row tổng cộng vào cuối
+      const allRows = [...rows, totalRow];
+      
+      // Sử dụng insertTableAtMarker với rows đã bao gồm total
+      await this.insertTableAtMarker(docId, marker, headers, allRows);
+      
+      // TODO: Style row tổng cộng (bold) nếu cần
+    } catch (error) {
+      this.logger.error(`❌ Failed to insert table with total row at ${marker}:`, error.message);
+      throw error;
+    }
+  }
 
-      let table = null;
-      for (const element of content) {
-        if (
-          element.table &&
-          element.startIndex >= tableStartIndex &&
-          element.startIndex < tableStartIndex + 100
-        ) {
-          table = element.table;
-          break;
-        }
-      }
+  /**
+   * Điền dữ liệu grouped table trực tiếp vào table đã biết
+   */
+  private async fillGroupedTableDataDirect(
+    docId: string,
+    table: any,
+    tableHeaders: string[],
+    groups: Array<{ header: string; rows: any[][] }>,
+    expectedRowCount: number
+  ): Promise<void> {
+    try {
+      // Thu thập tất cả cells cần fill
+      const cells: Array<{
+        rowIndex: number;
+        colIndex: number;
+        startIndex: number;
+        text: string;
+        isHeader: boolean;
+        isGroupHeader: boolean;
+      }> = [];
 
-      if (!table) return;
-
-      const requests = [];
       let currentRowIndex = 0;
 
-      // Fill table header
-      const headers = ['Phân loại', 'Nguồn phát thải', 'Hoạt động/thiết bị', 'GHG phát sinh'];
+      // Thu thập table header cells
       const headerRow = table.tableRows[currentRowIndex];
-      headers.forEach((header, colIndex) => {
-        const cell = headerRow.tableCells[colIndex];
-        const cellStartIndex = cell.content[0].startIndex;
-        requests.push({
-          insertText: {
-            location: { index: cellStartIndex },
-            text: header,
-          },
-        });
-        requests.push({
-          updateTextStyle: {
-            range: {
-              startIndex: cellStartIndex,
-              endIndex: cellStartIndex + header.length,
-            },
-            textStyle: { bold: true },
-            fields: 'bold',
-          },
-        });
+      tableHeaders.forEach((header, colIndex) => {
+        if (header && header.trim()) {
+          const cell = headerRow.tableCells[colIndex];
+          if (cell && cell.content && cell.content[0]) {
+            cells.push({
+              rowIndex: currentRowIndex,
+              colIndex,
+              startIndex: cell.content[0].startIndex,
+              text: header,
+              isHeader: true,
+              isGroupHeader: false,
+            });
+          }
+        }
       });
 
       currentRowIndex++;
 
-      // Fill groups
+      // Thu thập group data
       for (const group of groups) {
-        // Group header row (merge cells)
+        // Group header row
         const groupHeaderRow = table.tableRows[currentRowIndex];
-        const firstCell = groupHeaderRow.tableCells[0];
-        const cellStartIndex = firstCell.content[0].startIndex;
-
-        requests.push({
-          insertText: {
-            location: { index: cellStartIndex },
-            text: group.header,
-          },
-        });
-
-        requests.push({
-          updateTextStyle: {
-            range: {
-              startIndex: cellStartIndex,
-              endIndex: cellStartIndex + group.header.length,
-            },
-            textStyle: {
-              bold: true,
-              backgroundColor: { color: { rgbColor: { red: 0.88, green: 0.88, blue: 0.88 } } },
-            },
-            fields: 'bold,backgroundColor',
-          },
-        });
-
-        // Merge cells (Note: Google Docs API không support merge trực tiếp, cần workaround)
+        if (groupHeaderRow) {
+          const firstCell = groupHeaderRow.tableCells[0];
+          if (firstCell && firstCell.content && firstCell.content[0]) {
+            cells.push({
+              rowIndex: currentRowIndex,
+              colIndex: 0,
+              startIndex: firstCell.content[0].startIndex,
+              text: group.header,
+              isHeader: false,
+              isGroupHeader: true,
+            });
+          }
+        }
 
         currentRowIndex++;
 
         // Data rows
         for (const row of group.rows) {
           const tableRow = table.tableRows[currentRowIndex];
-          row.forEach((cellValue, colIndex) => {
-            const cell = tableRow.tableCells[colIndex];
-            const cellStartIndex = cell.content[0].startIndex;
-            const text = this.formatValue(cellValue);
+          if (!tableRow) {
+            currentRowIndex++;
+            continue;
+          }
 
-            requests.push({
-              insertText: {
-                location: { index: cellStartIndex },
-                text: text,
-              },
-            });
+          row.forEach((cellValue, colIndex) => {
+            const text = this.formatValue(cellValue);
+            if (text && text.trim()) {
+              const cell = tableRow.tableCells[colIndex];
+              if (cell && cell.content && cell.content[0]) {
+                cells.push({
+                  rowIndex: currentRowIndex,
+                  colIndex,
+                  startIndex: cell.content[0].startIndex,
+                  text,
+                  isHeader: false,
+                  isGroupHeader: false,
+                });
+              }
+            }
           });
 
           currentRowIndex++;
         }
       }
 
-      if (requests.length > 0) {
-        // Split into chunks (API có giới hạn số requests/batch)
-        const chunkSize = 100;
-        for (let i = 0; i < requests.length; i += chunkSize) {
-          const chunk = requests.slice(i, i + chunkSize);
-          await this.docs.documents.batchUpdate({
-            documentId: docId,
-            requestBody: { requests: chunk },
-          });
-        }
+      if (cells.length === 0) {
+        this.logger.log('No cells to fill in grouped table');
+        return;
       }
+
+      // Sắp xếp theo startIndex giảm dần (từ cuối lên đầu)
+      cells.sort((a, b) => b.startIndex - a.startIndex);
+
+      // Tạo insert requests
+      const insertRequests = cells.map((cell) => ({
+        insertText: {
+          location: { index: cell.startIndex },
+          text: cell.text,
+        },
+      }));
+
+      // Execute insert requests
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests: insertRequests },
+      });
+
+      // Style headers và group headers
+      await this.styleGroupedTableHeaders(docId, tableHeaders.length, expectedRowCount, groups);
+
+      this.logger.log(`✅ Filled ${cells.length} cells in grouped table`);
     } catch (error) {
       this.logger.error('❌ Failed to fill grouped table:', error.message);
       throw error;
@@ -483,7 +668,114 @@ export class GoogleDocsService {
   }
 
   /**
+   * Style headers cho grouped table
+   */
+  private async styleGroupedTableHeaders(
+    docId: string,
+    columnCount: number,
+    rowCount: number,
+    groups: Array<{ header: string; rows: any[][] }>
+  ): Promise<void> {
+    try {
+      // Fetch lại document để lấy index mới
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const content = doc.data.body.content;
+
+      // Tìm table với kích thước khớp
+      let tableAfterInsert = null;
+      for (const element of content) {
+        if (
+          element.table &&
+          element.table.tableRows.length === rowCount &&
+          element.table.tableRows[0].tableCells.length === columnCount
+        ) {
+          tableAfterInsert = element.table;
+        }
+      }
+
+      if (!tableAfterInsert) return;
+
+      const styleRequests = [];
+
+      // Style table header row (bold)
+      const headerRowAfterInsert = tableAfterInsert.tableRows[0];
+      for (const cell of headerRowAfterInsert.tableCells) {
+        if (cell && cell.content) {
+          for (const contentElement of cell.content) {
+            if (contentElement.paragraph && contentElement.paragraph.elements) {
+              for (const textElement of contentElement.paragraph.elements) {
+                if (textElement.textRun && textElement.textRun.content.trim()) {
+                  styleRequests.push({
+                    updateTextStyle: {
+                      range: {
+                        startIndex: textElement.startIndex,
+                        endIndex: textElement.endIndex,
+                      },
+                      textStyle: { bold: true },
+                      fields: 'bold',
+                    },
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Style group header rows (bold + background)
+      let rowIdx = 1;
+      for (const group of groups) {
+        const groupRow = tableAfterInsert.tableRows[rowIdx];
+        if (groupRow) {
+          const firstCell = groupRow.tableCells[0];
+          if (firstCell && firstCell.content) {
+            for (const contentElement of firstCell.content) {
+              if (contentElement.paragraph && contentElement.paragraph.elements) {
+                for (const textElement of contentElement.paragraph.elements) {
+                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                    styleRequests.push({
+                      updateTextStyle: {
+                        range: {
+                          startIndex: textElement.startIndex,
+                          endIndex: textElement.endIndex,
+                        },
+                        textStyle: {
+                          bold: true,
+                          backgroundColor: {
+                            color: { rgbColor: { red: 0.88, green: 0.88, blue: 0.88 } },
+                          },
+                        },
+                        fields: 'bold,backgroundColor',
+                      },
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+        rowIdx += group.rows.length + 1;
+      }
+
+      if (styleRequests.length > 0) {
+        // Split into chunks nếu cần
+        const chunkSize = 100;
+        for (let i = 0; i < styleRequests.length; i += chunkSize) {
+          const chunk = styleRequests.slice(i, i + chunkSize);
+          await this.docs.documents.batchUpdate({
+            documentId: docId,
+            requestBody: { requests: chunk },
+          });
+        }
+      }
+    } catch (error) {
+      this.logger.warn('⚠️ Failed to style grouped table headers:', error.message);
+    }
+  }
+
+  /**
    * Insert image tại marker
+   * Google Docs API yêu cầu URL phải publicly accessible hoặc image phải được upload lên Drive
    */
   async insertImageAtMarker(
     docId: string,
@@ -494,6 +786,97 @@ export class GoogleDocsService {
       const markerPosition = await this.findMarkerPosition(docId, marker);
       if (markerPosition === null) {
         this.logger.warn(`⚠️ Image marker not found: ${marker}`);
+        return;
+      }
+
+      // Convert relative URL to absolute URL
+      const absoluteImageUrl = this.convertToAbsoluteUrl(imageUrl);
+      this.logger.log(`📷 Processing image: ${imageUrl} -> ${absoluteImageUrl}`);
+      
+      let finalImageUrl: string | null = null;
+
+      // BẮT BUỘC phải download và upload lên Drive
+      // Google Docs không chấp nhận localhost URLs
+      try {
+        const axios = require('axios');
+        const { Readable } = require('stream');
+        
+        // Download image từ absolute URL
+        this.logger.log(`⬇️ Downloading image from: ${absoluteImageUrl}`);
+        const response = await axios.get(absoluteImageUrl, { 
+          responseType: 'arraybuffer',
+          timeout: 15000,
+          validateStatus: (status: number) => status === 200,
+          maxRedirects: 5,
+        });
+        
+        const imageBuffer = Buffer.from(response.data);
+        this.logger.log(`✅ Downloaded ${imageBuffer.length} bytes`);
+        
+        // Detect file extension from URL or content-type
+        const contentType = response.headers['content-type'] || 'image/jpeg';
+        const ext = this.getImageExtension(absoluteImageUrl, contentType);
+        const fileName = `report_image_${Date.now()}.${ext}`;
+        
+        // Convert Buffer to Readable Stream (required by Google Drive API)
+        const bufferStream = new Readable();
+        bufferStream.push(imageBuffer);
+        bufferStream.push(null); // End of stream
+        
+        // Upload image to Drive - PHẢI upload vào Shared Drive folder
+        // Service Account không có quota riêng, phải dùng folder đã share
+        const outputFolderId = process.env.GOOGLE_DRIVE_OUTPUT_FOLDER_ID;
+        if (!outputFolderId) {
+          throw new Error('GOOGLE_DRIVE_OUTPUT_FOLDER_ID is not configured');
+        }
+        
+        this.logger.log(`⬆️ Uploading to Drive folder ${outputFolderId} as: ${fileName}`);
+        const driveFile = await this.drive.files.create({
+          requestBody: {
+            name: fileName,
+            parents: [outputFolderId],
+          },
+          media: {
+            mimeType: contentType,
+            body: bufferStream,
+          },
+          fields: 'id, name',
+          supportsAllDrives: true,  // Support Shared Drives
+        });
+
+        this.logger.log(`✅ Drive file created: ${driveFile.data.id}`);
+
+        // Make the file publicly readable
+        await this.drive.permissions.create({
+          fileId: driveFile.data.id,
+          requestBody: {
+            role: 'reader',
+            type: 'anyone',
+          },
+          supportsAllDrives: true,  // Support Shared Drives
+        });
+
+        // Get public URL from Drive
+        finalImageUrl = `https://drive.google.com/uc?export=view&id=${driveFile.data.id}`;
+        this.logger.log(`✅ Image uploaded to Drive: ${finalImageUrl}`);
+        
+      } catch (uploadError) {
+        this.logger.error(`❌ Failed to upload image to Drive: ${uploadError.message}`);
+        if (uploadError.response) {
+          this.logger.error(`HTTP ${uploadError.response.status}: ${uploadError.response.statusText}`);
+        }
+        // Nếu không upload được lên Drive → SKIP image này, không insert
+        this.logger.warn(`⚠️ Skipping image insertion for ${marker} - cannot upload to Drive`);
+        
+        // Xóa marker để không bị lỗi template
+        await this.removeMarker(docId, marker);
+        return;
+      }
+
+      // Nếu không có finalImageUrl (không nên xảy ra) → skip
+      if (!finalImageUrl) {
+        this.logger.warn(`⚠️ No valid image URL for ${marker}, skipping`);
+        await this.removeMarker(docId, marker);
         return;
       }
 
@@ -513,7 +896,7 @@ export class GoogleDocsService {
             location: {
               index: markerPosition,
             },
-            uri: imageUrl,
+            uri: finalImageUrl,
             objectSize: {
               height: {
                 magnitude: 300,
@@ -536,8 +919,71 @@ export class GoogleDocsService {
       this.logger.log(`✅ Inserted image at ${marker}`);
     } catch (error) {
       this.logger.error(`❌ Failed to insert image at ${marker}:`, error.message);
-      // Don't throw, just log
+      if (error.response?.data) {
+        this.logger.error(`API Error details:`, JSON.stringify(error.response.data, null, 2));
+      }
+      throw error; // Throw để caller biết có lỗi
     }
+  }
+
+  /**
+   * Get parent folder của document
+   */
+  private async getDocumentParentFolder(docId: string): Promise<string> {
+    try {
+      const file = await this.drive.files.get({
+        fileId: docId,
+        fields: 'parents',
+      });
+      return file.data.parents?.[0] || 'root';
+    } catch (error) {
+      this.logger.warn(`Could not get parent folder, using root`);
+      return 'root';
+    }
+  }
+
+  /**
+   * Convert relative URL to absolute URL
+   */
+  private convertToAbsoluteUrl(url: string): string {
+    if (!url) return url;
+    const trimmed = url.trim();
+    
+    // Already absolute
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    
+    // Relative path - convert to absolute
+    if (trimmed.startsWith('/')) {
+      const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3000';
+      return `${apiBaseUrl}${trimmed}`;
+    }
+    
+    return trimmed;
+  }
+
+  /**
+   * Get image file extension from URL or content-type
+   */
+  private getImageExtension(url: string, contentType: string): string {
+    // Try to get from URL first
+    const urlMatch = url.match(/\.(jpg|jpeg|png|gif|webp|bmp)$/i);
+    if (urlMatch) {
+      return urlMatch[1].toLowerCase();
+    }
+    
+    // Get from content-type
+    const typeMap: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/gif': 'gif',
+      'image/webp': 'webp',
+      'image/bmp': 'bmp',
+    };
+    
+    return typeMap[contentType.toLowerCase()] || 'jpg';
   }
 
   /**
@@ -832,5 +1278,829 @@ export class GoogleDocsService {
       });
     }
     return String(value);
+  }
+
+  /**
+   * Insert grouped table với merge cells cho group headers
+   * 
+   * Đây là phiên bản cải tiến cho bảng EMISSION_SOURCES (Hình 1)
+   * - Merge cells cho group header row
+   * - Merge vertical cells cho cột "Phân loại" nếu giống nhau
+   */
+  async insertGroupedTableWithMerge(
+    docId: string,
+    marker: string,
+    groups: Array<{
+      header: string;
+      rows: any[][];
+    }>,
+    tableHeaders: string[]
+  ): Promise<void> {
+    try {
+      const markerPosition = await this.findMarkerPosition(docId, marker);
+      if (markerPosition === null) {
+        this.logger.warn(`⚠️ Marker not found: ${marker}`);
+        return;
+      }
+
+      // Calculate total rows
+      const totalRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0); // +1 cho header của mỗi group
+      const columnCount = tableHeaders.length;
+
+      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
+      this.logger.log(`📊 Creating grouped table with merge: ${columnCount} columns x ${totalRows + 1} rows`);
+
+      const requests = [
+        // Xóa marker
+        {
+          deleteContentRange: {
+            range: {
+              startIndex: markerPosition,
+              endIndex: markerPosition + marker.length,
+            },
+          },
+        },
+        // Insert table
+        {
+          insertTable: {
+            rows: totalRows + 1, // +1 cho table header
+            columns: columnCount,
+            location: {
+              index: markerPosition,
+            },
+          },
+        },
+      ];
+
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests },
+      });
+
+      // Fetch document và tìm table tại vị trí vừa insert
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+
+      if (!table) {
+        this.logger.warn('⚠️ Grouped table not found after insertion');
+        return;
+      }
+
+      // Fill grouped data (không merge vertical cells cho giờ)
+      await this.fillGroupedTableDataDirect(docId, table, tableHeaders, groups, totalRows + 1);
+
+      // Merge group header cells
+      await this.mergeGroupHeaderCells(docId, marker, tableHeaders.length, groups);
+
+      this.logger.log(`✅ Inserted grouped table with merge at ${marker}`);
+    } catch (error) {
+      this.logger.error(`❌ Failed to insert grouped table with merge:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Merge các cell trong group header row (merge toàn bộ row thành 1 cell)
+   */
+  private async mergeGroupHeaderCells(
+    docId: string,
+    marker: string,
+    columnCount: number,
+    groups: Array<{ header: string; rows: any[][] }>
+  ): Promise<void> {
+    try {
+      // Fetch document mới nhất
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const content = doc.data.body.content;
+
+      // Tìm table (phải tìm dựa trên kích thước đúng)
+      const totalRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0) + 1;
+      let targetTable = null;
+      let tableStartIndex = 0;
+
+      for (const element of content) {
+        if (
+          element.table &&
+          element.table.tableRows.length === totalRows &&
+          element.table.tableRows[0].tableCells.length === columnCount
+        ) {
+          targetTable = element.table;
+          tableStartIndex = element.startIndex;
+        }
+      }
+
+      if (!targetTable) {
+        this.logger.warn('⚠️ Table not found for merging');
+        return;
+      }
+
+      const mergeRequests = [];
+
+      // Tính toán vị trí của các group header rows
+      let currentRowIdx = 1; // Skip table header
+      for (const group of groups) {
+        // Merge tất cả cells trong row này thành 1 cell
+        if (columnCount > 1) {
+          mergeRequests.push({
+            mergeTableCells: {
+              tableRange: {
+                tableCellLocation: {
+                  tableStartLocation: { index: tableStartIndex },
+                  rowIndex: currentRowIdx,
+                  columnIndex: 0,
+                },
+                rowSpan: 1,
+                columnSpan: columnCount,
+              },
+            },
+          });
+        }
+        currentRowIdx += group.rows.length + 1;
+      }
+
+      if (mergeRequests.length > 0) {
+        await this.docs.documents.batchUpdate({
+          documentId: docId,
+          requestBody: { requests: mergeRequests },
+        });
+        this.logger.log(`✅ Merged ${mergeRequests.length} group header rows`);
+      }
+    } catch (error) {
+      this.logger.warn('⚠️ Failed to merge group header cells:', error.message);
+    }
+  }
+
+  /**
+   * Insert table với 2 row headers (cho GHG_DETAIL - Hình 2, GHG_DETAIL_SCOPE1 - Hình 5)
+   * 
+   * Cấu trúc:
+   * - Row 1: Header chính với một số cột merge
+   * - Row 2: Sub-headers
+   * - Sau đó là group headers + data rows
+   */
+  async insertTableWithTwoRowHeader(
+    docId: string,
+    marker: string,
+    headerRow1: Array<{ text: string; colspan: number }>,
+    headerRow2: string[],
+    groups: Array<{
+      header: string;
+      rows: any[][];
+    }>
+  ): Promise<void> {
+    try {
+      const markerPosition = await this.findMarkerPosition(docId, marker);
+      if (markerPosition === null) {
+        this.logger.warn(`⚠️ Marker not found: ${marker}`);
+        return;
+      }
+
+      // Calculate dimensions
+      const columnCount = headerRow2.length;
+      const totalDataRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0); // +1 cho header của mỗi group
+      const totalRows = 2 + totalDataRows; // 2 header rows + data
+
+      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
+      this.logger.log(`📊 Creating table with 2-row header: ${columnCount} columns x ${totalRows} rows`);
+
+      const requests = [
+        // Xóa marker
+        {
+          deleteContentRange: {
+            range: {
+              startIndex: markerPosition,
+              endIndex: markerPosition + marker.length,
+            },
+          },
+        },
+        // Insert table
+        {
+          insertTable: {
+            rows: totalRows,
+            columns: columnCount,
+            location: {
+              index: markerPosition,
+            },
+          },
+        },
+      ];
+
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests },
+      });
+
+      // Fetch document và tìm table
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+
+      if (!table) {
+        this.logger.warn('⚠️ Table not found after insertion');
+        return;
+      }
+
+      // Fill data
+      await this.fillTwoRowHeaderTableData(docId, table, headerRow1, headerRow2, groups, totalRows);
+
+      // Merge cells
+      await this.mergeTwoRowHeaderCells(docId, columnCount, totalRows, headerRow1, groups);
+
+      this.logger.log(`✅ Inserted table with 2-row header at ${marker}`);
+    } catch (error) {
+      this.logger.error(`❌ Failed to insert table with 2-row header:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Fill dữ liệu cho bảng 2-row header
+   */
+  private async fillTwoRowHeaderTableData(
+    docId: string,
+    table: any,
+    headerRow1: Array<{ text: string; colspan: number }>,
+    headerRow2: string[],
+    groups: Array<{ header: string; rows: any[][] }>,
+    totalRows: number
+  ): Promise<void> {
+    try {
+      const cells: Array<{
+        startIndex: number;
+        text: string;
+        isHeader: boolean;
+        isGroupHeader: boolean;
+      }> = [];
+
+      // Row 0: Header row 1 (chỉ fill text vào cell đầu của mỗi merge group)
+      let colIdx = 0;
+      for (const headerItem of headerRow1) {
+        if (headerItem.text && headerItem.text.trim()) {
+          const cell = table.tableRows[0].tableCells[colIdx];
+          if (cell && cell.content && cell.content[0]) {
+            cells.push({
+              startIndex: cell.content[0].startIndex,
+              text: headerItem.text,
+              isHeader: true,
+              isGroupHeader: false,
+            });
+          }
+        }
+        colIdx += headerItem.colspan;
+      }
+
+      // Row 1: Header row 2
+      headerRow2.forEach((header, idx) => {
+        if (header && header.trim()) {
+          const cell = table.tableRows[1].tableCells[idx];
+          if (cell && cell.content && cell.content[0]) {
+            cells.push({
+              startIndex: cell.content[0].startIndex,
+              text: header,
+              isHeader: true,
+              isGroupHeader: false,
+            });
+          }
+        }
+      });
+
+      // Group data (starting from row 2)
+      let currentRowIndex = 2;
+      for (const group of groups) {
+        // Group header
+        const groupHeaderRow = table.tableRows[currentRowIndex];
+        if (groupHeaderRow) {
+          const firstCell = groupHeaderRow.tableCells[0];
+          if (firstCell && firstCell.content && firstCell.content[0]) {
+            cells.push({
+              startIndex: firstCell.content[0].startIndex,
+              text: group.header,
+              isHeader: false,
+              isGroupHeader: true,
+            });
+          }
+        }
+        currentRowIndex++;
+
+        // Data rows
+        for (const row of group.rows) {
+          const tableRow = table.tableRows[currentRowIndex];
+          if (!tableRow) {
+            currentRowIndex++;
+            continue;
+          }
+
+          row.forEach((cellValue, idx) => {
+            const text = this.formatValue(cellValue);
+            if (text && text.trim()) {
+              const cell = tableRow.tableCells[idx];
+              if (cell && cell.content && cell.content[0]) {
+                cells.push({
+                  startIndex: cell.content[0].startIndex,
+                  text,
+                  isHeader: false,
+                  isGroupHeader: false,
+                });
+              }
+            }
+          });
+
+          currentRowIndex++;
+        }
+      }
+
+      if (cells.length === 0) return;
+
+      // Sort và insert
+      cells.sort((a, b) => b.startIndex - a.startIndex);
+
+      const insertRequests = cells.map((cell) => ({
+        insertText: {
+          location: { index: cell.startIndex },
+          text: cell.text,
+        },
+      }));
+
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests: insertRequests },
+      });
+
+      this.logger.log(`✅ Filled ${cells.length} cells in 2-row header table`);
+    } catch (error) {
+      this.logger.error('❌ Failed to fill 2-row header table:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Merge cells cho bảng 2-row header
+   */
+  private async mergeTwoRowHeaderCells(
+    docId: string,
+    columnCount: number,
+    totalRows: number,
+    headerRow1: Array<{ text: string; colspan: number }>,
+    groups: Array<{ header: string; rows: any[][] }>
+  ): Promise<void> {
+    try {
+      // Fetch document mới nhất
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const content = doc.data.body.content;
+
+      // Tìm table
+      let targetTable = null;
+      let tableStartIndex = 0;
+
+      for (const element of content) {
+        if (
+          element.table &&
+          element.table.tableRows.length === totalRows &&
+          element.table.tableRows[0].tableCells.length === columnCount
+        ) {
+          targetTable = element.table;
+          tableStartIndex = element.startIndex;
+        }
+      }
+
+      if (!targetTable) {
+        this.logger.warn('⚠️ Table not found for merging');
+        return;
+      }
+
+      const mergeRequests = [];
+
+      // Merge cells trong header row 1 (theo colspan)
+      let colIdx = 0;
+      for (const headerItem of headerRow1) {
+        if (headerItem.colspan > 1) {
+          mergeRequests.push({
+            mergeTableCells: {
+              tableRange: {
+                tableCellLocation: {
+                  tableStartLocation: { index: tableStartIndex },
+                  rowIndex: 0,
+                  columnIndex: colIdx,
+                },
+                rowSpan: 1,
+                columnSpan: headerItem.colspan,
+              },
+            },
+          });
+        }
+        colIdx += headerItem.colspan;
+      }
+
+      // Merge group header rows
+      let currentRowIdx = 2; // Skip 2 header rows
+      for (const group of groups) {
+        if (columnCount > 1) {
+          mergeRequests.push({
+            mergeTableCells: {
+              tableRange: {
+                tableCellLocation: {
+                  tableStartLocation: { index: tableStartIndex },
+                  rowIndex: currentRowIdx,
+                  columnIndex: 0,
+                },
+                rowSpan: 1,
+                columnSpan: columnCount,
+              },
+            },
+          });
+        }
+        currentRowIdx += group.rows.length + 1;
+      }
+
+      if (mergeRequests.length > 0) {
+        await this.docs.documents.batchUpdate({
+          documentId: docId,
+          requestBody: { requests: mergeRequests },
+        });
+        this.logger.log(`✅ Merged ${mergeRequests.length} cell ranges`);
+      }
+
+      // Style headers
+      await this.styleTwoRowHeaderTable(docId, columnCount, totalRows, groups);
+    } catch (error) {
+      this.logger.warn('⚠️ Failed to merge cells:', error.message);
+    }
+  }
+
+  /**
+   * Style cho bảng 2-row header
+   */
+  private async styleTwoRowHeaderTable(
+    docId: string,
+    columnCount: number,
+    totalRows: number,
+    groups: Array<{ header: string; rows: any[][] }>
+  ): Promise<void> {
+    try {
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const content = doc.data.body.content;
+
+      let targetTable = null;
+      for (const element of content) {
+        if (
+          element.table &&
+          element.table.tableRows.length === totalRows &&
+          element.table.tableRows[0].tableCells.length === columnCount
+        ) {
+          targetTable = element.table;
+        }
+      }
+
+      if (!targetTable) return;
+
+      const styleRequests = [];
+
+      // Style header row 1 & 2 (bold)
+      for (let rowIdx = 0; rowIdx <= 1; rowIdx++) {
+        const headerRow = targetTable.tableRows[rowIdx];
+        for (const cell of headerRow.tableCells) {
+          if (cell && cell.content) {
+            for (const contentElement of cell.content) {
+              if (contentElement.paragraph && contentElement.paragraph.elements) {
+                for (const textElement of contentElement.paragraph.elements) {
+                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                    styleRequests.push({
+                      updateTextStyle: {
+                        range: {
+                          startIndex: textElement.startIndex,
+                          endIndex: textElement.endIndex,
+                        },
+                        textStyle: { bold: true },
+                        fields: 'bold',
+                      },
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Style group headers (bold)
+      let currentRowIdx = 2;
+      for (const group of groups) {
+        const groupRow = targetTable.tableRows[currentRowIdx];
+        if (groupRow) {
+          const firstCell = groupRow.tableCells[0];
+          if (firstCell && firstCell.content) {
+            for (const contentElement of firstCell.content) {
+              if (contentElement.paragraph && contentElement.paragraph.elements) {
+                for (const textElement of contentElement.paragraph.elements) {
+                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                    styleRequests.push({
+                      updateTextStyle: {
+                        range: {
+                          startIndex: textElement.startIndex,
+                          endIndex: textElement.endIndex,
+                        },
+                        textStyle: { bold: true },
+                        fields: 'bold',
+                      },
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+        currentRowIdx += group.rows.length + 1;
+      }
+
+      if (styleRequests.length > 0) {
+        const chunkSize = 100;
+        for (let i = 0; i < styleRequests.length; i += chunkSize) {
+          const chunk = styleRequests.slice(i, i + chunkSize);
+          await this.docs.documents.batchUpdate({
+            documentId: docId,
+            requestBody: { requests: chunk },
+          });
+        }
+      }
+    } catch (error) {
+      this.logger.warn('⚠️ Failed to style 2-row header table:', error.message);
+    }
+  }
+
+  /**
+   * Insert simple table với 2 row header (không có groups) - cho GHG_DETAIL_SCOPE1 riêng
+   */
+  async insertSimpleTableWithTwoRowHeader(
+    docId: string,
+    marker: string,
+    headerRow1: Array<{ text: string; colspan: number }>,
+    headerRow2: string[],
+    rows: any[][]
+  ): Promise<void> {
+    try {
+      const markerPosition = await this.findMarkerPosition(docId, marker);
+      if (markerPosition === null) {
+        this.logger.warn(`⚠️ Marker not found: ${marker}`);
+        return;
+      }
+
+      const columnCount = headerRow2.length;
+      const totalRows = 2 + rows.length; // 2 header rows + data rows
+
+      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
+      this.logger.log(`📊 Creating simple table with 2-row header: ${columnCount} columns x ${totalRows} rows`);
+
+      const requests = [
+        {
+          deleteContentRange: {
+            range: {
+              startIndex: markerPosition,
+              endIndex: markerPosition + marker.length,
+            },
+          },
+        },
+        {
+          insertTable: {
+            rows: totalRows,
+            columns: columnCount,
+            location: { index: markerPosition },
+          },
+        },
+      ];
+
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests },
+      });
+
+      // Fetch table
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+
+      if (!table) {
+        this.logger.warn('⚠️ Table not found after insertion');
+        return;
+      }
+
+      // Fill data
+      await this.fillSimpleTwoRowHeaderTableData(docId, table, headerRow1, headerRow2, rows);
+
+      // Merge header cells
+      await this.mergeSimpleTwoRowHeaderCells(docId, columnCount, totalRows, headerRow1);
+
+      this.logger.log(`✅ Inserted simple table with 2-row header at ${marker}`);
+    } catch (error) {
+      this.logger.error(`❌ Failed to insert simple table with 2-row header:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Fill data cho simple 2-row header table
+   */
+  private async fillSimpleTwoRowHeaderTableData(
+    docId: string,
+    table: any,
+    headerRow1: Array<{ text: string; colspan: number }>,
+    headerRow2: string[],
+    rows: any[][]
+  ): Promise<void> {
+    try {
+      const cells: Array<{ startIndex: number; text: string; isHeader: boolean }> = [];
+
+      // Row 0: Header row 1
+      let colIdx = 0;
+      for (const headerItem of headerRow1) {
+        if (headerItem.text && headerItem.text.trim()) {
+          const cell = table.tableRows[0].tableCells[colIdx];
+          if (cell && cell.content && cell.content[0]) {
+            cells.push({
+              startIndex: cell.content[0].startIndex,
+              text: headerItem.text,
+              isHeader: true,
+            });
+          }
+        }
+        colIdx += headerItem.colspan;
+      }
+
+      // Row 1: Header row 2
+      headerRow2.forEach((header, idx) => {
+        if (header && header.trim()) {
+          const cell = table.tableRows[1].tableCells[idx];
+          if (cell && cell.content && cell.content[0]) {
+            cells.push({
+              startIndex: cell.content[0].startIndex,
+              text: header,
+              isHeader: true,
+            });
+          }
+        }
+      });
+
+      // Data rows
+      rows.forEach((row, rowIndex) => {
+        const tableRow = table.tableRows[rowIndex + 2];
+        if (!tableRow) return;
+
+        row.forEach((cellValue, idx) => {
+          const text = this.formatValue(cellValue);
+          if (text && text.trim()) {
+            const cell = tableRow.tableCells[idx];
+            if (cell && cell.content && cell.content[0]) {
+              cells.push({
+                startIndex: cell.content[0].startIndex,
+                text,
+                isHeader: false,
+              });
+            }
+          }
+        });
+      });
+
+      if (cells.length === 0) return;
+
+      cells.sort((a, b) => b.startIndex - a.startIndex);
+
+      const insertRequests = cells.map((cell) => ({
+        insertText: {
+          location: { index: cell.startIndex },
+          text: cell.text,
+        },
+      }));
+
+      await this.docs.documents.batchUpdate({
+        documentId: docId,
+        requestBody: { requests: insertRequests },
+      });
+
+      this.logger.log(`✅ Filled ${cells.length} cells`);
+    } catch (error) {
+      this.logger.error('❌ Failed to fill simple 2-row header table:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Merge cells cho simple 2-row header table
+   */
+  private async mergeSimpleTwoRowHeaderCells(
+    docId: string,
+    columnCount: number,
+    totalRows: number,
+    headerRow1: Array<{ text: string; colspan: number }>
+  ): Promise<void> {
+    try {
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const content = doc.data.body.content;
+
+      let tableStartIndex = 0;
+      for (const element of content) {
+        if (
+          element.table &&
+          element.table.tableRows.length === totalRows &&
+          element.table.tableRows[0].tableCells.length === columnCount
+        ) {
+          tableStartIndex = element.startIndex;
+          break;
+        }
+      }
+
+      const mergeRequests = [];
+      let colIdx = 0;
+      for (const headerItem of headerRow1) {
+        if (headerItem.colspan > 1) {
+          mergeRequests.push({
+            mergeTableCells: {
+              tableRange: {
+                tableCellLocation: {
+                  tableStartLocation: { index: tableStartIndex },
+                  rowIndex: 0,
+                  columnIndex: colIdx,
+                },
+                rowSpan: 1,
+                columnSpan: headerItem.colspan,
+              },
+            },
+          });
+        }
+        colIdx += headerItem.colspan;
+      }
+
+      if (mergeRequests.length > 0) {
+        await this.docs.documents.batchUpdate({
+          documentId: docId,
+          requestBody: { requests: mergeRequests },
+        });
+      }
+
+      // Style header rows
+      await this.styleSimpleTwoRowHeaderTable(docId, columnCount, totalRows);
+    } catch (error) {
+      this.logger.warn('⚠️ Failed to merge simple 2-row header cells:', error.message);
+    }
+  }
+
+  /**
+   * Style cho simple 2-row header table
+   */
+  private async styleSimpleTwoRowHeaderTable(
+    docId: string,
+    columnCount: number,
+    totalRows: number
+  ): Promise<void> {
+    try {
+      const doc = await this.docs.documents.get({ documentId: docId });
+      const content = doc.data.body.content;
+
+      let targetTable = null;
+      for (const element of content) {
+        if (
+          element.table &&
+          element.table.tableRows.length === totalRows &&
+          element.table.tableRows[0].tableCells.length === columnCount
+        ) {
+          targetTable = element.table;
+        }
+      }
+
+      if (!targetTable) return;
+
+      const styleRequests = [];
+
+      for (let rowIdx = 0; rowIdx <= 1; rowIdx++) {
+        const headerRow = targetTable.tableRows[rowIdx];
+        for (const cell of headerRow.tableCells) {
+          if (cell && cell.content) {
+            for (const contentElement of cell.content) {
+              if (contentElement.paragraph && contentElement.paragraph.elements) {
+                for (const textElement of contentElement.paragraph.elements) {
+                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                    styleRequests.push({
+                      updateTextStyle: {
+                        range: {
+                          startIndex: textElement.startIndex,
+                          endIndex: textElement.endIndex,
+                        },
+                        textStyle: { bold: true },
+                        fields: 'bold',
+                      },
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (styleRequests.length > 0) {
+        await this.docs.documents.batchUpdate({
+          documentId: docId,
+          requestBody: { requests: styleRequests },
+        });
+      }
+    } catch (error) {
+      this.logger.warn('⚠️ Failed to style simple 2-row header table:', error.message);
+    }
   }
 }

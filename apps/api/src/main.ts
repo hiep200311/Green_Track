@@ -3,6 +3,12 @@
  * Production-ready NestJS backend with authentication, validation, and rate limiting
  */
 
+// BigInt serialization - JSON doesn't support BigInt natively
+// This allows BigInt to be serialized to string in JSON responses
+(BigInt.prototype as unknown as { toJSON: () => string }).toJSON = function () {
+  return this.toString();
+};
+
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';

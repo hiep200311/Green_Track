@@ -49,10 +49,20 @@ export class ReportGoogleDocsService {
       await this.replacePlaceholders(newDocId, reportData);
       this.logger.log('✅ Placeholders replaced');
 
+      // 3.5. Replace content sections (Production & Wastewater)
+      this.logger.log('Step 3.5: Replacing content sections...');
+      await this.replaceContentSections(newDocId, reportData);
+      this.logger.log('✅ Content sections replaced');
+
       // 4. Insert tables
       this.logger.log('Step 4: Inserting tables...');
       await this.insertAllTables(newDocId, reportData);
       this.logger.log('✅ Tables inserted');
+
+      // 4.5. Cleanup remaining table placeholders
+      this.logger.log('Step 4.5: Cleaning up remaining placeholders...');
+      await this.cleanupRemainingPlaceholders(newDocId);
+      this.logger.log('✅ Placeholders cleaned up');
 
       // 5. Insert images
       this.logger.log('Step 5: Inserting images...');
@@ -196,15 +206,83 @@ export class ReportGoogleDocsService {
       total_u_score: data.total_u_score,
       uncertainty_level: data.uncertainty_level,
       total_construction_area: data.total_construction_area,
+
+      // Text summaries for Scope 1 sources
+      scope1_summary_text: data.scope1_summary_text || '',
+      stationary_summary_text: data.stationary_summary_text || '',
+      mobile_summary_text: data.mobile_summary_text || '',
     };
 
     await this.googleDocsService.replacePlaceholders(docId, placeholders);
   }
 
   /**
+   * Replace content sections (Production Processes & Wastewater Processes)
+   * These are NOT tables but formatted text with images
+   */
+  private async replaceContentSections(docId: string, data: any): Promise<void> {
+    // Replace {{PRODUCTION_PROCESSES}}
+    if (data.production_processes && data.production_processes.length > 0) {
+      let productionContent = '';
+      
+      data.production_processes.forEach((process, index) => {
+        productionContent += `\nQuy trình ${index + 1}:\n\n`;
+        
+        // Placeholder for image (will be replaced later in insertAllImages step)
+        if (process.prod_image_url) {
+          productionContent += `{{IMAGE:PRODUCTION_PROCESS_${index}}}\n\n`;
+        }
+        
+        productionContent += `Thuyết minh quy trình công nghệ: \n`;
+        productionContent += `${process.prod_description || 'Không có thuyết minh'}\n\n`;
+        
+        if (index < data.production_processes.length - 1) {
+          productionContent += `${'─'.repeat(50)}\n\n`;  // Horizontal line
+        }
+      });
+
+      await this.googleDocsService.replacePlaceholders(docId, {
+        PRODUCTION_PROCESSES: productionContent,
+      });
+    }
+
+    // Replace {{WASTEWATER_PROCESSES}}
+    if (data.wastewater_processes && data.wastewater_processes.length > 0) {
+      let wastewaterContent = '';
+      
+      data.wastewater_processes.forEach((process, index) => {
+        wastewaterContent += `\n2.2.5.${index + 1} ${process.ww_treatment_type}\n`;
+        wastewaterContent += `Trạng thái: ${process.ww_has_treatment ? 'Có xử lý' : 'Không có xử lý'}\n\n`;
+        
+        // Placeholder for image (will be replaced later in insertAllImages step)
+        if (process.ww_image_url) {
+          wastewaterContent += `{{IMAGE:WASTEWATER_PROCESS_${index}}}\n\n`;
+        }
+        
+        wastewaterContent += `Thuyết minh:\n`;
+        wastewaterContent += `${process.ww_description || 'Không có thuyết minh'}\n\n`;
+        
+        if (index < data.wastewater_processes.length - 1) {
+          wastewaterContent += `${'─'.repeat(50)}\n\n`;  // Horizontal line
+        }
+      });
+
+      await this.googleDocsService.replacePlaceholders(docId, {
+        WASTEWATER_PROCESSES: wastewaterContent,
+      });
+    }
+  }
+
+  /**
    * Insert all tables
    */
   private async insertAllTables(docId: string, data: any): Promise<void> {
+    this.logger.log('📊 Starting insertAllTables...');
+    this.logger.log(`📊 Data keys: ${Object.keys(data).join(', ')}`);
+    this.logger.log(`📊 ghg_detail_scope1 count: ${data.ghg_detail_scope1?.length || 0}`);
+    this.logger.log(`📊 scope1_sources count: ${data.scope1_sources?.length || 0}`);
+    this.logger.log(`📊 scope2_sources count: ${data.scope2_sources?.length || 0}`);
+    
     // Equipment
     if (data.equipment_list && data.equipment_list.length > 0) {
       await this.googleDocsService.insertTableAtMarker(
@@ -223,23 +301,35 @@ export class ReportGoogleDocsService {
       );
     }
 
-    // Construction Items
+    // Construction Items - Xóa cột ghi chú và thêm row tổng cộng
     if (data.construction_items && data.construction_items.length > 0) {
-      await this.googleDocsService.insertTableAtMarker(
+      const constructionRows = data.construction_items.map((ci) => [
+        ci.ci_stt,
+        ci.ci_name,
+        ci.ci_area_m2,
+        ci.ci_area_percent,
+      ]);
+      
+      // Thêm row tổng cộng
+      const totalRow = [
+        '',
+        'Tổng cộng',
+        data.total_construction_area,
+        '100',
+      ];
+      
+      await this.googleDocsService.insertTableWithTotalRow(
         docId,
         '{{TABLE:CONSTRUCTION_ITEMS}}',
-        ['STT', 'Hạng mục công trình', 'Diện tích (m²)', 'Tỷ lệ (%)', 'Ghi chú'],
-        data.construction_items.map((ci) => [
-          ci.ci_stt,
-          ci.ci_name,
-          ci.ci_area_m2,
-          ci.ci_area_percent,
-          ci.ci_notes,
-        ])
+        ['STT', 'Hạng mục công trình', 'Diện tích (m²)', 'Tỷ lệ (%)'],
+        constructionRows,
+        totalRow
       );
     }
 
-    // Emission Sources (Grouped)
+    // Emission Sources (Grouped) - Bảng theo Hình 1
+    // Cấu trúc: Phân loại | Nguồn phát thải | Hoạt động/thiết bị | GHG phát sinh
+    // Group header được merge toàn bộ row
     const emissionGroups = [];
     if (data.scope1_sources && data.scope1_sources.length > 0) {
       emissionGroups.push({
@@ -275,11 +365,306 @@ export class ReportGoogleDocsService {
       });
     }
     if (emissionGroups.length > 0) {
-      await this.googleDocsService.insertGroupedTable(
+      // Sử dụng insertGroupedTableWithMerge để merge group header cells
+      await this.googleDocsService.insertGroupedTableWithMerge(
         docId,
         '{{TABLE:EMISSION_SOURCES}}',
-        emissionGroups
+        emissionGroups,
+        ['Phân loại', 'Nguồn phát thải', 'Hoạt động/thiết bị', 'GHG phát sinh']
       );
+    }
+
+    // GHG Detail - Grouped Table (Hình 2 style)
+    // Lấy TẤT CẢ scope (1, 2, 3) - không chỉ scope 1
+    // Cấu trúc 2-row header:
+    // Row 1: Nguồn phát thải KNK | Danh mục | Khí nhà kính phát sinh (merge 5 cột)
+    // Row 2: (empty) | (empty) | CO₂ | CH₄ | N₂O | HFCs (gộp HFC+HCFC) | SF₆
+    const ghgDetailGroups = [];
+    
+    // Helper function để tạo rows từ ghg_detail data
+    const mapGhgDetailToRows = (details: any[]) => details.map((g) => {
+      // Gộp HFC và HCFC thành HFCs
+      const hfcs = (g.ghg_hfc === 'x' || g.ghg_hcfc === 'x') ? 'x' : '';
+      return [
+        g.ghg_source_name,
+        g.ghg_activity,
+        g.ghg_fuel_type,
+        g.ghg_co2,
+        g.ghg_ch4,
+        g.ghg_n2o,
+        hfcs,
+        g.ghg_sf6,
+      ];
+    });
+    
+    // Scope 1: Chia thành "Đốt cháy cố định" và "Rò rỉ"
+    if (data.ghg_detail_scope1 && data.ghg_detail_scope1.length > 0) {
+      const combustionRows = data.ghg_detail_scope1
+        .filter(g => {
+          const name = g.ghg_source_name.toLowerCase();
+          return name.includes('đốt') || name.includes('cháy') || name.includes('cố định') || name.includes('di động');
+        });
+      
+      const fugitiveRows = data.ghg_detail_scope1
+        .filter(g => {
+          const name = g.ghg_source_name.toLowerCase();
+          return name.includes('rò') || name.includes('phát tán') || name.includes('nước thải') || name.includes('ga lạnh');
+        });
+      
+      if (combustionRows.length > 0) {
+        ghgDetailGroups.push({
+          header: 'Đốt cháy cố định',
+          rows: mapGhgDetailToRows(combustionRows),
+        });
+      }
+      
+      if (fugitiveRows.length > 0) {
+        ghgDetailGroups.push({
+          header: 'Rò rỉ',
+          rows: mapGhgDetailToRows(fugitiveRows),
+        });
+      }
+      
+      // Nếu không match filter nào, lấy tất cả scope 1
+      if (combustionRows.length === 0 && fugitiveRows.length === 0) {
+        ghgDetailGroups.push({
+          header: 'Phạm vi 1: Phát thải trực tiếp',
+          rows: mapGhgDetailToRows(data.ghg_detail_scope1),
+        });
+      }
+    }
+    
+    // Scope 2: Tiêu thụ điện
+    if (data.ghg_detail_scope2 && data.ghg_detail_scope2.length > 0) {
+      ghgDetailGroups.push({
+        header: 'Phạm vi 2: Phát thải từ năng lượng gián tiếp',
+        rows: mapGhgDetailToRows(data.ghg_detail_scope2),
+      });
+    }
+    
+    // Scope 3: Phát thải gián tiếp khác
+    if (data.ghg_detail_scope3 && data.ghg_detail_scope3.length > 0) {
+      ghgDetailGroups.push({
+        header: 'Phạm vi 3: Phát thải gián tiếp khác',
+        rows: mapGhgDetailToRows(data.ghg_detail_scope3),
+      });
+    }
+    
+    this.logger.log(`📊 GHG Detail groups: ${ghgDetailGroups.length}, total rows: ${ghgDetailGroups.reduce((sum, g) => sum + g.rows.length, 0)}`);
+    
+    if (ghgDetailGroups.length > 0 && ghgDetailGroups.some(g => g.rows.length > 0)) {
+      // Sử dụng insertTableWithTwoRowHeader cho header 2 dòng
+      await this.googleDocsService.insertTableWithTwoRowHeader(
+        docId,
+        '{{TABLE:GHG_DETAIL}}',
+        // Header row 1 với colspan
+        [
+          { text: 'Nguồn phát thải KNK', colspan: 1 },
+          { text: 'Hoạt động hoặc thiết bị', colspan: 1 },
+          { text: 'Loại nhiên liệu', colspan: 1 },
+          { text: 'Khí nhà kính phát sinh', colspan: 5 },
+        ],
+        // Header row 2
+        ['', '', '', 'CO₂', 'CH₄', 'N₂O', 'HFCs', 'SF₆'],
+        ghgDetailGroups
+      );
+    } else {
+      // Xóa placeholder nếu không có dữ liệu
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:GHG_DETAIL}}');
+    }
+
+    // GHG Detail - Scope 1 (Bảng riêng - Hình 5 style với 2-row header)
+    // Cấu trúc: TT | Nguồn phát thải | Hoạt động/thiết bị | Loại nhiên liệu | CO₂ | CH₄ | N₂O | HFCs | SF₆
+    if (data.ghg_detail_scope1 && data.ghg_detail_scope1.length > 0) {
+      // Lấy tất cả rows scope 1
+      const allScope1Rows = data.ghg_detail_scope1.map((g, idx) => {
+        // Gộp HFC và HCFC thành HFCs
+        const hfcs = (g.ghg_hfc === 'x' || g.ghg_hcfc === 'x') ? 'x' : '';
+        return [
+          (idx + 1).toString(),
+          g.ghg_source_name,
+          g.ghg_activity,
+          g.ghg_fuel_type || '',
+          g.ghg_co2,
+          g.ghg_ch4,
+          g.ghg_n2o,
+          hfcs,
+          g.ghg_sf6,
+        ];
+      });
+      
+      await this.googleDocsService.insertSimpleTableWithTwoRowHeader(
+        docId,
+        '{{TABLE:GHG_DETAIL_SCOPE1}}',
+        // Header row 1
+        [
+          { text: 'TT', colspan: 1 },
+          { text: 'Nguồn phát thải', colspan: 1 },
+          { text: 'Hoạt động hoặc thiết bị', colspan: 1 },
+          { text: 'Loại nhiên liệu', colspan: 1 },
+          { text: 'Khí nhà kính phát sinh', colspan: 5 },
+        ],
+        // Header row 2
+        ['', '', '', '', 'CO₂', 'CH₄', 'N₂O', 'HFCs', 'SF₆'],
+        allScope1Rows
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:GHG_DETAIL_SCOPE1}}');
+    }
+
+    // GHG Detail - Scope 2 (Hình 5 style)
+    if (data.ghg_detail_scope2 && data.ghg_detail_scope2.length > 0) {
+      const allScope2Rows = data.ghg_detail_scope2.map((g, idx) => {
+        // Gộp HFC và HCFC thành HFCs
+        const hfcs = (g.ghg_hfc === 'x' || g.ghg_hcfc === 'x') ? 'x' : '';
+        return [
+          (idx + 1).toString(),
+          g.ghg_source_name,
+          g.ghg_activity,
+          g.ghg_fuel_type || '',
+          g.ghg_co2,
+          g.ghg_ch4,
+          g.ghg_n2o,
+          hfcs,
+          g.ghg_sf6,
+        ];
+      });
+      
+      await this.googleDocsService.insertSimpleTableWithTwoRowHeader(
+        docId,
+        '{{TABLE:GHG_DETAIL_SCOPE2}}',
+        [
+          { text: 'TT', colspan: 1 },
+          { text: 'Nguồn phát thải', colspan: 1 },
+          { text: 'Hoạt động hoặc thiết bị', colspan: 1 },
+          { text: 'Loại nhiên liệu', colspan: 1 },
+          { text: 'Khí nhà kính phát sinh', colspan: 5 },
+        ],
+        ['', '', '', '', 'CO₂', 'CH₄', 'N₂O', 'HFCs', 'SF₆'],
+        allScope2Rows
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:GHG_DETAIL_SCOPE2}}');
+    }
+
+    // GHG Detail - Scope 3 (Hình 5 style)
+    if (data.ghg_detail_scope3 && data.ghg_detail_scope3.length > 0) {
+      const allScope3Rows = data.ghg_detail_scope3.map((g, idx) => {
+        // Gộp HFC và HCFC thành HFCs
+        const hfcs = (g.ghg_hfc === 'x' || g.ghg_hcfc === 'x') ? 'x' : '';
+        return [
+          (idx + 1).toString(),
+          g.ghg_source_name,
+          g.ghg_activity,
+          g.ghg_fuel_type || '',
+          g.ghg_co2,
+          g.ghg_ch4,
+          g.ghg_n2o,
+          hfcs,
+          g.ghg_sf6,
+        ];
+      });
+      
+      await this.googleDocsService.insertSimpleTableWithTwoRowHeader(
+        docId,
+        '{{TABLE:GHG_DETAIL_SCOPE3}}',
+        [
+          { text: 'TT', colspan: 1 },
+          { text: 'Nguồn phát thải', colspan: 1 },
+          { text: 'Hoạt động hoặc thiết bị', colspan: 1 },
+          { text: 'Loại nhiên liệu', colspan: 1 },
+          { text: 'Khí nhà kính phát sinh', colspan: 5 },
+        ],
+        ['', '', '', '', 'CO₂', 'CH₄', 'N₂O', 'HFCs', 'SF₆'],
+        allScope3Rows
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:GHG_DETAIL_SCOPE3}}');
+    }
+
+    // Bảng STATIONARY_SOURCE - Style giống GHG_DETAIL_SCOPE1 (TẤT CẢ dữ liệu, không filter)
+    // Cấu trúc: TT | Nguồn phát thải | Hoạt động/thiết bị | Loại nhiên liệu | 5 cột khí
+    if (data.stationary_source_table && data.stationary_source_table.length > 0) {
+      const stationaryRows = data.stationary_source_table.map((s) => [
+        s.stt,
+        s.source_name,
+        s.activity,
+        s.fuel_type,
+        s.co2,
+        s.ch4,
+        s.n2o,
+        s.hfcs,
+        s.sf6,
+      ]);
+      
+      await this.googleDocsService.insertSimpleTableWithTwoRowHeader(
+        docId,
+        '{{TABLE:STATIONARY_SOURCE}}',
+        [
+          { text: 'TT', colspan: 1 },
+          { text: 'Nguồn phát thải', colspan: 1 },
+          { text: 'Hoạt động hoặc thiết bị', colspan: 1 },
+          { text: 'Loại nhiên liệu', colspan: 1 },
+          { text: 'Khí nhà kính phát sinh', colspan: 5 },
+        ],
+        ['', '', '', '', 'CO₂', 'CH₄', 'N₂O', 'HFCs', 'SF₆'],
+        stationaryRows
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:STATIONARY_SOURCE}}');
+    }
+
+    // Bảng MOBILE_SOURCE - Xóa vì không dùng nữa
+    await this.googleDocsService.removeMarker(docId, '{{TABLE:MOBILE_SOURCE}}');
+
+    // REFRIGERANT_SOURCE - Theo hình 1
+    if (data.refrigerant_source_table && data.refrigerant_source_table.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:REFRIGERANT_SOURCE}}',
+        ['Dữ liệu thu thập', 'Số lượng (cái)', 'Môi chất', 'Nguồn dữ liệu'],
+        data.refrigerant_source_table.map((r) => [
+          r.equipment_info,
+          r.equipment_count,
+          r.refrigerant_type,
+          r.data_source,
+        ])
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:REFRIGERANT_SOURCE}}');
+    }
+
+    // REFRIGERANT_RESULT - Theo hình 2
+    if (data.refrigerant_result_table && data.refrigerant_result_table.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:REFRIGERANT_RESULT}}',
+        ['Nguồn phát thải', 'Khối lượng môi chất lạnh (kg/năm)', 'GWP của chất làm lạnh', 'Tổng CO2e phát thải (Tấn)'],
+        data.refrigerant_result_table.map((r) => [
+          r.source_name,
+          r.recharge_amount,
+          r.gwp,
+          r.emission_co2e,
+        ])
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:REFRIGERANT_RESULT}}');
+    }
+
+    // WASTEWATER_SOURCE - Theo hình 3
+    if (data.wastewater_source_table && data.wastewater_source_table.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:WASTEWATER_SOURCE}}',
+        ['Tháng', 'Ngày làm việc (đơn vị tính: ngày) 8h/ngày', 'Số lượng nhân viên'],
+        data.wastewater_source_table.map((w) => [
+          w.month,
+          w.working_days,
+          w.employee_count,
+        ])
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:WASTEWATER_SOURCE}}');
     }
 
     // Stationary Combustion
@@ -440,22 +825,63 @@ export class ReportGoogleDocsService {
       );
     }
 
+    // WASTEWATER_RESULT - Theo hình 4
+    if (data.wastewater_result_table && data.wastewater_result_table.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:WASTEWATER_RESULT}}',
+        ['Tháng', 'Ngày làm việc', 'Nhân viên', 'Nước thải (m³)', 'Phát thải (tCO2e)'],
+        data.wastewater_result_table.map((w) => [
+          w.month,
+          w.working_days,
+          w.employee_count,
+          w.wastewater_volume,
+          w.emission_co2e,
+        ])
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:WASTEWATER_RESULT}}');
+    }
+
     // Electricity Emission
     if (data.electricity_emissions && data.electricity_emissions.length > 0) {
+      // Prepare data rows
+      const dataRows = data.electricity_emissions.map((ee) => [
+        ee.ee_month,
+        ee.ee_electricity_amount,
+        ee.ee_data_source,
+      ]);
+
+      // Add total row
+      dataRows.push([
+        'Tổng cộng',
+        data.total_electricity_kwh,
+        '',
+      ]);
+
       await this.googleDocsService.insertTableAtMarker(
         docId,
         '{{TABLE:ELECTRICITY_EMISSION}}',
-        ['STT', 'Tháng', 'Lượng điện (kWh)', 'Đơn vị', 'Nguồn DL', 'Hệ số', 'Phát thải (tCO₂e)'],
-        data.electricity_emissions.map((ee) => [
-          ee.ee_stt,
-          ee.ee_month,
-          ee.ee_electricity_amount,
-          ee.ee_unit,
-          ee.ee_data_source,
-          ee.ee_ef_co2_per_kwh,
-          ee.ee_emission_co2e,
+        ['Tháng', 'Lượng điện (kWh)', 'Nguồn dữ liệu'],
+        dataRows
+      );
+    }
+
+    // ELECTRICITY_RESULT - Theo hình 5
+    if (data.electricity_result_table && data.electricity_result_table.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:ELECTRICITY_RESULT}}',
+        ['Tháng', 'Lượng điện sử dụng (KWh)', 'Hệ số phát thải (tCO₂/MWh)', 'Lượng phát thải (tCO₂)'],
+        data.electricity_result_table.map((e) => [
+          e.month,
+          e.electricity_amount,
+          e.ef_co2_per_kwh,
+          e.emission_co2e,
         ])
       );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:ELECTRICITY_RESULT}}');
     }
 
     // Scope 3
@@ -474,39 +900,74 @@ export class ReportGoogleDocsService {
       );
     }
 
-    // Uncertainty
+    // SUMMARY_RESULT - Theo hình 6: Bảng tổng hợp kết quả
+    if (data.summary_result_table && data.summary_result_table.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:SUMMARY_RESULT}}',
+        ['STT', 'Nguồn phát thải', 'Kết quả (tCO₂e)', 'Phần trăm (%)'],
+        data.summary_result_table.map((s) => [
+          s.stt,
+          s.source_name,
+          s.emission_co2e,
+          s.percent,
+        ])
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:SUMMARY_RESULT}}');
+    }
+
+    // UNCERTAINTY - Theo hình 7 với 2 row cuối: Điểm trung bình (U) và Độ không chắc chắn tổng hợp
     if (data.uncertainty_items && data.uncertainty_items.length > 0) {
+      // Tạo rows chính
+      const mainRows = data.uncertainty_items.map((ui) => [
+        ui.ui_item_name,
+        ui.ui_method,
+        ui.ui_m_score,
+        ui.ui_factor_source,
+        ui.ui_f_score,
+        ui.ui_p_score,
+        ui.ui_share_percent_k,
+        ui.ui_u_score,
+      ]);
+
+      // Thêm 2 row cuối
+      mainRows.push([
+        'Điểm trung bình (Điểm U)',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        data.average_u_score || '0.00',
+      ]);
+
+      mainRows.push([
+        'Độ không chắc chắn tổng hợp',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        data.uncertainty_level || '',
+      ]);
+
       await this.googleDocsService.insertTableAtMarker(
         docId,
         '{{TABLE:UNCERTAINTY}}',
         [
-          'STT',
-          'Tên NL',
-          'Loại phát thải',
-          'Phương pháp TK',
-          'Nguồn hệ số',
-          'M',
-          'Mô tả M',
-          'F',
-          'Mô tả F',
-          'P',
-          'K(%)',
-          'U',
+          'Hạng mục',
+          'Phương pháp thống kê số liệu',
+          'Điểm (M)',
+          'Loại hệ số phát thải',
+          'Điểm (F)',
+          'Điểm cấp chính xác (P)',
+          '% KNK theo hạng mục (K)',
+          'Độ không chắc chắn tương ứng nguồn (U)',
         ],
-        data.uncertainty_items.map((ui) => [
-          ui.ui_stt,
-          ui.ui_fuel_name,
-          ui.ui_emission_category,
-          ui.ui_statistical_method,
-          ui.ui_emission_factor_source,
-          ui.ui_m_score,
-          ui.ui_m_method_desc,
-          ui.ui_f_score,
-          ui.ui_f_source_desc,
-          ui.ui_p_score,
-          ui.ui_share_percent_k,
-          ui.ui_u_score,
-        ])
+        mainRows
       );
     }
   }
@@ -516,24 +977,40 @@ export class ReportGoogleDocsService {
    */
   private async insertAllImages(docId: string, data: any): Promise<void> {
     // Org Chart
-    if (data.scale_org_chart_url) {
-      await this.googleDocsService.insertImageAtMarker(
-        docId,
-        '{{IMAGE:ORG_CHART}}',
-        data.scale_org_chart_url
-      );
+    if (data.scale_org_chart_url && this.isValidImageUrl(data.scale_org_chart_url)) {
+      try {
+        await this.googleDocsService.insertImageAtMarker(
+          docId,
+          '{{IMAGE:ORG_CHART}}',
+          data.scale_org_chart_url
+        );
+        this.logger.log('✅ Successfully inserted org chart image');
+      } catch (error) {
+        this.logger.error(`❌ Failed to insert org chart image: ${error.message}`);
+        // Continue with report generation
+      }
+    } else if (data.scale_org_chart_url) {
+      this.logger.warn(`⚠️ Invalid org chart URL: ${data.scale_org_chart_url}`);
     }
 
     // Production Process Images
     if (data.production_processes) {
       for (let i = 0; i < data.production_processes.length; i++) {
         const process = data.production_processes[i];
-        if (process.prod_image_url) {
-          await this.googleDocsService.insertImageAtMarker(
-            docId,
-            `{{IMAGE:PRODUCTION_PROCESS_${i}}}`,
-            process.prod_image_url
-          );
+        if (process.prod_image_url && this.isValidImageUrl(process.prod_image_url)) {
+          try {
+            await this.googleDocsService.insertImageAtMarker(
+              docId,
+              `{{IMAGE:PRODUCTION_PROCESS_${i}}}`,
+              process.prod_image_url
+            );
+            this.logger.log(`✅ Successfully inserted production process image ${i + 1}`);
+          } catch (error) {
+            this.logger.error(`❌ Failed to insert production process image ${i + 1}: ${error.message}`);
+            // Continue with next image
+          }
+        } else if (process.prod_image_url) {
+          this.logger.warn(`⚠️ Invalid production process URL ${i + 1}: ${process.prod_image_url}`);
         }
       }
     }
@@ -542,15 +1019,60 @@ export class ReportGoogleDocsService {
     if (data.wastewater_processes) {
       for (let i = 0; i < data.wastewater_processes.length; i++) {
         const process = data.wastewater_processes[i];
-        if (process.ww_image_url) {
-          await this.googleDocsService.insertImageAtMarker(
-            docId,
-            `{{IMAGE:WASTEWATER_PROCESS_${i}}}`,
-            process.ww_image_url
-          );
+        if (process.ww_image_url && this.isValidImageUrl(process.ww_image_url)) {
+          try {
+            await this.googleDocsService.insertImageAtMarker(
+              docId,
+              `{{IMAGE:WASTEWATER_PROCESS_${i}}}`,
+              process.ww_image_url
+            );
+            this.logger.log(`✅ Successfully inserted wastewater process image ${i + 1}`);
+          } catch (error) {
+            this.logger.error(`❌ Failed to insert wastewater process image ${i + 1}: ${error.message}`);
+            // Continue with next image
+          }
+        } else if (process.ww_image_url) {
+          this.logger.warn(`⚠️ Invalid wastewater process URL ${i + 1}: ${process.ww_image_url}`);
         }
       }
     }
+  }
+
+  /**
+   * Cleanup remaining table/image placeholders that weren't filled due to no data
+   */
+  private async cleanupRemainingPlaceholders(docId: string): Promise<void> {
+    // Danh sách tất cả các TABLE placeholders có thể còn sót
+    const tablePlaceholders = [
+      '{{TABLE:EQUIPMENT}}',
+      '{{TABLE:CONSTRUCTION_ITEMS}}',
+      '{{TABLE:EMISSION_SOURCES}}',
+      '{{TABLE:GHG_DETAIL}}',
+      '{{TABLE:GHG_DETAIL_SCOPE1}}',
+      '{{TABLE:GHG_DETAIL_SCOPE2}}',
+      '{{TABLE:GHG_DETAIL_SCOPE3}}',
+      '{{TABLE:STATIONARY_SOURCE}}',
+      '{{TABLE:MOBILE_SOURCE}}',
+      '{{TABLE:REFRIGERANT_SOURCE}}',
+      '{{TABLE:REFRIGERANT_RESULT}}',
+      '{{TABLE:WASTEWATER_SOURCE}}',
+      '{{TABLE:WASTEWATER_RESULT}}',
+      '{{TABLE:STATIONARY_COMBUSTION}}',
+      '{{TABLE:MOBILE_COMBUSTION}}',
+      '{{TABLE:REFRIGERANT_LEAKAGE}}',
+      '{{TABLE:WASTEWATER_EMISSION}}',
+      '{{TABLE:ELECTRICITY_EMISSION}}',
+      '{{TABLE:ELECTRICITY_RESULT}}',
+      '{{TABLE:SCOPE3_EMISSION}}',
+      '{{TABLE:SUMMARY_RESULT}}',
+      '{{TABLE:UNCERTAINTY}}',
+    ];
+
+    for (const placeholder of tablePlaceholders) {
+      await this.googleDocsService.removeMarker(docId, placeholder);
+    }
+
+    this.logger.log(`🧹 Cleaned up ${tablePlaceholders.length} potential leftover placeholders`);
   }
 
   /**
@@ -575,5 +1097,38 @@ export class ReportGoogleDocsService {
       hour: '2-digit',
       minute: '2-digit',
     }).format(date);
+  }
+
+  /**
+   * Validate if URL is a valid image URL (http/https or relative path)
+   */
+  private isValidImageUrl(url: string): boolean {
+    if (!url || typeof url !== 'string') {
+      return false;
+    }
+    const trimmed = url.trim();
+    // Accept http/https URLs or relative paths starting with /
+    return trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/');
+  }
+
+  /**
+   * Convert relative URL to absolute URL
+   */
+  private getAbsoluteImageUrl(url: string): string {
+    if (!url) return url;
+    const trimmed = url.trim();
+    
+    // Already absolute
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    
+    // Relative path - convert to absolute
+    if (trimmed.startsWith('/')) {
+      const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3000';
+      return `${apiBaseUrl}${trimmed}`;
+    }
+    
+    return trimmed;
   }
 }

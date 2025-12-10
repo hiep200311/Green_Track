@@ -30,6 +30,16 @@ export class GhgEmissionScopeController {
     return this.ghgEmissionScopeService.createMany(dtos);
   }
 
+  @Post('bulk')
+  createBulk(@Body() dtos: any[]) {
+    return this.ghgEmissionScopeService.createMany(
+      dtos.map(dto => ({
+        ...dto,
+        ghgReportId: BigInt(dto.ghgReportId),
+      }))
+    );
+  }
+
   @Get('report/:ghgReportId')
   findAllByReport(@Param('ghgReportId', ParseIntPipe) ghgReportId: number) {
     return this.ghgEmissionScopeService.findAllByReport(BigInt(ghgReportId));
@@ -46,6 +56,11 @@ export class GhgEmissionScopeController {
     @Body() dto: UpdateGhgEmissionScopeDto
   ) {
     return this.ghgEmissionScopeService.update(BigInt(id), dto);
+  }
+
+  @Delete('report/:ghgReportId')
+  removeByReport(@Param('ghgReportId', ParseIntPipe) ghgReportId: number) {
+    return this.ghgEmissionScopeService.removeByReport(BigInt(ghgReportId));
   }
 
   @Delete(':id')

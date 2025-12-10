@@ -29,6 +29,20 @@ const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; child
 );
 
 const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onRemoveRow, setForm }) => {
+  // State cho nguồn dữ liệu nước thải (áp dụng cho tất cả 12 tháng)
+  const [wastewaterDataSource, setWastewaterDataSource] = React.useState<string>("");
+
+  // Handler thay đổi nguồn dữ liệu nước thải
+  const handleWastewaterDataSourceChange = (value: string) => {
+    setWastewaterDataSource(value);
+    // Cập nhật dataSource cho tất cả 12 tháng
+    const updatedWastewater = form.wastewater.map(month => ({
+      ...month,
+      dataSource: value
+    }));
+    setForm({ ...form, wastewater: updatedWastewater });
+  };
+
   return (
     <div>
       <SectionCard title="Scope 1 - Phát thải trực tiếp" subtitle="Nguồn phát thải từ quá trình đốt nhiên liệu, rò rỉ và xử lý chất thải" icon={Flame}>
@@ -289,10 +303,23 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
 
         {/* XỬ LÝ NƯỚC THẢI */}
         <div>
-          <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
-            <div className="w-3 h-3 rounded-full bg-cyan-500"></div> 
-            Xử lý nước thải sinh hoạt (Theo tháng)
-          </h5>
+          <div className="flex justify-between items-center mb-3">
+            <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-cyan-500"></div> 
+              Xử lý nước thải sinh hoạt (Theo tháng)
+            </h5>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-medium text-slate-600">Nguồn dữ liệu:</label>
+              <select 
+                className="text-xs border border-slate-200 rounded px-3 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
+                value={wastewaterDataSource} 
+                onChange={(e) => handleWastewaterDataSourceChange(e.target.value)}
+              >
+                <option value="">-- Chọn nguồn --</option>
+                {DATA_SOURCES.map(d => <option key={d.code} value={d.code}>{d.label}</option>)}
+              </select>
+            </div>
+          </div>
           <div className="overflow-x-auto border border-slate-200 rounded-lg">
             <table className="w-full text-sm text-center">
               <thead className="bg-slate-50 font-semibold text-slate-600 text-xs">

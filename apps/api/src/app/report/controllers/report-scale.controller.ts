@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Body,
   Patch,
   Param,
@@ -14,7 +15,7 @@ import {
   UpdateReportScaleDto,
 } from '@green-track/shared/dtos';
 
-@Controller('report-scales')
+@Controller('report-scale')
 export class ReportScaleController {
   constructor(private readonly reportScaleService: ReportScaleService) {}
 
@@ -39,6 +40,14 @@ export class ReportScaleController {
     @Body() dto: UpdateReportScaleDto
   ) {
     return this.reportScaleService.update(BigInt(id), dto);
+  }
+
+  @Put('report/:ghgReportId')
+  updateByReport(
+    @Param('ghgReportId', ParseIntPipe) ghgReportId: number,
+    @Body() dto: UpdateReportScaleDto
+  ) {
+    return this.reportScaleService.updateByReport(BigInt(ghgReportId), dto);
   }
 
   @Delete(':id')

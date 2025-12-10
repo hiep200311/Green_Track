@@ -761,8 +761,8 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <thead className="bg-slate-50 font-bold text-slate-700 border-b border-slate-200">
                 <tr>
                   <th className="p-3 w-32">Phạm vi</th>
-                  <th className="p-3 w-32">Loại nguồn</th>
                   <th className="p-3 w-32">Nguồn phát thải</th>
+                  <th className="p-3 w-32">Loại nhiên liệu</th>
                   <th className="p-3 flex-1">Hoạt động/Thiết bị</th>
                   <th className="p-3 w-40">GHG phát sinh</th>
                   <th className="p-3 w-12 text-center">Xóa</th>
@@ -853,9 +853,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                           </select>
                         ) : (
                           <input 
-                            disabled
-                            className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center text-slate-500"
-                            value="(Không có)"
+                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                            placeholder="Nhập loại (nếu có)..."
+                            value={item.source}
+                            onChange={(e) => onDeepChange('emissionSources', idx, 'source', e.target.value)}
                           />
                         )}
                       </td>
