@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { ArrowLeft, FileText } from 'lucide-react';
-import { EmissionCategory, scopes } from '@/mocks/emissionsData';
+import { EmissionCategory, scopes } from '@/types/emissionsData';
 import StationaryEmissionTable from './categories/StationaryEmissionTable';
 import MobileEmissionTable from './categories/MobileEmissionTable';
 import FugitiveEmissionTable from './categories/FugitiveEmissionTable';

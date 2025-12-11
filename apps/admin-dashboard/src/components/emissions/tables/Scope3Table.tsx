@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Scope3Data } from '@/mocks/scope3Data';
+import { Scope3Data } from '@/types/scope3Data';
 
 interface Scope3TableProps {
   data: Scope3Data[];

@@ -4,7 +4,7 @@ import {
   InteractiveChartProps,
   BarData,
   Slice,
-} from '../../mocks/types';
+} from '../../types/types';
 
 // 1. LINE CHART (Responsive Width)
 export const InteractiveLineChart: React.FC<InteractiveChartProps> = ({

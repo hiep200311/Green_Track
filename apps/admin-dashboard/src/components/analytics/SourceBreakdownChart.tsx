@@ -13,7 +13,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { pieChartData } from '@/mocks/analyticsData';
+import { pieChartData } from '@/types/analyticsData';
 
 export const SourceBreakdownChart = () => {
   return (

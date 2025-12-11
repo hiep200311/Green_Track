@@ -1,5 +1,5 @@
 import { Card, CardContent } from '@/components/ui/card';
-import { EmissionCategory } from '@/mocks/emissionsData';
+import { EmissionCategory } from '@/types/emissionsData';
 
 interface EmissionCardProps {
   category: EmissionCategory;

@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { facilitiesData } from '@/mocks/facilitiesData';
-import { scopes } from '@/mocks/emissionsData';
+import { facilitiesData } from '@/types/facilitiesData';
+import { scopes } from '@/types/emissionsData';
 import { LayoutGrid, MapPin, Wind, FileText, Settings } from 'lucide-react';
 
 export interface SearchResult {

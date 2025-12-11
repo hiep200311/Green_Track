@@ -10,7 +10,7 @@ import {
   CircleDashed,
   Loader2,
 } from 'lucide-react';
-import { EmissionCategory } from '@/mocks/emissionsData';
+import { EmissionCategory } from '@/types/emissionsData';
 import DetailView from '../../../components/emissions/DetailView';
 import EmissionCard from '../../../components/emissions/EmissionCard';
 import { PageHeader } from '@/components/layout/PageHeader';

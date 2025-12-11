@@ -22,7 +22,7 @@ import {
   InteractiveBarChart,
   InteractiveDonutChart,
 } from '../../components/dashboard/DashboardCharts';
-import { activityData, alerts } from '../../mocks/constants';
+import { activityData, alerts } from '../../types/constants';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import LoadingScreen from '@/components/ui/loading-screen';

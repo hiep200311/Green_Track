@@ -1,5 +1,5 @@
 import React from 'react';
-import { ReportData } from '@/mocks/reportData';
+import { ReportData } from '@/types/reportData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface ReportSection1Props {

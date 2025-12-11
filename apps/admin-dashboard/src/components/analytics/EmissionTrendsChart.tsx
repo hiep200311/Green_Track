@@ -15,7 +15,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
-import { areaChartData } from '@/mocks/analyticsData';
+import { areaChartData } from '@/types/analyticsData';
 
 export const EmissionTrendsChart = () => {
   return (

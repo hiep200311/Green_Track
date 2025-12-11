@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { emissionsData } from '@/mocks/dashboardData';
+import { emissionsData } from '@/types/dashboardData';
 import { ArrowUpRight, CloudFog } from 'lucide-react';
 
 export const EmissionsTable = () => {

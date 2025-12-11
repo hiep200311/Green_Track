@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { currentUser } from '@/mocks/dashboardData';
+import { currentUser } from '@/types/dashboardData';
 import { User, Mail, Phone, Calendar, FileCheck, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

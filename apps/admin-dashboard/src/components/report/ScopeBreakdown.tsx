@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { scopeData } from '@/mocks/dashboardData';
+import { scopeData } from '@/types/dashboardData';
 import { Layers } from 'lucide-react';
 
 export const ScopeBreakdown = () => {

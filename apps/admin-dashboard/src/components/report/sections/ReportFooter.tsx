@@ -1,5 +1,5 @@
 import React from 'react';
-import { ReportData } from '@/mocks/reportData';
+import { ReportData } from '@/types/reportData';
 
 interface ReportFooterProps {
   data: ReportData['facilityInfo'];

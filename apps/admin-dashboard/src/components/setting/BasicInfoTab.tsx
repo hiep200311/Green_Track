@@ -268,15 +268,19 @@ const BasicInfoTab = () => {
 
               {/* Industry */}
               <div className="space-y-2">
-                <Label htmlFor="industry" className="text-sm font-semibold">
-                  Lĩnh vực hoạt động
-                </Label>
-                <Input
-                  id="industry"
-                  value={industry}
-                  onChange={(e) => setIndustry(e.target.value)}
-                  className="h-11 focus-visible:ring-emerald-500"
-                />
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="industry" className="text-sm font-semibold">
+                    Lĩnh vực hoạt động
+                  </Label>
+                </div>
+                <div className="relative">
+                  <Input
+                    id="industry"
+                    value={industry}
+                    onChange={(e) => setIndustry(e.target.value)}
+                    className="h-11 focus-visible:ring-emerald-500"
+                  />
+                </div>
               </div>
 
               {/* Email */}
