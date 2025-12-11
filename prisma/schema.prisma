@@ -209,6 +209,12 @@ model GhgReport {
   googleDocsFileId  String?   @map("google_docs_file_id") @db.VarChar(100)
   googleDocsCreatedAt DateTime? @map("google_docs_created_at")
   
+  // Report generation job status (BullMQ)
+  reportStatus       String?   @default("PENDING") @map("report_status") @db.VarChar(20)  // PENDING, PROCESSING, COMPLETED, FAILED
+  reportJobId        String?   @map("report_job_id") @db.VarChar(100)  // BullMQ job ID
+  reportError        String?   @map("report_error") @db.Text  // Error message if failed
+  reportCompletedAt  DateTime? @map("report_completed_at")  // When job completed/failed
+  
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 

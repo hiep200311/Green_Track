@@ -3,8 +3,7 @@ import { CompanyReportView } from '@/components/report/views/CompanyReportView';
 import { 
   getFacilities, 
   getAllGhgReports, 
-  generateGoogleDocs,
-  PROGRESS_STEPS,
+  generateGoogleDocsWithProgress,
   type Facility,
   type GhgReport,
 } from '@/services/reportService';
@@ -31,17 +30,16 @@ const ReportPage = () => {
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [reports, setReports] = useState<GhgReport[]>([]);
   const [loading, setLoading] = useState(false);
-  const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const abortRef = useRef<boolean>(false);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   // Load facilities và reports khi component mount
   useEffect(() => {
     loadData();
     
-    // Cleanup progress interval on unmount
+    // Cleanup SSE connection on unmount
     return () => {
-      if (progressIntervalRef.current) {
-        clearTimeout(progressIntervalRef.current);
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
       }
     };
   }, []);
@@ -79,96 +77,83 @@ const ReportPage = () => {
     }
 
     setIsExporting(true);
-    abortRef.current = false;
     
-    // Start simulated progress
-    const totalSteps = PROGRESS_STEPS.length;
-    let currentStep = 0;
-    
-    const updateProgress = () => {
-      if (abortRef.current || currentStep >= totalSteps) return;
-      
-      setExportProgress({
-        step: currentStep + 1,
-        totalSteps: totalSteps,
-        message: PROGRESS_STEPS[currentStep].message,
-        completed: false
-      });
-      
-      currentStep++;
-      
-      if (currentStep < totalSteps) {
-        progressIntervalRef.current = setTimeout(
-          updateProgress, 
-          PROGRESS_STEPS[currentStep - 1].duration
-        );
-      }
-    };
-    
-    // Start progress simulation
-    updateProgress();
+    // Get user email from localStorage (if available)
+    const userStr = localStorage.getItem('user');
+    const userEmail = userStr ? JSON.parse(userStr)?.email : undefined;
 
-    try {
-      // Get user email from localStorage (if available)
-      const userStr = localStorage.getItem('user');
-      const userEmail = userStr ? JSON.parse(userStr)?.email : undefined;
-      
-      // Actually generate the report
-      const result = await generateGoogleDocs(selectedReport, {
-        userEmail
-      });
-
-      // Clear progress interval
-      if (progressIntervalRef.current) {
-        clearTimeout(progressIntervalRef.current);
-      }
-
-      // Check if request was successful
-      if (!result.success) {
-        setExportProgress(null);
-        if (result.error === 'QUOTA_EXCEEDED') {
-          toast.error('Google Drive đã hết dung lượng. Vui lòng liên hệ quản trị viên.');
-        } else {
-          toast.error(result.message || 'Có lỗi khi tạo báo cáo');
+    // Create SSE connection for real-time progress
+    eventSourceRef.current = generateGoogleDocsWithProgress(
+      selectedReport,
+      userEmail,
+      // onProgress callback
+      (progressEvent) => {
+        console.log('SSE Progress:', progressEvent);
+        setExportProgress({
+          step: progressEvent.step,
+          totalSteps: progressEvent.totalSteps,
+          message: progressEvent.message,
+          completed: progressEvent.completed || false,
+          googleDocsUrl: progressEvent.data?.googleDocsUrl,
+          editUrl: progressEvent.data?.editUrl,
+        });
+        
+        // If completed during progress event, handle it
+        if (progressEvent.completed && progressEvent.data?.googleDocsUrl) {
+          // Update local state with new URL
+          setReports(prev => prev.map(r => 
+            r.id === selectedReport 
+              ? { ...r, googleDocsUrl: progressEvent.data?.googleDocsUrl }
+              : r
+          ));
+          
+          toast.success('Báo cáo đã được tạo thành công!');
+          
+          // Auto open after 1 second
+          setTimeout(() => {
+            if (progressEvent.data?.googleDocsUrl) {
+              window.open(progressEvent.data.googleDocsUrl, '_blank');
+            }
+            setIsExporting(false);
+          }, 1000);
         }
-        return;
+      },
+      // onError callback
+      (error) => {
+        console.error('Error generating report:', error);
+        setExportProgress(null);
+        setIsExporting(false);
+        toast.error(error.message || 'Có lỗi khi tạo báo cáo');
+      },
+      // onComplete callback
+      (data) => {
+        console.log('SSE Complete:', data);
+        // Update progress to completed with URL
+        setExportProgress({
+          step: 9,
+          totalSteps: 9,
+          message: 'Hoàn thành!',
+          completed: true,
+          googleDocsUrl: data.googleDocsUrl,
+          editUrl: data.editUrl,
+        });
+
+        // Update local state with new URL
+        setReports(prev => prev.map(r => 
+          r.id === selectedReport 
+            ? { ...r, googleDocsUrl: data.googleDocsUrl }
+            : r
+        ));
+
+        toast.success('Báo cáo đã được tạo thành công! Bạn có thể chỉnh sửa trực tiếp trên Google Docs.');
+        
+        // Auto open after 1 second
+        setTimeout(() => {
+          window.open(data.googleDocsUrl, '_blank');
+          setIsExporting(false);
+        }, 1000);
       }
-
-      // Update progress to completed with URL
-      setExportProgress({
-        step: totalSteps,
-        totalSteps: totalSteps,
-        message: 'Hoàn thành!',
-        completed: true,
-        googleDocsUrl: result.data.googleDocsUrl,
-        editUrl: result.data.editUrl,
-      });
-
-      // Update local state with new URL
-      setReports(prev => prev.map(r => 
-        r.id === selectedReport 
-          ? { ...r, googleDocsUrl: result.data.googleDocsUrl }
-          : r
-      ));
-
-      toast.success('Báo cáo đã được tạo thành công! Bạn có thể chỉnh sửa trực tiếp trên Google Docs.');
-      
-      // Auto open after 1 second
-      setTimeout(() => {
-        window.open(result.data.googleDocsUrl, '_blank');
-      }, 1000);
-      
-    } catch (error: any) {
-      console.error('Error generating report:', error);
-      abortRef.current = true;
-      if (progressIntervalRef.current) {
-        clearTimeout(progressIntervalRef.current);
-      }
-      setExportProgress(null);
-      toast.error(error.response?.data?.message || 'Có lỗi khi tạo báo cáo');
-    } finally {
-      setIsExporting(false);
-    }
+    );
   };
 
   const resetProgress = () => {

@@ -1,5 +1,6 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { QueueModule } from '../queue/queue.module';
 
 // Controllers
 import { ReportGeographicBoundaryController } from './controllers/report-geographic-boundary.controller';
@@ -16,9 +17,10 @@ import { GhgEmissionScopeService } from './services/ghg-emission-scope.service';
 import { ReportGeneratorService } from './services/report-generator.service';
 import { GoogleDocsService } from './services/google-docs.service';
 import { ReportGoogleDocsService } from './services/report-google-docs.service';
+import { ReportProgressService } from './services/report-progress.service';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, forwardRef(() => QueueModule)],
   controllers: [
     ReportGeographicBoundaryController,
     ReportConstructionItemController,
@@ -34,6 +36,7 @@ import { ReportGoogleDocsService } from './services/report-google-docs.service';
     ReportGeneratorService,
     GoogleDocsService,
     ReportGoogleDocsService,
+    ReportProgressService,
   ],
   exports: [
     ReportGeographicBoundaryService,

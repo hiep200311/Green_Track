@@ -3,6 +3,24 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Request } from 'express';
+
+// Custom extractor that checks both header and query param
+const extractJwtFromHeaderOrQuery = (req: Request): string | null => {
+  // First try to get from Authorization header
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.substring(7);
+  }
+  
+  // Then try to get from query param (for SSE endpoints)
+  const tokenFromQuery = req.query?.token as string;
+  if (tokenFromQuery) {
+    return tokenFromQuery;
+  }
+  
+  return null;
+};
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -11,7 +29,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private prismaService: PrismaService
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: extractJwtFromHeaderOrQuery,
       ignoreExpiration: false,
       secretOrKey: configService.get<string>('jwt.secret'),
     });

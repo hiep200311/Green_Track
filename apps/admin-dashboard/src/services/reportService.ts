@@ -46,17 +46,17 @@ export interface ProgressEvent {
   editUrl?: string;
 }
 
-// Progress steps với thời gian ước tính (tổng ~45 giây)
+// Progress steps với thời gian ước tính (tổng ~90 giây)
 export const PROGRESS_STEPS = [
-  { message: 'Đang lấy dữ liệu báo cáo...', duration: 2000 },
-  { message: 'Đang tạo cấu trúc thư mục...', duration: 3000 },
-  { message: 'Đang sao chép template...', duration: 4000 },
-  { message: 'Đang thay thế nội dung...', duration: 8000 },
-  { message: 'Đang xử lý quy trình sản xuất...', duration: 5000 },
-  { message: 'Đang chèn bảng biểu...', duration: 10000 },
-  { message: 'Đang dọn dẹp placeholders...', duration: 3000 },
-  { message: 'Đang xử lý hình ảnh...', duration: 8000 },
-  { message: 'Đang cấp quyền và lưu báo cáo...', duration: 2000 },
+  { message: 'Đang lấy dữ liệu báo cáo...', duration: 3000 },
+  { message: 'Đang tạo cấu trúc thư mục...', duration: 5000 },
+  { message: 'Đang sao chép template...', duration: 6000 },
+  { message: 'Đang thay thế nội dung...', duration: 12000 },
+  { message: 'Đang xử lý quy trình sản xuất...', duration: 8000 },
+  { message: 'Đang chèn bảng biểu...', duration: 25000 },  // Bảng nhiều nên lâu
+  { message: 'Đang dọn dẹp placeholders...', duration: 5000 },
+  { message: 'Đang xử lý hình ảnh...', duration: 20000 },  // Upload ảnh lên Drive lâu
+  { message: 'Đang cấp quyền và lưu báo cáo...', duration: 6000 },
 ];
 
 // Lấy danh sách facilities
@@ -90,6 +90,91 @@ export const generateGoogleDocs = async (
 ): Promise<GenerateGoogleDocsResponse> => {
   const response = await api.post(`/reports/${reportId}/generate-google-docs`, data);
   return response.data;
+};
+
+// Tạo Google Docs với SSE progress updates
+export const generateGoogleDocsWithProgress = (
+  reportId: number,
+  userEmail?: string,
+  onProgress?: (event: ProgressEvent) => void,
+  onError?: (error: Error) => void,
+  onComplete?: (data: { fileId: string; googleDocsUrl: string; editUrl: string }) => void
+): EventSource => {
+  // Build URL with auth token
+  const token = localStorage.getItem('accessToken');
+  console.log('SSE Token:', token ? `${token.substring(0, 20)}...` : 'NO TOKEN FOUND');
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
+  
+  // Create EventSource URL with token and userEmail as query params
+  let url = `${baseUrl}/api/v1/reports/${reportId}/generate-google-docs-stream`;
+  const params = new URLSearchParams();
+  
+  if (token) {
+    params.append('token', token);
+  }
+  if (userEmail) {
+    params.append('userEmail', userEmail);
+  }
+  
+  if (params.toString()) {
+    url += `?${params.toString()}`;
+  }
+
+  console.log('SSE URL:', url);
+
+  // Create EventSource
+  const eventSource = new EventSource(url);
+
+  // Listen for messages
+  eventSource.onmessage = (event) => {
+    try {
+      const progress: ProgressEvent = JSON.parse(event.data);
+      
+      // Call progress callback
+      if (onProgress) {
+        onProgress(progress);
+      }
+
+      // Check if completed
+      if (progress.completed) {
+        if (progress.error) {
+          // Error occurred
+          if (onError) {
+            onError(new Error(progress.error));
+          }
+        } else if (progress.data) {
+          // Success
+          if (onComplete) {
+            onComplete({
+              fileId: progress.data.fileId!,
+              googleDocsUrl: progress.data.googleDocsUrl!,
+              editUrl: progress.data.editUrl!
+            });
+          }
+        }
+        
+        // Close connection
+        eventSource.close();
+      }
+    } catch (error) {
+      console.error('Error parsing SSE message:', error);
+      if (onError) {
+        onError(error as Error);
+      }
+      eventSource.close();
+    }
+  };
+
+  // Handle errors
+  eventSource.onerror = (error) => {
+    console.error('SSE connection error:', error);
+    if (onError) {
+      onError(new Error('Kết nối bị gián đoạn'));
+    }
+    eventSource.close();
+  };
+
+  return eventSource;
 };
 
 // Lọc reports theo năm

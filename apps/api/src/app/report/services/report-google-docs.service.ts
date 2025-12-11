@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { GoogleDocsService } from './google-docs.service';
 import { ReportGeneratorService } from './report-generator.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ReportProgressService } from './report-progress.service';
 
 // Total steps for progress tracking (used for logging)
 export const TOTAL_STEPS = 9;
@@ -13,19 +14,35 @@ export class ReportGoogleDocsService {
   constructor(
     private readonly googleDocsService: GoogleDocsService,
     private readonly reportGeneratorService: ReportGeneratorService,
-    private readonly prisma: PrismaService
+    private readonly prisma: PrismaService,
+    private readonly progressService: ReportProgressService
   ) {}
 
   /**
    * Generate complete Google Docs report (no PDF export, keep editable Doc)
    * Returns the Google Doc URL for user to edit directly
+   * 
+   * @param ghgReportId - Report ID
+   * @param userEmail - User email for permissions
+   * @param emitProgress - Whether to emit SSE progress events (default: false for backward compatibility)
    */
   async generateGoogleDocsReport(
     ghgReportId: number,
     userEmail?: string,
+    emitProgress = false
   ): Promise<{ fileId: string; googleDocsUrl: string; editUrl: string }> {
     const reportProgress = (step: number, message: string) => {
       this.logger.log(`Step ${step}/${TOTAL_STEPS}: ${message}`);
+      
+      // Emit SSE progress event if enabled
+      if (emitProgress) {
+        this.progressService.emitProgress(ghgReportId, {
+          step,
+          totalSteps: TOTAL_STEPS,
+          message,
+          completed: false
+        });
+      }
     };
 
     try {
@@ -112,6 +129,21 @@ export class ReportGoogleDocsService {
       this.logger.log('=== REPORT GENERATION COMPLETED ===');
       this.logger.log(`Google Docs URL: ${googleDocsUrl}`);
 
+      // Emit completion event
+      if (emitProgress) {
+        this.progressService.emitProgress(ghgReportId, {
+          step: TOTAL_STEPS,
+          totalSteps: TOTAL_STEPS,
+          message: 'Hoàn tất tạo báo cáo',
+          completed: true,
+          data: {
+            fileId: newDocId,
+            googleDocsUrl,
+            editUrl
+          }
+        });
+      }
+
       return {
         fileId: newDocId,
         googleDocsUrl,
@@ -120,6 +152,18 @@ export class ReportGoogleDocsService {
     } catch (error) {
       this.logger.error('❌ Failed to generate report:', error.message);
       this.logger.error(error.stack);
+      
+      // Emit error event
+      if (emitProgress) {
+        this.progressService.emitProgress(ghgReportId, {
+          step: 0,
+          totalSteps: TOTAL_STEPS,
+          message: 'Có lỗi khi tạo báo cáo',
+          completed: true,
+          error: error.message || 'Unknown error'
+        });
+      }
+      
       throw error;
     }
   }
@@ -224,6 +268,18 @@ export class ReportGoogleDocsService {
       scope1_summary_text: data.scope1_summary_text || '',
       stationary_summary_text: data.stationary_summary_text || '',
       mobile_summary_text: data.mobile_summary_text || '',
+
+      // Product names list (comma-separated)
+      product_names_list: data.product_names_list || '',
+
+      // Carbon Sink aggregates
+      carbon_sink_area_ha: data.carbon_sink_area_ha || '0',
+      carbon_sink_absorption_factor: data.carbon_sink_absorption_factor || '2.0',
+      total_absorption_tco2: data.total_carbon_absorption || '0',
+
+      // Fuel & Wastewater totals
+      total_electricity_consumption: data.total_electricity_consumption || '0',
+      total_wastewater_volume: data.total_wastewater_volume || '0',
     };
 
     await this.googleDocsService.replacePlaceholders(docId, placeholders);
@@ -324,7 +380,7 @@ export class ReportGoogleDocsService {
           p.po_stt,
           p.po_product_name,
           p.po_unit,
-          p.po_quantity,
+          p.po_output_amount,
         ])
       );
     } else {
@@ -962,6 +1018,181 @@ export class ReportGoogleDocsService {
       );
     }
 
+    // FUEL_BREAKDOWN - Bảng dynamic columns cho lượng nhiên liệu sử dụng
+    if (data.fuel_breakdown_columns && data.fuel_breakdown_columns.length > 0) {
+      // Tạo header động từ columns
+      const fuelHeaders = ['Nguồn dữ liệu'];
+      data.fuel_breakdown_columns.forEach((col: any) => {
+        fuelHeaders.push(`${col.fb_header} ${col.fb_unit}`);
+      });
+
+      // Tạo data row
+      const fuelDataRow = [data.fuel_breakdown_data_source || 'Thống kê, biên bản giao nhận'];
+      data.fuel_breakdown_columns.forEach((col: any) => {
+        fuelDataRow.push(col.fb_value);
+      });
+
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:FUEL_BREAKDOWN}}',
+        fuelHeaders,
+        [fuelDataRow]
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:FUEL_BREAKDOWN}}');
+    }
+
+    // FUEL_CONSUMPTION_SUMMARY - Bảng tổng hợp tiêu thụ năng lượng
+    if (data.fuel_consumption_summary && data.fuel_consumption_summary.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:FUEL_CONSUMPTION_SUMMARY}}',
+        ['STT', 'Loại năng lượng/nhiên liệu', 'Đơn vị', 'Lượng tiêu thụ'],
+        data.fuel_consumption_summary.map((fcs: any) => [
+          fcs.fcs_stt,
+          fcs.fcs_category,
+          fcs.fcs_unit,
+          fcs.fcs_amount,
+        ])
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:FUEL_CONSUMPTION_SUMMARY}}');
+    }
+
+    // STATIONARY_FUEL_TABLES - Multiple tables (one per fuel type)
+    if (data.stationary_fuel_tables && data.stationary_fuel_tables.length > 0) {
+      // Step 1: Replace main marker with first table's content + marker for remaining
+      let remainingMarker = '';
+      if (data.stationary_fuel_tables.length > 1) {
+        remainingMarker = '{{STATIONARY_FUEL_REMAINING}}';
+      }
+      
+      const firstTable = data.stationary_fuel_tables[0];
+      const firstContent = `\n${firstTable.sft_title}\n${firstTable.sft_description}\n\n{{TABLE:STATIONARY_FUEL_0}}\n${remainingMarker}`;
+      
+      await this.googleDocsService.replacePlaceholders(docId, {
+        STATIONARY_FUEL_TABLES: firstContent,
+      });
+      
+      // Insert first table
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:STATIONARY_FUEL_0}}',
+        [
+          `Lượng ${firstTable.sft_fuel_type} sử dụng (${firstTable.sft_unit})`,
+          'Khối lượng nhiên liệu (Gg)',
+          'Nhiệt trị (TJ/Gg)',
+          'Phát thải (tCO₂e)'
+        ],
+        firstTable.sft_rows.map((row: any) => [
+          row.sft_amount,
+          row.sft_mass,
+          row.sft_nvc,
+          row.sft_emission_co2e,
+        ])
+      );
+      
+      // Step 2: Process remaining tables
+      for (let i = 1; i < data.stationary_fuel_tables.length; i++) {
+        const table = data.stationary_fuel_tables[i];
+        const isLast = (i === data.stationary_fuel_tables.length - 1);
+        const nextMarker = isLast ? '' : '{{STATIONARY_FUEL_REMAINING}}';
+        
+        const content = `\n${table.sft_title}\n${table.sft_description}\n\n{{TABLE:STATIONARY_FUEL_${i}}}\n${nextMarker}`;
+        
+        await this.googleDocsService.replacePlaceholders(docId, {
+          STATIONARY_FUEL_REMAINING: content,
+        });
+        
+        // Insert table
+        await this.googleDocsService.insertTableAtMarker(
+          docId,
+          `{{TABLE:STATIONARY_FUEL_${i}}}`,
+          [
+            `Lượng ${table.sft_fuel_type} sử dụng (${table.sft_unit})`,
+            'Khối lượng nhiên liệu (Gg)',
+            'Nhiệt trị (TJ/Gg)',
+            'Phát thải (tCO₂e)'
+          ],
+          table.sft_rows.map((row: any) => [
+            row.sft_amount,
+            row.sft_mass,
+            row.sft_nvc,
+            row.sft_emission_co2e,
+          ])
+        );
+      }
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{STATIONARY_FUEL_TABLES}}');
+    }
+
+    // MOBILE_FUEL_TABLES - Multiple tables (one per fuel type)
+    if (data.mobile_fuel_tables && data.mobile_fuel_tables.length > 0) {
+      // Step 1: Replace main marker with first table's content + marker for remaining
+      let remainingMarker = '';
+      if (data.mobile_fuel_tables.length > 1) {
+        remainingMarker = '{{MOBILE_FUEL_REMAINING}}';
+      }
+      
+      const firstTable = data.mobile_fuel_tables[0];
+      const firstContent = `\n${firstTable.mft_title}\n${firstTable.mft_description}\n\n{{TABLE:MOBILE_FUEL_0}}\n${remainingMarker}`;
+      
+      await this.googleDocsService.replacePlaceholders(docId, {
+        MOBILE_FUEL_TABLES: firstContent,
+      });
+      
+      // Insert first table
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:MOBILE_FUEL_0}}',
+        [
+          `Lượng ${firstTable.mft_fuel_type} sử dụng (${firstTable.mft_unit})`,
+          'Khối lượng nhiên liệu (Gg)',
+          'Nhiệt trị (TJ/Gg)',
+          'Phát thải (tCO₂e)'
+        ],
+        firstTable.mft_rows.map((row: any) => [
+          row.mft_amount,
+          row.mft_mass,
+          row.mft_nvc,
+          row.mft_emission_co2e,
+        ])
+      );
+      
+      // Step 2: Process remaining tables
+      for (let i = 1; i < data.mobile_fuel_tables.length; i++) {
+        const table = data.mobile_fuel_tables[i];
+        const isLast = (i === data.mobile_fuel_tables.length - 1);
+        const nextMarker = isLast ? '' : '{{MOBILE_FUEL_REMAINING}}';
+        
+        const content = `\n${table.mft_title}\n${table.mft_description}\n\n{{TABLE:MOBILE_FUEL_${i}}}\n${nextMarker}`;
+        
+        await this.googleDocsService.replacePlaceholders(docId, {
+          MOBILE_FUEL_REMAINING: content,
+        });
+        
+        // Insert table
+        await this.googleDocsService.insertTableAtMarker(
+          docId,
+          `{{TABLE:MOBILE_FUEL_${i}}}`,
+          [
+            `Lượng ${table.mft_fuel_type} sử dụng (${table.mft_unit})`,
+            'Khối lượng nhiên liệu (Gg)',
+            'Nhiệt trị (TJ/Gg)',
+            'Phát thải (tCO₂e)'
+          ],
+          table.mft_rows.map((row: any) => [
+            row.mft_amount,
+            row.mft_mass,
+            row.mft_nvc,
+            row.mft_emission_co2e,
+          ])
+        );
+      }
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{MOBILE_FUEL_TABLES}}');
+    }
+
     // SUMMARY_RESULT - Theo hình 6: Bảng tổng hợp kết quả
     if (data.summary_result_table && data.summary_result_table.length > 0) {
       await this.googleDocsService.insertTableAtMarker(
@@ -1131,9 +1362,22 @@ export class ReportGoogleDocsService {
       '{{TABLE:ELECTRICITY_EMISSION}}',
       '{{TABLE:ELECTRICITY_RESULT}}',
       '{{TABLE:SCOPE3_EMISSION}}',
+      '{{TABLE:FUEL_BREAKDOWN}}',
+      '{{TABLE:FUEL_CONSUMPTION_SUMMARY}}',
       '{{TABLE:SUMMARY_RESULT}}',
       '{{TABLE:UNCERTAINTY}}',
+      '{{STATIONARY_FUEL_TABLES}}',
+      '{{MOBILE_FUEL_TABLES}}',
+      // Dynamic table markers (cleanup nếu bị sót)
+      '{{STATIONARY_FUEL_REMAINING}}',
+      '{{MOBILE_FUEL_REMAINING}}',
     ];
+
+    // Cleanup dynamic TABLE markers (for STATIONARY and MOBILE fuel)
+    for (let i = 0; i < 20; i++) {
+      await this.googleDocsService.removeMarker(docId, `{{TABLE:STATIONARY_FUEL_${i}}}`);
+      await this.googleDocsService.removeMarker(docId, `{{TABLE:MOBILE_FUEL_${i}}}`);
+    }
 
     for (const placeholder of tablePlaceholders) {
       await this.googleDocsService.removeMarker(docId, placeholder);
