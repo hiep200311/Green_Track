@@ -12,32 +12,33 @@ export class ReportGoogleDocsController {
   ) {}
 
   /**
-   * Generate Google Docs report and export as PDF/DOCX
+   * Generate Google Docs report (returns editable Google Doc, no PDF)
    * POST /api/v1/reports/:id/generate-google-docs
-   * Body: { format?: 'pdf' | 'docx' }
+   * Body: { userEmail?: string }
    */
   @Post(':id/generate-google-docs')
   async generateGoogleDocsReport(
     @Param('id') id: string,
-    @Body() body: { format?: 'pdf' | 'docx' },
+    @Body() body: { userEmail?: string },
     @Req() req: any
   ) {
     try {
       const reportId = parseInt(id, 10);
-      const format = body.format || 'pdf';
+      // Get user email from request (JWT) or body
+      const userEmail = body.userEmail || req.user?.email;
 
       const result = await this.reportGoogleDocsService.generateGoogleDocsReport(
         reportId,
-        format
+        userEmail
       );
 
       return {
         success: true,
-        message: `Báo cáo ${format.toUpperCase()} đã được tạo thành công`,
+        message: 'Báo cáo Google Docs đã được tạo thành công',
         data: {
           fileId: result.fileId,
-          downloadUrl: result.downloadUrl,
-          format: result.format,
+          googleDocsUrl: result.googleDocsUrl,
+          editUrl: result.editUrl,
         },
       };
     } catch (error: any) {

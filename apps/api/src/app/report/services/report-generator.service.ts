@@ -31,7 +31,12 @@ export class ReportGeneratorService {
         },
         reportGeographicBoundaries: true,
         reportConstructionItems: { orderBy: { sortOrder: 'asc' } },
-        reportScales: true,
+        reportScales: {
+          include: {
+            productOutputs: { orderBy: { sortOrder: 'asc' } },
+            carbonSinks: true,
+          },
+        },
         ghgEmissionScopes: true,
         scope1StationaryCombustions: { include: { fuelEmissionFactor: true } },
         scope1MobileCombustions: { include: { fuelEmissionFactor: true } },
@@ -43,7 +48,7 @@ export class ReportGeneratorService {
           include: { mMethod: true, fSource: true },
         },
       },
-    });
+    }) as any;
 
     if (!report) {
       throw new Error(`Report with ID ${reportId} not found`);
@@ -161,6 +166,215 @@ export class ReportGeneratorService {
       scale_design_capacity: scale?.designCapacity || '',
       scale_initial_capital: scale ? this.formatNumber(scale.initialCharterCapital) : '',
     };
+
+    // ==========================================
+    // SECTION 4a: SẢN PHẨM/SẢN LƯỢNG
+    // ==========================================
+    const productOutputs = scale?.productOutputs || [];
+    const productOutputList = productOutputs.map((p: any, idx: number) => ({
+      po_stt: idx + 1,
+      po_product_name: p.productName,
+      po_unit: p.unit,
+      po_quantity: this.formatNumber(p.quantity),
+    }));
+
+    // Danh sách tên sản phẩm ngăn cách bằng dấu phẩy
+    const productNamesList = productOutputs
+      .map((p: any) => p.productName)
+      .join(', ');
+
+    // ==========================================
+    // SECTION 4b: BỂ HẤP THỤ KNK
+    // ==========================================
+    const carbonSinks = scale?.carbonSinks || [];
+    
+    // Chỉ lấy những carbon sinks có isDisplayed = true
+    const displayedCarbonSinks = carbonSinks.filter((s: any) => s.isDisplayed);
+    
+    const carbonSinkList = displayedCarbonSinks.map((s: any, idx: number) => ({
+      cs_stt: idx + 1,
+      cs_area_ha: this.formatNumber(s.areaHa),
+      cs_absorption_factor: this.formatNumber(s.absorptionFactor),
+      cs_absorption_tco2: this.formatNumber(s.absorptionTCo2),
+    }));
+
+    // Tổng hấp thụ CO2 (chỉ tính những sink được display)
+    const totalCarbonAbsorption = displayedCarbonSinks.reduce(
+      (sum: number, s: any) => sum + Number(s.absorptionTCo2), 
+      0
+    );
+
+    // Tổng diện tích các bể hấp thụ
+    const totalCarbonSinkArea = displayedCarbonSinks.reduce(
+      (sum: number, s: any) => sum + Number(s.areaHa),
+      0
+    );
+
+    // Hệ số hấp thụ trung bình (weighted average)
+    const avgAbsorptionFactor = totalCarbonSinkArea > 0
+      ? totalCarbonAbsorption / totalCarbonSinkArea
+      : 2.0;
+
+    // ==========================================
+    // SECTION 4c: BẢNG TỔNG HỢP LƯỢNG NHIÊN LIỆU TIÊU THỤ
+    // ==========================================
+    // SECTION 4c: BẢNG TỔNG HỢP LƯỢNG NHIÊN LIỆU TIÊU THỤ
+    // ==========================================
+    
+    // 1. Tổng điện tiêu thụ (Scope 2)
+    const totalElectricityConsumption = report.scope2ElectricityEmissions?.reduce(
+      (sum: number, ee: any) => sum + Number(ee.electricityAmount || 0),
+      0
+    ) || 0;
+
+    // 2. Tổng nước thải (Scope 1)
+    const totalWastewaterVolume = report.domesticWastewaterEmissions?.reduce(
+      (sum: number, dw: any) => sum + Number(dw.wastewaterVolume || 0),
+      0
+    ) || 0;
+
+    // 3. Tổng nhiên liệu cố định + di động (group by fuel type)
+    const fuelConsumptionMap = new Map<string, { amount: number; unit: string }>();
+    
+    // Từ đốt cháy cố định
+    report.scope1StationaryCombustions?.forEach((sc: any) => {
+      const fuelType = sc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const current = fuelConsumptionMap.get(fuelType) || { amount: 0, unit: sc.unit };
+      current.amount += Number(sc.amount || 0);
+      fuelConsumptionMap.set(fuelType, current);
+    });
+
+    // Từ đốt cháy di động
+    report.scope1MobileCombustions?.forEach((mc: any) => {
+      const fuelType = mc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const current = fuelConsumptionMap.get(fuelType) || { amount: 0, unit: mc.unit };
+      current.amount += Number(mc.amount || 0);
+      fuelConsumptionMap.set(fuelType, current);
+    });
+
+    // Build fuel consumption summary table
+    const fuelConsumptionSummary = [];
+    let summaryCounter = 0;
+
+    // Dòng 1: Điện
+    if (totalElectricityConsumption > 0) {
+      summaryCounter++;
+      fuelConsumptionSummary.push({
+        fcs_stt: summaryCounter,
+        fcs_category: 'Điện',
+        fcs_unit: 'kWh/năm',
+        fcs_amount: this.formatNumber(totalElectricityConsumption, 0),
+      });
+    }
+
+    // Dòng 2: Nước
+    if (totalWastewaterVolume > 0) {
+      summaryCounter++;
+      fuelConsumptionSummary.push({
+        fcs_stt: summaryCounter,
+        fcs_category: 'Nước',
+        fcs_unit: 'm³/năm',
+        fcs_amount: this.formatNumber(totalWastewaterVolume, 0),
+      });
+    }
+
+    // Dòng 3: Nhiên liệu (header row - không có STT)
+    if (fuelConsumptionMap.size > 0) {
+      fuelConsumptionSummary.push({
+        fcs_stt: '',
+        fcs_category: 'Nhiên liệu',
+        fcs_unit: '',
+        fcs_amount: '',
+      });
+
+      // Chi tiết từng loại nhiên liệu (indent)
+      fuelConsumptionMap.forEach((data, fuelType) => {
+        fuelConsumptionSummary.push({
+          fcs_stt: '',
+          fcs_category: `  ${fuelType}`, // Indent với 2 spaces
+          fcs_unit: data.unit,
+          fcs_amount: this.formatNumber(data.amount, 0),
+        });
+      });
+    }
+
+    // ==========================================
+    // SECTION 4d: BẢNG PHÂN TÍCH LƯỢNG NHIÊN LIỆU (DYNAMIC COLUMNS)
+    // ==========================================
+    
+    // Tạo dynamic columns cho bảng fuel breakdown
+    const fuelBreakdownColumns = Array.from(fuelConsumptionMap.entries()).map(([fuelType, data]) => ({
+      fb_header: `Lượng ${fuelType} sử dụng`,
+      fb_unit: `(${data.unit})`,
+      fb_value: this.formatNumber(data.amount, 0),
+    }));
+
+    // Nguồn dữ liệu chung
+    const fuelBreakdownDataSource = 'Thống kê, biên bản giao nhận';
+
+    // ==========================================
+    // SECTION 4e: BẢNG CHI TIẾT PHÁT THẢI THEO LOẠI NHIÊN LIỆU
+    // ==========================================
+    
+    // Group stationary combustion by fuel type
+    const stationaryByFuel = new Map<string, any[]>();
+    report.scope1StationaryCombustions?.forEach((sc: any) => {
+      const fuelType = sc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      if (!stationaryByFuel.has(fuelType)) {
+        stationaryByFuel.set(fuelType, []);
+      }
+      stationaryByFuel.get(fuelType)!.push(sc);
+    });
+
+    // Generate tables for stationary fuels
+    const stationaryFuelTables = Array.from(stationaryByFuel.entries()).map(([fuelType, records]) => {
+      const totalEmission = records.reduce((sum, r) => sum + Number(r.emissionCo2e || 0), 0);
+      const unit = records[0]?.unit || 'lít';
+      
+      return {
+        sft_title: `Nguồn đốt cháy cố định - ${fuelType}`,
+        sft_description: `Kết quả tính toán phát thải từ nguồn đốt cháy cố định sử dụng ${fuelType} là ${this.formatNumber(totalEmission, 2)} tấn CO₂e, được tính toán chi tiết trong bảng sau:`,
+        sft_fuel_type: fuelType,
+        sft_unit: unit,
+        sft_total_emission: this.formatNumber(totalEmission, 2),
+        sft_rows: records.map(r => ({
+          sft_amount: this.formatNumber(r.amount, 0),
+          sft_mass: this.formatNumber(r.mass, 2),
+          sft_nvc: this.formatNumber(r.nvc, 6),
+          sft_emission_co2e: this.formatNumber(r.emissionCo2e, 2),
+        }))
+      };
+    });
+
+    // Group mobile combustion by fuel type
+    const mobileByFuel = new Map<string, any[]>();
+    report.scope1MobileCombustions?.forEach((mc: any) => {
+      const fuelType = mc.fuelEmissionFactor?.fuelType || 'Không xác định';
+      if (!mobileByFuel.has(fuelType)) {
+        mobileByFuel.set(fuelType, []);
+      }
+      mobileByFuel.get(fuelType)!.push(mc);
+    });
+
+    // Generate tables for mobile fuels
+    const mobileFuelTables = Array.from(mobileByFuel.entries()).map(([fuelType, records]) => {
+      const totalEmission = records.reduce((sum, r) => sum + Number(r.emissionCo2e || 0), 0);
+      const unit = records[0]?.unit || 'lít';
+      
+      return {
+        mft_title: `Nguồn đốt cháy di động - ${fuelType}`,
+        mft_description: `Kết quả tính toán phát thải từ nguồn đốt cháy di động sử dụng ${fuelType} là ${this.formatNumber(totalEmission, 2)} tấn CO₂e, được tính toán chi tiết trong bảng sau:`,
+        mft_fuel_type: fuelType,
+        mft_unit: unit,
+        mft_total_emission: this.formatNumber(totalEmission, 2),
+        mft_rows: records.map(r => ({
+          mft_amount: this.formatNumber(r.amount, 0),
+          mft_mass: this.formatNumber(r.mass, 2),
+          mft_nvc: this.formatNumber(r.nvc, 6),
+          mft_emission_co2e: this.formatNumber(r.emissionCo2e, 2),
+        }))
+      };
+    });
 
     // ==========================================
     // SECTION 5: PHẠM VI NHẬN DIỆN NGUỒN PHÁT THẢI
@@ -406,6 +620,15 @@ export class ReportGeneratorService {
       0
     );
 
+    // Danh sách loại môi chất lạnh (unique)
+    const refrigerantTypesSet = new Set<string>();
+    report.scope1RefrigerantLeakages.forEach(rl => {
+      if (rl.refrigerantType) {
+        refrigerantTypesSet.add(rl.refrigerantType);
+      }
+    });
+    const refrigerantTypesList = Array.from(refrigerantTypesSet).join(', ');
+
     // ==========================================
     // SECTION 9: SCOPE 1 - NƯỚC THẢI SINH HOẠT
     // ==========================================
@@ -423,6 +646,12 @@ export class ReportGeneratorService {
 
     const totalWastewaterCo2e = report.domesticWastewaterEmissions.reduce(
       (sum, dw) => sum + Number(dw.emissionCo2e || 0),
+      0
+    );
+
+    // Tổng thể tích nước thải 12 tháng
+    const totalWastewaterVolume12Months = report.domesticWastewaterEmissions.reduce(
+      (sum, dw) => sum + Number(dw.wastewaterVolume || 0),
       0
     );
 
@@ -754,6 +983,33 @@ export class ReportGeneratorService {
       // Section 4: Scale
       ...scaleInfo,
 
+      // Section 4a: Product Outputs
+      product_outputs: productOutputList,
+      product_output_count: productOutputList.length,
+      product_names_list: productNamesList,
+
+      // Section 4b: Carbon Sinks
+      carbon_sinks: carbonSinkList,
+      carbon_sink_count: carbonSinkList.length,
+      total_carbon_absorption: this.formatNumber(totalCarbonAbsorption, 2),
+      carbon_sink_area_ha: this.formatNumber(totalCarbonSinkArea, 2),
+      carbon_sink_absorption_factor: this.formatNumber(avgAbsorptionFactor, 2),
+
+      // Section 4c: Fuel Consumption Summary Table
+      fuel_consumption_summary: fuelConsumptionSummary,
+      total_electricity_consumption: this.formatNumber(totalElectricityConsumption, 0),
+      total_wastewater_volume: this.formatNumber(totalWastewaterVolume, 0),
+
+      // Section 4d: Fuel Breakdown (Dynamic Columns)
+      fuel_breakdown_columns: fuelBreakdownColumns,
+      fuel_breakdown_data_source: fuelBreakdownDataSource,
+
+      // Section 4e: Fuel Tables - Chi tiết phát thải theo loại nhiên liệu
+      stationary_fuel_tables: stationaryFuelTables,
+      mobile_fuel_tables: mobileFuelTables,
+      stationary_fuel_count: stationaryFuelTables.length,
+      mobile_fuel_count: mobileFuelTables.length,
+
       // Section 5: Emission Scopes
       emission_scopes: emissionScopes,
       scope1_sources: scope1Sources,
@@ -788,8 +1044,10 @@ export class ReportGeneratorService {
       mobile_combustion_count: mobileCombustions.length,
       refrigerant_leakages: refrigerantLeakages,
       refrigerant_leakage_count: refrigerantLeakages.length,
+      refrigerant_types_list: refrigerantTypesList,
       wastewater_emissions: wastewaterEmissions,
       wastewater_emission_count: wastewaterEmissions.length,
+      total_wastewater_volume_12months: this.formatNumber(totalWastewaterVolume12Months, 2),
 
       // Section 10: Scope 2
       electricity_emissions: electricityEmissions,

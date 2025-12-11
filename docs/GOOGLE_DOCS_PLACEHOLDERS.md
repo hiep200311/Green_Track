@@ -194,6 +194,219 @@ Thuyết minh:
 
 ---
 
+## 11A. SẢN PHẨM / SẢN LƯỢNG
+
+**Marker:**
+```
+{{TABLE:PRODUCT_OUTPUTS}}
+```
+
+**Placeholders:**
+- `{{product_output_count}}` - Số lượng sản phẩm
+- `{{product_names_list}}` - Danh sách tên sản phẩm ngăn cách bằng dấu phẩy
+
+**Ví dụ:**
+```
+{{product_names_list}} → "Giấy Kraft, Giấy Duplex, Giấy Carton"
+```
+
+**Cấu trúc bảng header:**
+| STT | Tên sản phẩm | Đơn vị tính | Sản lượng |
+
+**Dữ liệu nguồn:** Bảng `ScaleProductOutput`
+- `sortOrder` → STT
+- `productName` → Tên sản phẩm
+- `unit` → Đơn vị tính
+- `outputAmount` → Sản lượng
+
+---
+
+## 11A-1. BẢNG TỔNG HỢP LƯỢNG NHIÊN LIỆU TIÊU THỤ (Theo hình 1)
+
+**Marker:**
+```
+{{TABLE:FUEL_CONSUMPTION_SUMMARY}}
+```
+
+**Mô tả:**
+Bảng tổng hợp lượng nhiên liệu/tài nguyên tiêu thụ trong năm, tổng hợp từ tất cả các scope.
+
+**Cấu trúc bảng header:**
+| STT | Danh Mục | Đơn vị | Khối lượng |
+
+**Dữ liệu nguồn:**
+- **Scope 2 - Điện**: Tổng từ `Scope2ElectricityEmission.electricityAmount` (12 tháng) → Đơn vị: kWh/năm
+- **Scope 1 - Nước thải**: Tổng từ `DomesticWastewaterEmission.wastewaterVolume` (12 tháng) → Đơn vị: m³/năm
+- **Scope 1 - Nhiên liệu cố định**: Tổng từ `Scope1StationaryCombustion.amount` group by fuelType
+- **Scope 1 - Nhiên liệu di động**: Tổng từ `Scope1MobileCombustion.amount` group by fuelType
+
+**Ví dụ output:**
+| STT | Danh Mục | Đơn vị | Khối lượng |
+|-----|----------|--------|------------|
+| 1 | Điện | kWh/năm | 7,569,600 |
+| 2 | Nước | m³/năm | 56,726 |
+| 3 | Nhiên liệu | | |
+| | Dầu DO | lít | 105,424 |
+| | Xăng | lít | 8,500 |
+| | LPG | kg | 1,200 |
+
+**Lưu ý:**
+- Dòng "Nhiên liệu" là header, không có giá trị khối lượng
+- Các loại nhiên liệu con được indent hoặc prefix bằng dấu gạch ngang
+- Tổng hợp CỘNG nhiên liệu cùng loại từ cả đốt cháy cố định và di động
+
+---
+
+## 11B. CÁC BỂ HẤP THỤ KHÍ NHÀ KÍNH
+
+**Marker:**
+```
+{{TABLE:CARBON_SINKS}}
+```
+
+**Placeholders:**
+- `{{carbon_sink_count}}` - Số lượng bể hấp thụ (chỉ tính những sink có `isDisplayed = true`)
+- `{{total_absorption_tco2}}` - Tổng lượng hấp thụ (tCO₂/năm)
+- `{{carbon_sink_area_ha}}` - Tổng diện tích các bể hấp thụ (ha)
+- `{{carbon_sink_absorption_factor}}` - Hệ số hấp thụ trung bình
+
+**Cấu trúc bảng header (sau khi đơn giản hóa - 4 cột):**
+| STT | Diện tích (ha) | Hệ số hấp thụ | Hấp thụ (tCO₂/năm) |
+
+**Dữ liệu nguồn:** Bảng `ScaleCarbonSink` (sau refactoring)
+- `areaHa` → Diện tích (ha) - **bắt buộc**
+- `absorptionFactor` → Hệ số hấp thụ (mặc định 2.0) - **bắt buộc**
+- `absorptionTCo2` → Hấp thụ (tCO₂/năm) = `areaHa × absorptionFactor` - **tự động tính**
+- `isDisplayed` → Hiển thị trong báo cáo (true/false) - **mặc định true**
+
+**Lưu ý quan trọng:**
+- Chỉ hiển thị những carbon sink có `isDisplayed = true`
+- Backend đã lọc sẵn: `carbonSinks.filter(s => s.isDisplayed)`
+- Các field cũ đã bị XÓA: `sinkType`, `hasCondition`, `sortOrder`, `notes`
+
+**Công thức tính:**
+```
+Hấp thụ (tCO₂/năm) = Diện tích (ha) × Hệ số hấp thụ
+Mặc định: Hệ số hấp thụ = 2.0 tCO₂/ha/năm
+```
+
+**Ví dụ:**
+```
+Diện tích = 1.13 ha
+Hệ số = 2.0
+Hấp thụ = 1.13 × 2.0 = 2.26 tCO₂/năm
+```
+
+**Cấu trúc dữ liệu trả về:**
+```json
+{
+  "carbon_sinks": [
+    {
+      "cs_stt": 1,
+      "cs_area_ha": "1.13",
+      "cs_absorption_factor": "2.00",
+      "cs_absorption_tco2": "2.26"
+    }
+  ],
+  "carbon_sink_count": 1,
+  "total_absorption_tco2": "2.26",
+  "carbon_sink_area_ha": "1.13",
+  "carbon_sink_absorption_factor": "2.00"
+}
+```
+
+---
+
+## 11B-1. BẢNG PHÂN TÍCH LƯỢNG NHIÊN LIỆU TIÊU THỤ (Theo hình 2)
+
+**Marker:**
+```
+{{TABLE:FUEL_BREAKDOWN}}
+```
+
+**Mô tả:**
+Bảng phân tích chi tiết lượng nhiên liệu tiêu thụ theo loại, với các cột động tùy theo nhiên liệu thực tế được sử dụng.
+
+**Đặc điểm:**
+- **Số cột thay đổi động** tùy theo số loại nhiên liệu có trong dữ liệu
+- **Gộp nhiên liệu cùng loại** từ cả đốt cháy cố định và di động
+- Ví dụ: Nếu có Dầu DO (cố định) + Dầu DO (di động) → Gộp thành 1 cột "Lượng dầu DO sử dụng"
+
+**Cấu trúc bảng header (động):**
+| Lượng nhiên liệu tiêu thụ | | | | Nguồn dữ liệu |
+|---------------------------|---|---|---|---------------|
+| Lượng dầu DO sử dụng | Lượng xăng sử dụng | Khối lượng gas | ... | |
+| (lít) | (lít) | (kg) | | |
+
+**Dữ liệu nguồn:**
+- `Scope1StationaryCombustion` - Đốt cháy cố định
+- `Scope1MobileCombustion` - Đốt cháy di động
+
+**Thuật toán xử lý:**
+1. Lấy tất cả records từ Scope1StationaryCombustion và Scope1MobileCombustion
+2. Group by `fuelEmissionFactor.fuelType` (tên nhiên liệu)
+3. Với mỗi loại nhiên liệu:
+   - Tạo 1 cột header: "Lượng [tên nhiên liệu] sử dụng"
+   - Tạo 1 cột sub-header: đơn vị từ field `unit` (lít, kg, m³, ...)
+   - Tính tổng: SUM của `amount` từ cả cố định và di động
+4. Thêm cột cuối: "Nguồn dữ liệu"
+
+**Ví dụ dữ liệu:**
+
+**Case 1: Có 2 loại nhiên liệu (Dầu DO + Xăng)**
+| Lượng nhiên liệu tiêu thụ | | Nguồn dữ liệu |
+|---------------------------|---|---------------|
+| Lượng dầu DO sử dụng | Lượng xăng sử dụng | |
+| (lít) | (lít) | |
+| 1,853 | 455,000 | Thống kê, biên bản giao nhận |
+
+**Case 2: Có 3 loại nhiên liệu (Dầu DO + Xăng + Gas LPG)**
+| Lượng nhiên liệu tiêu thụ | | | Nguồn dữ liệu |
+|---------------------------|---|---|---------------|
+| Lượng dầu DO sử dụng | Lượng xăng sử dụng | Khối lượng gas | |
+| (lít) | (lít) | (kg) | |
+| 105,424 | 8,500 | 5,232 | Thống kê, biên bản giao nhận |
+
+**Backend logic:**
+```typescript
+// Pseudo-code
+const fuelGroups = new Map<string, { amount: number, unit: string }>();
+
+// Gộp từ cố định
+stationaryCombustions.forEach(sc => {
+  const fuelType = sc.fuelEmissionFactor.fuelType;
+  const current = fuelGroups.get(fuelType) || { amount: 0, unit: sc.unit };
+  current.amount += sc.amount;
+  fuelGroups.set(fuelType, current);
+});
+
+// Gộp từ di động
+mobileCombustions.forEach(mc => {
+  const fuelType = mc.fuelEmissionFactor.fuelType;
+  const current = fuelGroups.get(fuelType) || { amount: 0, unit: mc.unit };
+  current.amount += mc.amount;
+  fuelGroups.set(fuelType, current);
+});
+
+// Tạo dynamic columns
+const fuelBreakdownColumns = Array.from(fuelGroups.entries()).map(([fuelType, data]) => ({
+  header: `Lượng ${fuelType} sử dụng`,
+  unit: `(${data.unit})`,
+  value: formatNumber(data.amount)
+}));
+```
+
+**Placeholders:**
+- `{{fuel_breakdown_columns}}` - Mảng các cột nhiên liệu động
+- `{{fuel_breakdown_data_source}}` - Nguồn dữ liệu chung (mặc định: "Thống kê, biên bản giao nhận")
+
+**Lưu ý:**
+- Bảng này phức tạp hơn vì số cột **không cố định**
+- Apps Script cần xử lý việc merge header row cho "Lượng nhiên liệu tiêu thụ"
+- Nếu không có nhiên liệu nào → không hiển thị bảng này
+
+---
+
 ## 12. PHẠM VI NHẬN DIỆN NGUỒN PHÁT THẢI
 
 **Marker:**
@@ -218,7 +431,216 @@ Apps Script sẽ:
 
 ---
 
-## 12B. CHI TIẾT KHÍ NHÀ KÍNH PHÁT SINH
+## 12C. BẢNG CHI TIẾT PHÁT THẢI THEO LOẠI NHIÊN LIỆU (Scope 1)
+
+**Mô tả:**
+Tạo các bảng động cho TỪNG LOẠI NHIÊN LIỆU trong Scope 1, bao gồm cả đốt cháy cố định và di động.
+
+**Đặc điểm:**
+- **Số lượng bảng thay đổi động** tùy theo số loại nhiên liệu được sử dụng
+- Mỗi loại nhiên liệu có 1 bảng riêng với: Tiêu đề → Text mô tả → Bảng dữ liệu
+- Tách riêng nguồn cố định và nguồn di động
+
+---
+
+### 12C-1. ĐỐT CHÁY CỐ ĐỊNH - THEO LOẠI NHIÊN LIỆU
+
+**Marker:**
+```
+{{STATIONARY_FUEL_TABLES}}
+```
+
+**Cấu trúc mỗi bảng:**
+
+1. **Tiêu đề:**
+```
+Nguồn đốt cháy cố định - [Tên nhiên liệu]
+```
+Ví dụ: "Nguồn đốt cháy cố định - Dầu DO"
+
+2. **Đoạn text mô tả:**
+```
+Kết quả tính toán phát thải từ nguồn đốt cháy cố định sử dụng [Tên nhiên liệu] là [X.XX] tấn CO₂e, được tính toán chi tiết trong bảng sau:
+```
+
+3. **Bảng dữ liệu:**
+| Lượng [Tên nhiên liệu] sử dụng ([Đơn vị]) | Khối lượng (kg) | Nhiệt trị (TJ/Gg) | Tổng CO₂e phát thải (tấn) |
+
+**Dữ liệu nguồn:** Bảng `Scope1StationaryCombustion`
+- Group by `fuelEmissionFactor.fuelType`
+- Mỗi group tạo 1 bảng riêng
+
+**Mapping fields:**
+- `amount` → Lượng nhiên liệu sử dụng
+- `unit` → Đơn vị (lít, kg, m³, ...)
+- `mass` → Khối lượng (kg)
+- `nvc` (Net Calorific Value) → Nhiệt trị (TJ/Gg)
+- `emissionCo2e` → Tổng CO₂e phát thải (tấn)
+
+**Ví dụ output:**
+
+**Bảng 1: Dầu DO**
+```
+Nguồn đốt cháy cố định - Dầu DO
+
+Kết quả tính toán phát thải từ nguồn đốt cháy cố định sử dụng Dầu DO là 5.67 tấn CO₂e, được tính toán chi tiết trong bảng sau:
+
+| Lượng Dầu DO sử dụng (lít) | Khối lượng (kg) | Nhiệt trị (TJ/Gg) | Tổng CO₂e phát thải (tấn) |
+|---------------------------|----------------|-------------------|--------------------------|
+| 1,853 | 1,556.52 | 42.6 | 5.67 |
+```
+
+**Bảng 2: Xăng** (nếu có)
+```
+Nguồn đốt cháy cố định - Xăng
+
+Kết quả tính toán phát thải từ nguồn đốt cháy cố định sử dụng Xăng là 856.32 tấn CO₂e, được tính toán chi tiết trong bảng sau:
+
+| Lượng Xăng sử dụng (lít) | Khối lượng (kg) | Nhiệt trị (TJ/Gg) | Tổng CO₂e phát thải (tấn) |
+|-------------------------|----------------|-------------------|--------------------------|
+| 455,000 | 341,250 | 43.2 | 856.32 |
+```
+
+---
+
+### 12C-2. ĐỐT CHÁY DI ĐỘNG - THEO LOẠI NHIÊN LIỆU
+
+**Marker:**
+```
+{{MOBILE_FUEL_TABLES}}
+```
+
+**Cấu trúc mỗi bảng:**
+
+1. **Tiêu đề:**
+```
+Nguồn đốt cháy di động - [Tên nhiên liệu]
+```
+
+2. **Đoạn text mô tả:**
+```
+Kết quả tính toán phát thải từ nguồn đốt cháy di động sử dụng [Tên nhiên liệu] là [X.XX] tấn CO₂e, được tính toán chi tiết trong bảng sau:
+```
+
+3. **Bảng dữ liệu:**
+| Lượng [Tên nhiên liệu] sử dụng ([Đơn vị]) | Khối lượng (kg) | Nhiệt trị (TJ/Gg) | Tổng CO₂e phát thải (tấn) |
+
+**Dữ liệu nguồn:** Bảng `Scope1MobileCombustion`
+- Group by `fuelEmissionFactor.fuelType`
+- Mỗi group tạo 1 bảng riêng
+
+**Mapping fields:** (giống Stationary)
+- `amount` → Lượng nhiên liệu sử dụng
+- `unit` → Đơn vị
+- `mass` → Khối lượng (kg)
+- `nvc` → Nhiệt trị (TJ/Gg)
+- `emissionCo2e` → Tổng CO₂e phát thải (tấn)
+
+**Backend Logic:**
+```typescript
+// Group stationary by fuel type
+const stationaryByFuel = new Map<string, Array<Scope1StationaryCombustion>>();
+report.scope1StationaryCombustions.forEach(sc => {
+  const fuelType = sc.fuelEmissionFactor?.fuelType || 'Không xác định';
+  if (!stationaryByFuel.has(fuelType)) {
+    stationaryByFuel.set(fuelType, []);
+  }
+  stationaryByFuel.get(fuelType).push(sc);
+});
+
+// Generate tables for each fuel type
+const stationaryFuelTables = Array.from(stationaryByFuel.entries()).map(([fuelType, records]) => {
+  const totalEmission = records.reduce((sum, r) => sum + Number(r.emissionCo2e), 0);
+  
+  return {
+    sft_title: `Nguồn đốt cháy cố định - ${fuelType}`,
+    sft_description: `Kết quả tính toán phát thải từ nguồn đốt cháy cố định sử dụng ${fuelType} là ${formatNumber(totalEmission, 2)} tấn CO₂e, được tính toán chi tiết trong bảng sau:`,
+    sft_fuel_type: fuelType,
+    sft_unit: records[0].unit,
+    sft_total_emission: formatNumber(totalEmission, 2),
+    sft_rows: records.map(r => ({
+      sft_amount: formatNumber(r.amount),
+      sft_mass: formatNumber(r.mass, 2),
+      sft_nvc: formatNumber(r.nvc, 6),
+      sft_emission_co2e: formatNumber(r.emissionCo2e, 2),
+    }))
+  };
+});
+
+// Tương tự cho mobile
+```
+
+**Example JSON Output (Stationary):**
+```json
+{
+  "stationary_fuel_tables": [
+    {
+      "sft_title": "Nguồn đốt cháy cố định - Dầu DO",
+      "sft_description": "Kết quả tính toán phát thải từ nguồn đốt cháy cố định sử dụng Dầu DO là 5.67 tấn CO₂e, được tính toán chi tiết trong bảng sau:",
+      "sft_fuel_type": "Dầu DO",
+      "sft_unit": "lít",
+      "sft_total_emission": "5.67",
+      "sft_rows": [
+        {
+          "sft_amount": "1,853",
+          "sft_mass": "1,556.52",
+          "sft_nvc": "42.600000",
+          "sft_emission_co2e": "5.67"
+        }
+      ]
+    },
+    {
+      "sft_title": "Nguồn đốt cháy cố định - LPG",
+      "sft_description": "Kết quả tính toán phát thải từ nguồn đốt cháy cố định sử dụng LPG là 3.45 tấn CO₂e, được tính toán chi tiết trong bảng sau:",
+      "sft_fuel_type": "LPG",
+      "sft_unit": "kg",
+      "sft_total_emission": "3.45",
+      "sft_rows": [
+        {
+          "sft_amount": "1,120",
+          "sft_mass": "1,120.00",
+          "sft_nvc": "47.300000",
+          "sft_emission_co2e": "3.45"
+        }
+      ]
+    }
+  ],
+  "stationary_fuel_count": 2,
+  "mobile_fuel_tables": [
+    {
+      "mft_title": "Nguồn đốt cháy di động - Xăng A92",
+      "mft_description": "Kết quả tính toán phát thải từ nguồn đốt cháy di động sử dụng Xăng A92 là 12.34 tấn CO₂e, được tính toán chi tiết trong bảng sau:",
+      "mft_fuel_type": "Xăng A92",
+      "mft_unit": "lít",
+      "mft_total_emission": "12.34",
+      "mft_rows": [
+        {
+          "mft_amount": "4,500",
+          "mft_mass": "3,285.00",
+          "mft_nvc": "43.800000",
+          "mft_emission_co2e": "12.34"
+        }
+      ]
+    }
+  ],
+  "mobile_fuel_count": 1
+}
+```
+
+**Placeholders:**
+- `{{stationary_fuel_tables}}` - Array các bảng nhiên liệu cố định
+- `{{mobile_fuel_tables}}` - Array các bảng nhiên liệu di động
+- `{{stationary_fuel_count}}` - Số loại nhiên liệu cố định
+- `{{mobile_fuel_count}}` - Số loại nhiên liệu di động
+
+**Lưu ý:**
+- Nếu 1 loại nhiên liệu có nhiều records → gộp thành 1 bảng với nhiều rows
+- Nếu không có nhiên liệu nào → không hiển thị section này
+- Text mô tả tự động tính tổng CO₂e từ tất cả records của nhiên liệu đó
+
+---
+
+## 12D. CHI TIẾT KHÍ NHÀ KÍNH PHÁT SINH
 
 **Mô tả:**
 Có 2 cách hiển thị: Bảng tổng hợp (grouped) hoặc 3 bảng riêng cho từng Scope.
@@ -504,8 +926,18 @@ Text chi tiết liệt kê từng loại nhiên liệu đốt cháy di động v
 ```
 
 **Placeholders:**
-- `{{refrigerant_leakage_count}}`
-- `{{total_refrigerant_co2e}}`
+- `{{refrigerant_leakage_count}}` - Số lượng records rò rỉ môi chất lạnh
+- `{{total_refrigerant_co2e}}` - Tổng phát thải CO₂e từ rò rỉ (tCO₂e)
+- `{{refrigerant_types_list}}` - Danh sách loại môi chất lạnh ngăn cách bằng dấu phẩy
+
+**Ví dụ:**
+```
+{{refrigerant_types_list}} → "R410A, R32, R134a"
+```
+
+**Dữ liệu nguồn:** Bảng `Scope1RefrigerantLeakage`
+- Lấy unique values từ field `refrigerantType`
+- Join bằng dấu phẩy và khoảng trắng
 
 **Cấu trúc bảng header:**
 | STT | Tháng | Nguồn phát tán | Loại môi chất | Lượng nạp (kg) | Số thiết bị | Nguồn DL | GWP | HSCD | Phát thải (tCO₂e) |
@@ -520,8 +952,19 @@ Text chi tiết liệt kê từng loại nhiên liệu đốt cháy di động v
 ```
 
 **Placeholders:**
-- `{{wastewater_emission_count}}`
-- `{{total_wastewater_co2e}}`
+- `{{wastewater_emission_count}}` - Số lượng records (12 tháng)
+- `{{total_wastewater_co2e}}` - Tổng phát thải CO₂e từ nước thải 12 tháng (tCO₂e)
+- `{{total_wastewater_volume_12months}}` - Tổng thể tích nước thải 12 tháng (m³)
+
+**Dữ liệu nguồn:** Bảng `DomesticWastewaterEmission`
+- Tổng 12 tháng: SUM của `emissionCo2e` (tCO₂e)
+- Tổng thể tích: SUM của `wastewaterVolume` (m³)
+
+**Công thức:**
+```
+total_wastewater_co2e = Σ(emissionCo2e của 12 tháng)
+total_wastewater_volume_12months = Σ(wastewaterVolume của 12 tháng)
+```
 
 **Cấu trúc bảng header:**
 | STT | Tháng | Ngày làm việc | Số NV | Nguồn DL | Nước/người/ngày | Hệ số | Thể tích NT | Phát thải |

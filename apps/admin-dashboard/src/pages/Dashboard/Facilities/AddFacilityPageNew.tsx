@@ -62,6 +62,8 @@ const AddFacilityPage: React.FC = () => {
     // Thông tin thời gian làm việc
     workHoursPerShift: "", shiftsPerDay: "", workingDaysPerMonth: "",
     orgChartImage: null, orgChartImageUrl: undefined,
+    productOutputs: [], // Sản phẩm/Sản lượng
+    carbonSinks: [], // Bể hấp thụ KNK
     
     // 6. Địa lý
     boundaryEast: "", boundaryWest: "", boundarySouth: "", boundaryNorth: "",

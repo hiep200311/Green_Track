@@ -91,6 +91,21 @@ export interface CompleteFacilityDto {
       initialCharterCapital?: number;
     };
 
+    // Product Outputs (Sản phẩm/Sản lượng)
+    productOutputs?: Array<{
+      sortOrder: number;
+      productName: string;
+      unit: string;
+      quantity: number;
+    }>;
+
+    // Carbon Sinks (Bể hấp thụ KNK)
+    carbonSinks?: Array<{
+      areaHa: number;
+      absorptionFactor?: number;
+      isDisplayed?: boolean;
+    }>;
+
     // Emission Scopes (identification only)
     emissionScopes: Array<{
       scope: string;
@@ -268,7 +283,7 @@ export class FacilityBatchService {
       }
 
       // 9. Create Report Scale
-      await tx.reportScale.create({
+      const reportScale = await tx.reportScale.create({
         data: {
           ghgReportId: ghgReport.id,
           facilityAreaM2: dto.reportData.reportScale.facilityAreaM2
@@ -290,6 +305,38 @@ export class FacilityBatchService {
             : undefined,
         },
       });
+
+      // 9a. Create Product Outputs
+      if (dto.reportData.productOutputs && dto.reportData.productOutputs.length > 0) {
+        await tx.scaleProductOutput.createMany({
+          data: dto.reportData.productOutputs.map((item) => ({
+            reportScaleId: reportScale.id,
+            sortOrder: item.sortOrder,
+            productName: item.productName,
+            unit: item.unit,
+            quantity: new Decimal(item.quantity),
+          })),
+        });
+      }
+
+      // 9b. Create Carbon Sinks
+      if (dto.reportData.carbonSinks && dto.reportData.carbonSinks.length > 0) {
+        await tx.scaleCarbonSink.createMany({
+          data: dto.reportData.carbonSinks.map((item) => {
+            const absorptionFactor = item.absorptionFactor ?? 2.0;
+            const absorptionTCo2 = item.areaHa * absorptionFactor;
+            const isDisplayed = item.isDisplayed ?? true;
+            
+            return {
+              reportScaleId: reportScale.id,
+              areaHa: new Decimal(item.areaHa),
+              absorptionFactor: new Decimal(absorptionFactor),
+              absorptionTCo2: new Decimal(absorptionTCo2),
+              isDisplayed,
+            };
+          }),
+        });
+      }
 
       // 10. Create Emission Scopes (identification)
       if (dto.reportData.emissionScopes.length > 0) {

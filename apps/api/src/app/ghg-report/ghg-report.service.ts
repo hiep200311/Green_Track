@@ -157,7 +157,16 @@ export class GhgReportService {
         reportConstructionItems: {
           orderBy: { sortOrder: 'asc' },
         },
-        reportScales: true,
+        reportScales: {
+          include: {
+            productOutputs: {
+              orderBy: { sortOrder: 'asc' },
+            },
+            carbonSinks: {
+              orderBy: { createdAt: 'asc' },
+            },
+          },
+        },
         ghgEmissionScopes: {
           orderBy: { createdAt: 'asc' },
         },
@@ -329,6 +338,20 @@ export class GhgReportService {
           orgChartImageUrl: report.reportScales[0].orgChartImageUrl || null,
           designCapacity: report.reportScales[0].designCapacity || null,
           initialCharterCapital: safeParseFloat(report.reportScales[0].initialCharterCapital, 'reportScale.initialCharterCapital'),
+          productOutputs: report.reportScales[0].productOutputs?.map((po: any) => ({
+            id: safeToString(po.id, 'productOutput.id'),
+            sortOrder: po.sortOrder || 0,
+            productName: po.productName || '',
+            unit: po.unit || '',
+            outputAmount: safeParseFloat(po.outputAmount, 'productOutput.outputAmount'),
+          })) || [],
+          carbonSinks: report.reportScales[0].carbonSinks?.map((cs: any) => ({
+            id: safeToString(cs.id, 'carbonSink.id'),
+            areaHa: safeParseFloat(cs.areaHa, 'carbonSink.areaHa'),
+            absorptionFactor: safeParseFloat(cs.absorptionFactor, 'carbonSink.absorptionFactor'),
+            absorptionTCo2: safeParseFloat(cs.absorptionTCo2, 'carbonSink.absorptionTCo2'),
+            isDisplayed: cs.isDisplayed ?? true,
+          })) || [],
         } : null,
       
         ghgEmissionScopes: report.ghgEmissionScopes?.map((item: any) => ({
@@ -454,6 +477,7 @@ export class GhgReportService {
       periodEnd: report.periodEnd.toISOString().split('T')[0],
       controlMethod: report.controlMethod,
       description: report.description,
+      googleDocsUrl: report.googleDocsUrl,
       createdAt: report.createdAt,
       updatedAt: report.updatedAt,
     };

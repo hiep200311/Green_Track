@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GoogleDocsService } from './google-docs.service';
 import { ReportGeneratorService } from './report-generator.service';
+import { PrismaService } from '../../prisma/prisma.service';
+
+// Total steps for progress tracking (used for logging)
+export const TOTAL_STEPS = 9;
 
 @Injectable()
 export class ReportGoogleDocsService {
@@ -8,101 +12,110 @@ export class ReportGoogleDocsService {
 
   constructor(
     private readonly googleDocsService: GoogleDocsService,
-    private readonly reportGeneratorService: ReportGeneratorService
+    private readonly reportGeneratorService: ReportGeneratorService,
+    private readonly prisma: PrismaService
   ) {}
 
   /**
-   * Generate complete Google Docs report and export as PDF
+   * Generate complete Google Docs report (no PDF export, keep editable Doc)
+   * Returns the Google Doc URL for user to edit directly
    */
   async generateGoogleDocsReport(
     ghgReportId: number,
-    format: 'pdf' | 'docx' = 'pdf'
-  ): Promise<{ fileId: string; downloadUrl: string; format: string }> {
+    userEmail?: string,
+  ): Promise<{ fileId: string; googleDocsUrl: string; editUrl: string }> {
+    const reportProgress = (step: number, message: string) => {
+      this.logger.log(`Step ${step}/${TOTAL_STEPS}: ${message}`);
+    };
+
     try {
       this.logger.log(`=== START GENERATING GOOGLE DOCS REPORT ===`);
-      this.logger.log(`Report ID: ${ghgReportId}, Format: ${format}`);
+      this.logger.log(`Report ID: ${ghgReportId}, User Email: ${userEmail || 'N/A'}`);
 
       // 1. Fetch data
-      this.logger.log('Step 1: Fetching report data...');
+      reportProgress(1, 'Đang lấy dữ liệu báo cáo...');
       const reportData = await this.reportGeneratorService.generateReportData(ghgReportId);
       this.logger.log('✅ Data fetched');
 
-      // 2. Copy template
-      this.logger.log('Step 2: Copying template...');
+      // 2. Create folder hierarchy: Company > Facility > Report Year
+      reportProgress(2, 'Đang tạo cấu trúc thư mục...');
+      const rootFolderId = process.env.GOOGLE_DRIVE_OUTPUT_FOLDER_ID;
       const templateDocId = process.env.GOOGLE_DOCS_TEMPLATE_ID;
-      const outputFolderId = process.env.GOOGLE_DRIVE_OUTPUT_FOLDER_ID;
 
-      if (!templateDocId || !outputFolderId) {
+      if (!templateDocId || !rootFolderId) {
         throw new Error('Missing GOOGLE_DOCS_TEMPLATE_ID or GOOGLE_DRIVE_OUTPUT_FOLDER_ID');
       }
 
+      const targetFolderId = await this.googleDocsService.getOrCreateReportFolder(
+        rootFolderId,
+        reportData.company_name,
+        reportData.facility_name,
+        reportData.report_year
+      );
+      this.logger.log(`✅ Folder hierarchy created: ${targetFolderId}`);
+
+      // 3. Copy template to target folder
+      reportProgress(3, 'Đang sao chép template...');
       const newDocId = await this.googleDocsService.copyTemplate(
         templateDocId,
         reportData.facility_name,
         reportData.report_year,
-        outputFolderId
+        targetFolderId
       );
       this.logger.log(`✅ Template copied: ${newDocId}`);
 
-      // 3. Replace simple placeholders
-      this.logger.log('Step 3: Replacing placeholders...');
+      // 4. Replace simple placeholders
+      reportProgress(4, 'Đang thay thế nội dung...');
       await this.replacePlaceholders(newDocId, reportData);
       this.logger.log('✅ Placeholders replaced');
 
-      // 3.5. Replace content sections (Production & Wastewater)
-      this.logger.log('Step 3.5: Replacing content sections...');
+      // 5. Replace content sections (Production & Wastewater)
+      reportProgress(5, 'Đang xử lý quy trình sản xuất...');
       await this.replaceContentSections(newDocId, reportData);
       this.logger.log('✅ Content sections replaced');
 
-      // 4. Insert tables
-      this.logger.log('Step 4: Inserting tables...');
+      // 6. Insert tables
+      reportProgress(6, 'Đang chèn bảng biểu...');
       await this.insertAllTables(newDocId, reportData);
       this.logger.log('✅ Tables inserted');
 
-      // 4.5. Cleanup remaining table placeholders
-      this.logger.log('Step 4.5: Cleaning up remaining placeholders...');
+      // 7. Cleanup remaining table placeholders
+      reportProgress(7, 'Đang dọn dẹp placeholders...');
       await this.cleanupRemainingPlaceholders(newDocId);
       this.logger.log('✅ Placeholders cleaned up');
 
-      // 5. Insert images
-      this.logger.log('Step 5: Inserting images...');
-      await this.insertAllImages(newDocId, reportData);
+      // 8. Insert images (upload to the same year folder)
+      reportProgress(8, 'Đang xử lý hình ảnh...');
+      await this.insertAllImages(newDocId, reportData, targetFolderId);
       this.logger.log('✅ Images inserted');
 
-      // 6. Export as PDF or DOCX
-      this.logger.log(`Step 6: Exporting as ${format.toUpperCase()}...`);
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-      const fileName = `BaoCao_KNK_${reportData.facility_name}_${reportData.report_year}_${timestamp}`;
-
-      let exportResult: { fileId: string; downloadUrl: string };
-
-      if (format === 'pdf') {
-        exportResult = await this.googleDocsService.exportDocAsPDF(
-          newDocId,
-          fileName,
-          outputFolderId
-        );
-      } else {
-        exportResult = await this.googleDocsService.exportDocAsDOCX(
-          newDocId,
-          fileName,
-          outputFolderId
-        );
+      // 9. Grant edit permission to user and save to DB
+      reportProgress(9, 'Đang cấp quyền và lưu báo cáo...');
+      
+      // Grant editor permission to user if email provided
+      if (userEmail) {
+        await this.googleDocsService.grantEditorPermission(newDocId, userEmail);
+        this.logger.log(`✅ Editor permission granted to: ${userEmail}`);
       }
 
-      this.logger.log(`✅ ${format.toUpperCase()} exported`);
+      // Build URLs
+      const googleDocsUrl = `https://docs.google.com/document/d/${newDocId}/edit`;
+      const editUrl = googleDocsUrl;
 
-      // 7. Delete temporary Google Doc
-      this.logger.log('Step 7: Cleaning up temporary document...');
-      await this.googleDocsService.deleteDocument(newDocId);
-      this.logger.log('✅ Temporary document deleted');
+      // Save URL to database
+      await this.prisma.ghgReport.update({
+        where: { id: BigInt(ghgReportId) },
+        data: { googleDocsUrl },
+      });
+      this.logger.log('✅ URL saved to database');
 
       this.logger.log('=== REPORT GENERATION COMPLETED ===');
-      this.logger.log(`Download URL: ${exportResult.downloadUrl}`);
+      this.logger.log(`Google Docs URL: ${googleDocsUrl}`);
 
       return {
-        ...exportResult,
-        format,
+        fileId: newDocId,
+        googleDocsUrl,
+        editUrl,
       };
     } catch (error) {
       this.logger.error('❌ Failed to generate report:', error.message);
@@ -299,6 +312,55 @@ export class ReportGoogleDocsService {
           eq.eq_notes,
         ])
       );
+    }
+
+    // Product Outputs (Sản phẩm/Sản lượng)
+    if (data.product_outputs && data.product_outputs.length > 0) {
+      await this.googleDocsService.insertTableAtMarker(
+        docId,
+        '{{TABLE:PRODUCT_OUTPUTS}}',
+        ['STT', 'Sản phẩm', 'Đơn vị tính', 'Sản lượng'],
+        data.product_outputs.map((p) => [
+          p.po_stt,
+          p.po_product_name,
+          p.po_unit,
+          p.po_quantity,
+        ])
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:PRODUCT_OUTPUTS}}');
+    }
+
+    // Carbon Sinks (Bể hấp thụ KNK)
+    if (data.carbon_sinks && data.carbon_sinks.length > 0) {
+      const carbonSinkRows = data.carbon_sinks.map((s) => [
+        s.cs_stt,
+        s.cs_sink_type,
+        s.cs_has_absorption,
+        s.cs_area_ha,
+        s.cs_absorption_tco2,
+        s.cs_notes,
+      ]);
+      
+      // Thêm row tổng hấp thụ
+      const totalRow = [
+        '',
+        'Tổng cộng',
+        '',
+        '',
+        data.total_carbon_absorption,
+        '',
+      ];
+      
+      await this.googleDocsService.insertTableWithTotalRow(
+        docId,
+        '{{TABLE:CARBON_SINKS}}',
+        ['STT', 'Loại bể hấp thụ', 'Có hấp thụ', 'Diện tích (ha)', 'Hấp thụ (tCO₂/năm)', 'Ghi chú'],
+        carbonSinkRows,
+        totalRow
+      );
+    } else {
+      await this.googleDocsService.removeMarker(docId, '{{TABLE:CARBON_SINKS}}');
     }
 
     // Construction Items - Xóa cột ghi chú và thêm row tổng cộng
@@ -973,16 +1035,17 @@ export class ReportGoogleDocsService {
   }
 
   /**
-   * Insert all images
+   * Insert all images (upload to targetFolderId - the year report folder)
    */
-  private async insertAllImages(docId: string, data: any): Promise<void> {
+  private async insertAllImages(docId: string, data: any, targetFolderId: string): Promise<void> {
     // Org Chart
     if (data.scale_org_chart_url && this.isValidImageUrl(data.scale_org_chart_url)) {
       try {
         await this.googleDocsService.insertImageAtMarker(
           docId,
           '{{IMAGE:ORG_CHART}}',
-          data.scale_org_chart_url
+          data.scale_org_chart_url,
+          targetFolderId
         );
         this.logger.log('✅ Successfully inserted org chart image');
       } catch (error) {
@@ -1002,7 +1065,8 @@ export class ReportGoogleDocsService {
             await this.googleDocsService.insertImageAtMarker(
               docId,
               `{{IMAGE:PRODUCTION_PROCESS_${i}}}`,
-              process.prod_image_url
+              process.prod_image_url,
+              targetFolderId
             );
             this.logger.log(`✅ Successfully inserted production process image ${i + 1}`);
           } catch (error) {
@@ -1024,7 +1088,8 @@ export class ReportGoogleDocsService {
             await this.googleDocsService.insertImageAtMarker(
               docId,
               `{{IMAGE:WASTEWATER_PROCESS_${i}}}`,
-              process.ww_image_url
+              process.ww_image_url,
+              targetFolderId
             );
             this.logger.log(`✅ Successfully inserted wastewater process image ${i + 1}`);
           } catch (error) {
@@ -1045,6 +1110,8 @@ export class ReportGoogleDocsService {
     // Danh sách tất cả các TABLE placeholders có thể còn sót
     const tablePlaceholders = [
       '{{TABLE:EQUIPMENT}}',
+      '{{TABLE:PRODUCT_OUTPUTS}}',
+      '{{TABLE:CARBON_SINKS}}',
       '{{TABLE:CONSTRUCTION_ITEMS}}',
       '{{TABLE:EMISSION_SOURCES}}',
       '{{TABLE:GHG_DETAIL}}',

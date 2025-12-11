@@ -127,6 +127,22 @@ export interface CompleteFacilityPayload {
       initialCharterCapital?: number;
     };
 
+    productOutputs: Array<{
+      sortOrder: number;
+      productName: string;
+      unit: string;
+      quantity: number;
+    }>;
+
+    carbonSinks: Array<{
+      sortOrder: number;
+      sinkType: string;
+      hasAbsorption: boolean;
+      areaHa?: number;
+      absorptionRate?: number;
+      notes?: string;
+    }>;
+
     emissionScopes: Array<{
       scope: string;
       category: string;
@@ -287,6 +303,23 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
         designCapacity: form.designCapacity || undefined,
         initialCharterCapital: form.initialCapital ? parseFloat(form.initialCapital) : undefined,
       },
+
+      productOutputs: form.productOutputs
+        .filter(p => p.productName && p.outputAmount)
+        .map((p, idx) => ({
+          sortOrder: idx + 1,
+          productName: p.productName,
+          unit: p.unit || 'tấn/năm',
+          outputAmount: parseFloat(p.outputAmount) || 0,
+        })),
+
+      carbonSinks: form.carbonSinks
+        .filter(s => s.areaHa)
+        .map(s => ({
+          areaHa: parseFloat(s.areaHa),
+          absorptionFactor: s.absorptionFactor || 2.0,
+          isDisplayed: s.isDisplayed ?? true,
+        })),
 
       emissionScopes: form.emissionSources.map(source => ({
         scope: source.scope,
@@ -499,6 +532,81 @@ export const updateCompleteReport = async (
       designCapacity: form.designCapacity || undefined,
       initialCharterCapital: form.initialCapital ? parseFloat(form.initialCapital) : undefined,
     });
+
+    // 3a. Update Product Outputs
+    const reportScaleResponse = await api.get(`/report-scale/report/${reportId}`);
+    const reportScaleId = reportScaleResponse.data?.id;
+    
+    console.log('📦 Product Outputs - reportScaleId:', reportScaleId);
+    console.log('📦 Product Outputs - form data:', form.productOutputs);
+    console.log('📦 Product Outputs - form data details:', JSON.stringify(form.productOutputs, null, 2));
+    
+    if (reportScaleId && form.productOutputs && form.productOutputs.length > 0) {
+      // Check each item before filtering
+      form.productOutputs.forEach((p, idx) => {
+        console.log(`📦 Item ${idx}:`, {
+          productName: p.productName,
+          outputAmount: p.outputAmount,
+          hasProductName: !!p.productName,
+          hasOutputAmount: !!p.outputAmount,
+          allFields: p
+        });
+      });
+      
+      const validProducts = form.productOutputs.filter(p => {
+        const isValid = p.productName && p.outputAmount;
+        console.log(`📦 Filtering item ${p.productName}:`, isValid);
+        return isValid;
+      });
+      
+      console.log('📦 Product Outputs - valid products:', validProducts);
+      console.log('📦 Product Outputs - valid products length:', validProducts.length);
+      
+      if (validProducts.length > 0) {
+        const payload = validProducts.map((item, idx) => {
+          console.log('📦 Processing item:', item, 'ID type:', typeof item.id, 'ID value:', item.id);
+          return {
+            id: item.id ? parseInt(item.id.toString()) : undefined,
+            sortOrder: item.sortOrder || idx + 1,
+            productName: item.productName,
+            unit: item.unit || 'tấn/năm',
+            outputAmount: parseFloat(item.outputAmount),
+          };
+        });
+        console.log('📦 Product Outputs - sending payload:', payload);
+        const response = await api.put(`/report-scale/${reportScaleId}/product-outputs`, payload);
+        console.log('📦 Product Outputs - response:', response.data);
+      } else {
+        console.error('❌ No valid products found after filtering!');
+      }
+    } else {
+      console.error('❌ Missing required data:', {
+        hasReportScaleId: !!reportScaleId,
+        hasProductOutputs: !!form.productOutputs,
+        productOutputsLength: form.productOutputs?.length
+      });
+    }
+
+    // 3b. Update Carbon Sinks
+    if (reportScaleId && form.carbonSinks && form.carbonSinks.length > 0) {
+      const validSinks = form.carbonSinks.filter(s => s.areaHa);
+      console.log('🌳 Carbon Sinks - valid sinks:', validSinks);
+      if (validSinks.length > 0) {
+        const payload = validSinks.map(item => {
+          console.log('🌳 Processing sink:', item, 'ID type:', typeof item.id, 'ID value:', item.id);
+          return {
+            id: item.id ? parseInt(item.id.toString()) : undefined,
+            areaHa: parseFloat(item.areaHa),
+            absorptionFactor: item.absorptionFactor || 2.0,
+            absorptionTCo2: parseFloat(item.areaHa) * (item.absorptionFactor || 2.0),
+            isDisplayed: item.isDisplayed ?? true,
+          };
+        });
+        console.log('🌳 Carbon Sinks - sending payload:', payload);
+        const response = await api.put(`/report-scale/${reportScaleId}/carbon-sinks`, payload);
+        console.log('🌳 Carbon Sinks - response:', response.data);
+      }
+    }
 
     // 4. Update Geographic Boundary
     await api.put(`/report-geographic-boundary/report/${reportId}`, {

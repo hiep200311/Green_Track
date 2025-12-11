@@ -110,6 +110,14 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.reportScale;
   }
 
+  get scaleProductOutput() {
+    return this.prisma.scaleProductOutput;
+  }
+
+  get scaleCarbonSink() {
+    return this.prisma.scaleCarbonSink;
+  }
+
   get uncertaintyMMethod() {
     return this.prisma.uncertaintyMMethod;
   }

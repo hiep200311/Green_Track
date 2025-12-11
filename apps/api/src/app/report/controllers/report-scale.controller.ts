@@ -13,6 +13,8 @@ import { ReportScaleService } from '../services/report-scale.service';
 import {
   CreateReportScaleDto,
   UpdateReportScaleDto,
+  ProductOutputInput,
+  CarbonSinkInput,
 } from '@green-track/shared/dtos';
 
 @Controller('report-scale')
@@ -53,5 +55,39 @@ export class ReportScaleController {
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.reportScaleService.remove(BigInt(id));
+  }
+
+  // ==========================================
+  // PRODUCT OUTPUTS (Sản phẩm/Sản lượng)
+  // ==========================================
+
+  @Get(':id/product-outputs')
+  getProductOutputs(@Param('id', ParseIntPipe) id: number) {
+    return this.reportScaleService.getProductOutputs(BigInt(id));
+  }
+
+  @Put(':id/product-outputs')
+  syncProductOutputs(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() inputs: ProductOutputInput[]
+  ) {
+    return this.reportScaleService.syncProductOutputs(BigInt(id), inputs);
+  }
+
+  // ==========================================
+  // CARBON SINKS (Bể hấp thụ KNK)
+  // ==========================================
+
+  @Get(':id/carbon-sinks')
+  getCarbonSinks(@Param('id', ParseIntPipe) id: number) {
+    return this.reportScaleService.getCarbonSinks(BigInt(id));
+  }
+
+  @Put(':id/carbon-sinks')
+  syncCarbonSinks(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() inputs: CarbonSinkInput[]
+  ) {
+    return this.reportScaleService.syncCarbonSinks(BigInt(id), inputs);
   }
 }

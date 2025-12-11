@@ -60,8 +60,10 @@ const EditReportPage: React.FC = () => {
     initialCapital: "",
     orgChartImage: null,
     orgChartImageUrl: undefined,
+    productOutputs: [],
+    carbonSinks: [],
     boundaryEast: "", boundaryWest: "", boundarySouth: "", boundaryNorth: "",
-    infrastructureList: [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
+    infrastructureList: [{ name: "Nhà xưởng", area: "" }],
     fixedCombustion: [],
     mobileCombustion: [],
     fugitiveEmissions: [],
@@ -164,6 +166,24 @@ const EditReportPage: React.FC = () => {
             name: item.itemName || "",
             area: item.areaM2?.toString() || "",
           })) || [{ name: "Nhà xưởng", area: "" }, { name: "Văn phòng", area: "" }],
+
+          // Product Outputs
+          productOutputs: data.reportScale?.productOutputs?.map((item: any) => ({
+            id: item.id,
+            sortOrder: item.sortOrder || 1,
+            productName: item.productName || "",
+            unit: item.unit || "",
+            outputAmount: item.outputAmount?.toString() || "",
+          })) || [],
+
+          // Carbon Sinks
+          carbonSinks: data.reportScale?.carbonSinks?.map((item: any) => ({
+            id: item.id,
+            areaHa: item.areaHa?.toString() || "",
+            absorptionFactor: item.absorptionFactor || 2.0,
+            absorptionTCo2: item.absorptionTCo2,
+            isDisplayed: item.isDisplayed ?? true,
+          })) || [],
 
           // Scope 1 - Stationary combustion
           fixedCombustion: data.scope1StationaryCombustions?.map((item: any) => ({

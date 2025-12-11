@@ -203,6 +203,12 @@ model GhgReport {
   periodEnd     DateTime @map("period_end") @db.Date
   controlMethod String   @map("control_method") @db.VarChar(20)  // 'control' | 'operation'
   description   String?  @db.Text
+  
+  // Google Docs Report URL - lưu URL báo cáo đã tạo trên Drive
+  googleDocsUrl     String?   @map("google_docs_url") @db.VarChar(500)
+  googleDocsFileId  String?   @map("google_docs_file_id") @db.VarChar(100)
+  googleDocsCreatedAt DateTime? @map("google_docs_created_at")
+  
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -294,8 +300,50 @@ model ReportScale {
 
   // Relations
   ghgReport               GhgReport      @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  productOutputs          ScaleProductOutput[]
+  carbonSinks             ScaleCarbonSink[]
 
   @@map("report_scales")
+}
+
+// ==========================================
+// SCALE PRODUCT OUTPUT (Sản phẩm/Sản lượng)
+// ==========================================
+
+model ScaleProductOutput {
+  id            BigInt   @id @default(autoincrement())
+  reportScaleId BigInt   @map("report_scale_id")
+  sortOrder     Int      @map("sort_order") @db.Int
+  productName   String   @map("product_name") @db.VarChar(255)  // Tên sản phẩm
+  unit          String   @db.VarChar(50)                        // Đơn vị tính (tấn/năm, m3/năm,...)
+  outputAmount  Decimal  @map("output_amount") @db.Decimal(18, 4) // Sản lượng
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportScale   ReportScale @relation(fields: [reportScaleId], references: [id], onDelete: Cascade)
+
+  @@map("scale_product_outputs")
+}
+
+// ==========================================
+// SCALE CARBON SINK (Bể hấp thụ KNK)
+// ==========================================
+
+model ScaleCarbonSink {
+  id               BigInt   @id @default(autoincrement())
+  reportScaleId    BigInt   @map("report_scale_id")
+  areaHa           Decimal  @map("area_ha") @db.Decimal(12, 4)     // Diện tích (ha)
+  absorptionFactor Decimal  @default(2.0) @map("absorption_factor") @db.Decimal(10, 4) // Hệ số hấp thụ (tCO2/ha/năm)
+  absorptionTCo2   Decimal  @map("absorption_tco2") @db.Decimal(12, 4) // Lượng hấp thụ (tCO2/năm) = areaHa * absorptionFactor
+  isDisplayed      Boolean  @default(true) @map("is_displayed")     // Hiển thị trong báo cáo hay không
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportScale      ReportScale @relation(fields: [reportScaleId], references: [id], onDelete: Cascade)
+
+  @@map("scale_carbon_sinks")
 }
 
 // ==========================================

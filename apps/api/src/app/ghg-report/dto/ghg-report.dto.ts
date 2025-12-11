@@ -60,6 +60,7 @@ export class GhgReportResponseDto {
   periodEnd: string;
   controlMethod: string;
   description?: string;
+  googleDocsUrl?: string;
   createdAt: Date;
   updatedAt: Date;
 }

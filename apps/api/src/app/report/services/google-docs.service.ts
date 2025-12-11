@@ -56,6 +56,92 @@ export class GoogleDocsService {
   }
 
   /**
+   * Tạo hoặc lấy folder hierarchy: Root > Company > Facility > Báo cáo năm XXXX
+   */
+  async getOrCreateReportFolder(
+    rootFolderId: string,
+    companyName: string,
+    facilityName: string,
+    reportYear: number
+  ): Promise<string> {
+    try {
+      // 1. Tạo/lấy folder Company
+      const companyFolderId = await this.getOrCreateFolder(
+        this.sanitizeFolderName(companyName),
+        rootFolderId
+      );
+      this.logger.log(`📁 Company folder: ${companyFolderId}`);
+
+      // 2. Tạo/lấy folder Facility
+      const facilityFolderId = await this.getOrCreateFolder(
+        this.sanitizeFolderName(facilityName),
+        companyFolderId
+      );
+      this.logger.log(`📁 Facility folder: ${facilityFolderId}`);
+
+      // 3. Tạo/lấy folder Báo cáo năm
+      const yearFolderName = `Báo cáo năm ${reportYear}`;
+      const yearFolderId = await this.getOrCreateFolder(
+        yearFolderName,
+        facilityFolderId
+      );
+      this.logger.log(`📁 Year folder: ${yearFolderId}`);
+
+      return yearFolderId;
+    } catch (error) {
+      this.logger.error('❌ Failed to create folder hierarchy:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Tạo hoặc lấy folder theo tên
+   */
+  private async getOrCreateFolder(folderName: string, parentFolderId: string): Promise<string> {
+    try {
+      // Tìm folder đã tồn tại
+      const searchResponse = await this.drive.files.list({
+        q: `name='${folderName.replace(/'/g, "\\'")}' and '${parentFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+        fields: 'files(id, name)',
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
+      });
+
+      if (searchResponse.data.files && searchResponse.data.files.length > 0) {
+        return searchResponse.data.files[0].id;
+      }
+
+      // Tạo folder mới
+      const createResponse = await this.drive.files.create({
+        requestBody: {
+          name: folderName,
+          mimeType: 'application/vnd.google-apps.folder',
+          parents: [parentFolderId],
+        },
+        fields: 'id',
+        supportsAllDrives: true,
+      });
+
+      this.logger.log(`📁 Created folder: ${folderName}`);
+      return createResponse.data.id;
+    } catch (error) {
+      this.logger.error(`❌ Failed to get/create folder ${folderName}:`, error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Sanitize folder name (remove invalid characters)
+   */
+  private sanitizeFolderName(name: string): string {
+    return name
+      .replace(/[<>:"/\\|?*]/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .substring(0, 100);
+  }
+
+  /**
    * Copy template document
    */
   async copyTemplate(
@@ -776,11 +862,13 @@ export class GoogleDocsService {
   /**
    * Insert image tại marker
    * Google Docs API yêu cầu URL phải publicly accessible hoặc image phải được upload lên Drive
+   * @param targetFolderId - Folder to upload image to (default: output folder)
    */
   async insertImageAtMarker(
     docId: string,
     marker: string,
-    imageUrl: string
+    imageUrl: string,
+    targetFolderId?: string
   ): Promise<void> {
     try {
       const markerPosition = await this.findMarkerPosition(docId, marker);
@@ -823,18 +911,17 @@ export class GoogleDocsService {
         bufferStream.push(imageBuffer);
         bufferStream.push(null); // End of stream
         
-        // Upload image to Drive - PHẢI upload vào Shared Drive folder
-        // Service Account không có quota riêng, phải dùng folder đã share
-        const outputFolderId = process.env.GOOGLE_DRIVE_OUTPUT_FOLDER_ID;
-        if (!outputFolderId) {
-          throw new Error('GOOGLE_DRIVE_OUTPUT_FOLDER_ID is not configured');
+        // Upload image to Drive - sử dụng targetFolderId nếu có, nếu không thì dùng output folder
+        const uploadFolderId = targetFolderId || process.env.GOOGLE_DRIVE_OUTPUT_FOLDER_ID;
+        if (!uploadFolderId) {
+          throw new Error('No folder ID available for image upload');
         }
         
-        this.logger.log(`⬆️ Uploading to Drive folder ${outputFolderId} as: ${fileName}`);
+        this.logger.log(`⬆️ Uploading to Drive folder ${uploadFolderId} as: ${fileName}`);
         const driveFile = await this.drive.files.create({
           requestBody: {
             name: fileName,
-            parents: [outputFolderId],
+            parents: [uploadFolderId],
           },
           media: {
             mimeType: contentType,
@@ -1161,6 +1248,33 @@ export class GoogleDocsService {
     } catch (error) {
       this.logger.error('❌ Failed to export DOCX:', error.message);
       throw error;
+    }
+  }
+
+  /**
+   * Grant editor permission to a user for a document
+   * This allows the user to edit the Google Doc directly
+   */
+  async grantEditorPermission(docId: string, userEmail: string): Promise<void> {
+    try {
+      this.logger.log(`🔑 Granting editor permission to ${userEmail} for doc ${docId}`);
+      
+      await this.drive.permissions.create({
+        fileId: docId,
+        requestBody: {
+          role: 'writer',
+          type: 'user',
+          emailAddress: userEmail,
+        },
+        sendNotificationEmail: false, // Không gửi email thông báo
+        supportsAllDrives: true,
+      });
+
+      this.logger.log(`✅ Editor permission granted to ${userEmail}`);
+    } catch (error) {
+      this.logger.error(`❌ Failed to grant editor permission to ${userEmail}:`, error.message);
+      // Don't throw - continue even if permission fails
+      // The doc is still accessible via link
     }
   }
 
