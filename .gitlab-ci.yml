@@ -103,101 +103,6 @@ build:prod:
     name: production
   tags:
     - docker
-
-# ==========================================
-# DEPLOY STAGE - Development (Auto)
-# ==========================================
-
-deploy:dev:
-  stage: deploy
-  needs: [build:dev]
-  before_script:
-    - apk add --no-cache openssh-client rsync
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY_DEV" | tr -d '\r' | ssh-add -
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - ssh-keyscan -H $DEV_SERVER_IP >> ~/.ssh/known_hosts
-  script:
-    - export RELEASE_NAME=$(date +%Y%m%d-%H%M%S)
-    - export DEPLOY_PATH="/www/wwwroot/greentrack-api"
-    - export WEB_PATH="/www/wwwroot/greentrack.yourdomain.com"
-    - echo "📦 Deploying release $RELEASE_NAME to development..."
-    
-    # 1. Tạo thư mục release mới
-    - ssh $DEV_SERVER_USER@$DEV_SERVER_IP "mkdir -p $DEPLOY_PATH/releases/$RELEASE_NAME"
-    
-    # 2. Upload API code
-    - echo "⬆️  Uploading API..."
-    - rsync -avz --progress dist-package/api/ $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
-    - rsync -avz --progress dist-package/package.json $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
-    - rsync -avz --progress dist-package/package-lock.json $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
-    - rsync -avz --progress dist-package/prisma/ $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/prisma/
-    - rsync -avz --progress dist-package/prisma.config.ts $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
-    - rsync -avz --progress dist-package/ecosystem.config.js $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
-    
-    # 3. Upload Frontend
-    - echo "⬆️  Uploading Frontend..."
-    - rsync -avz --delete --progress dist-package/admin-dashboard/ $DEV_SERVER_USER@$DEV_SERVER_IP:$WEB_PATH/
-    
-    # 4. Setup on server
-    - |
-      ssh $DEV_SERVER_USER@$DEV_SERVER_IP << 'ENDSSH'
-        set -e
-        DEPLOY_PATH="/www/wwwroot/greentrack-api"
-        RELEASE_NAME="'$RELEASE_NAME'"
-        RELEASE_PATH="$DEPLOY_PATH/releases/$RELEASE_NAME"
-        
-        echo "📋 Setting up release $RELEASE_NAME..."
-        cd $RELEASE_PATH
-        
-        # Copy .env từ shared
-        if [ -f "$DEPLOY_PATH/shared/.env" ]; then
-          cp $DEPLOY_PATH/shared/.env .env
-          echo "✅ Copied .env from shared"
-        fi
-        
-        # Copy node_modules từ current (nếu có) để tăng tốc
-        if [ -d "$DEPLOY_PATH/current/node_modules" ]; then
-          echo "📦 Copying node_modules from previous release..."
-          cp -r $DEPLOY_PATH/current/node_modules .
-        fi
-        
-        # Install dependencies
-        echo "📦 Installing dependencies..."
-        npm install --production
-        
-        # Run Prisma
-        echo "🔄 Running Prisma..."
-        npx prisma generate
-        npx prisma migrate deploy
-        
-        # Switch symlink to new release
-        echo "🔗 Switching to new release..."
-        ln -nfs $RELEASE_PATH $DEPLOY_PATH/current
-        
-        # Restart PM2
-        echo "🔄 Restarting PM2..."
-        pm2 restart greentrack-api-dev || pm2 start $DEPLOY_PATH/current/ecosystem.config.js --only greentrack-api-dev
-        
-        # Cleanup old releases (keep last 5)
-        echo "🧹 Cleaning up old releases..."
-        cd $DEPLOY_PATH/releases
-        ls -t | tail -n +6 | xargs -r rm -rf
-        
-        echo "✅ Deploy completed!"
-        pm2 list
-      ENDSSH
-  only:
-    - develop
-  environment:
-    name: development
-    url: https://dev.greentrack.yourdomain.com
-  tags:
-    - docker
-
-# ==========================================
-# DEPLOY STAGE - Production (Manual)
 # ==========================================
 
 deploy:prod:
@@ -212,8 +117,8 @@ deploy:prod:
     - ssh-keyscan -H $PROD_SERVER_IP >> ~/.ssh/known_hosts
   script:
     - export RELEASE_NAME=$(date +%Y%m%d-%H%M%S)
-    - export DEPLOY_PATH="/www/wwwroot/greentrack-api"
-    - export WEB_PATH="/www/wwwroot/greentrack.yourdomain.com"
+    - export DEPLOY_PATH="/www/wwwroot/greentrack"
+    - export WEB_PATH="/www/wwwroot/taisanso.id.vn"
     - echo "📦 Deploying release $RELEASE_NAME to production..."
     
     # 1. Tạo thư mục release mới
@@ -236,7 +141,7 @@ deploy:prod:
     - |
       ssh $PROD_SERVER_USER@$PROD_SERVER_IP << 'ENDSSH'
         set -e
-        DEPLOY_PATH="/www/wwwroot/greentrack-api"
+        DEPLOY_PATH="/www/wwwroot/greentrack"
         RELEASE_NAME="'$RELEASE_NAME'"
         RELEASE_PATH="$DEPLOY_PATH/releases/$RELEASE_NAME"
         
@@ -284,7 +189,7 @@ deploy:prod:
     - main
   environment:
     name: production
-    url: https://greentrack.yourdomain.com
+    url: https://taisanso.id.vn
   when: manual
   tags:
     - docker
@@ -305,7 +210,7 @@ rollback:prod:
   script:
     - |
       ssh $PROD_SERVER_USER@$PROD_SERVER_IP << 'ENDSSH'
-        DEPLOY_PATH="/www/wwwroot/greentrack-api"
+        DEPLOY_PATH="/www/wwwroot/greentrack"
         
         # Lấy release trước đó
         PREVIOUS_RELEASE=$(ls -t $DEPLOY_PATH/releases | sed -n 2p)
