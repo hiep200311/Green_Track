@@ -1,0 +1,782 @@
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+
+}
+
+// ==========================================
+// USER & AUTHENTICATION
+// ==========================================
+
+model User {
+  id           BigInt    @id @default(autoincrement())
+  companyId    BigInt?   @map("companies_id")
+  email        String    @unique @db.VarChar(150)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  fullName     String?   @map("full_name") @db.VarChar(150)
+  phone        String?   @db.VarChar(50)
+  role         UserRole  @default(COMPANY_ADMIN)
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLogin    DateTime? @map("last_login")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  company         Company?         @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@map("users")
+}
+
+enum UserRole {
+  COMPANY_ADMIN
+  SYSTEM_ADMIN
+}
+
+// ==========================================
+// COMPANY
+// ==========================================
+
+model Company {
+  id         BigInt    @id @default(autoincrement())
+  name       String    @db.VarChar(255)
+  sector     String?   @db.VarChar(100)
+  country    String?   @db.VarChar(100)
+  state      String?   @db.VarChar(100)
+  city       String?   @db.VarChar(100)
+  address    String?   @db.Text
+  latitude   Decimal?  @db.Decimal(10, 6)
+  longitude  Decimal?  @db.Decimal(10, 6)
+  postalCode String?   @map("postal_code") @db.VarChar(20)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  users                     User[]
+  facilities                Facility[]
+  companyEmissionCategories CompanyEmissionCategory[]
+
+  @@map("companies")
+}
+
+// ==========================================
+// COMPANY EMISSION CATEGORIES
+// ==========================================
+
+model CompanyEmissionCategory {
+  id           BigInt   @id @default(autoincrement())
+  companyId    BigInt   @map("company_id")
+  categoryCode String   @map("category_code") @db.VarChar(50)  // 'S1_STATIONARY', 'S1_MOBILE', 'S2_ELECTRICITY',...
+  scope        String   @db.VarChar(10)  // 'SCOPE1' or 'SCOPE2'
+  isEnabled    Boolean  @default(true) @map("is_enabled")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("company_emission_categories")
+}
+
+// ==========================================
+// FACILITY
+// ==========================================
+
+model Facility {
+  id              BigInt    @id @default(autoincrement())
+  companyId       BigInt    @map("company_id")
+  name            String    @db.VarChar(255)
+  capacity        String?   @db.VarChar(255)
+  address         String?   @db.Text
+  businessLicense String?   @map("business_license") @db.VarChar(255)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  company                      Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ghgReports                   GhgReport[]
+  legalRepresentatives         LegalRepresentative[]
+  equipments                   Equipment[]
+  productionProcesses          ProductionProcess[]
+  wastewaterTreatmentProcesses WastewaterTreatmentProcess[]
+
+  @@map("facilities")
+}
+
+// ==========================================
+// LEGAL REPRESENTATIVE (Đại diện pháp luật)
+// ==========================================
+
+model LegalRepresentative {
+  id             BigInt    @id @default(autoincrement())
+  facilityId     BigInt    @map("facility_id")
+  fullName       String    @map("full_name") @db.VarChar(255)
+  dateOfBirth    DateTime? @map("date_of_birth") @db.Date
+  nationality    String?   @db.VarChar(100)
+  positionTitle  String?   @map("position_title") @db.VarChar(255)
+  contactAddress String?   @map("contact_address") @db.Text
+  phone          String?   @db.VarChar(50)
+  email          String?   @db.VarChar(150)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  facility       Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("legal_representatives")
+}
+
+// ==========================================
+// EQUIPMENT (Danh mục thiết bị)
+// ==========================================
+
+model Equipment {
+  id            BigInt   @id @default(autoincrement())
+  facilityId    BigInt   @map("facility_id")
+  equipmentName String   @map("equipment_name") @db.VarChar(255)
+  brand         String?  @db.VarChar(255)
+  capacity      String?  @db.VarChar(255)
+  fuelType      String?  @map("fuel_type") @db.VarChar(255)
+  quantity      Int?     @db.Int
+  notes         String?  @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility      Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("equipments")
+}
+
+// ==========================================
+// PRODUCTION PROCESS (Quy trình sản xuất)
+// ==========================================
+
+model ProductionProcess {
+  id              BigInt   @id @default(autoincrement())
+  facilityId      BigInt   @map("facility_id")
+  processImageUrl String?  @map("process_image_url") @db.VarChar(500)
+  description     String?  @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility        Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("production_processes")
+}
+
+// ==========================================
+// WASTEWATER TREATMENT PROCESS (Quy trình xử lý nước thải)
+// ==========================================
+
+model WastewaterTreatmentProcess {
+  id              BigInt   @id @default(autoincrement())
+  facilityId      BigInt   @map("facility_id")
+  treatmentType   String   @map("treatment_type") @db.VarChar(100)
+  hasTreatment    Boolean  @map("has_treatment") @default(false)
+  processImageUrl String?  @map("process_image_url") @db.VarChar(500)
+  description     String?  @db.Text
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility        Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@map("wastewater_treatment_processes")
+}
+
+// ==========================================
+// GHG REPORTS (Báo cáo kiểm kê)
+// ==========================================
+
+model GhgReport {
+  id            BigInt   @id @default(autoincrement())
+  facilityId    BigInt   @map("facility_id")
+  reportYear    Int      @map("report_year")
+  periodStart   DateTime @map("period_start") @db.Date
+  periodEnd     DateTime @map("period_end") @db.Date
+  controlMethod String   @map("control_method") @db.VarChar(20)  // 'control' | 'operation'
+  description   String?  @db.Text
+  
+  // Google Docs Report URL - lưu URL báo cáo đã tạo trên Drive
+  googleDocsUrl     String?   @map("google_docs_url") @db.VarChar(500)
+  googleDocsFileId  String?   @map("google_docs_file_id") @db.VarChar(100)
+  googleDocsCreatedAt DateTime? @map("google_docs_created_at")
+  
+  // Report generation job status (BullMQ)
+  reportStatus       String?   @default("PENDING") @map("report_status") @db.VarChar(20)  // PENDING, PROCESSING, COMPLETED, FAILED
+  reportJobId        String?   @map("report_job_id") @db.VarChar(100)  // BullMQ job ID
+  reportError        String?   @map("report_error") @db.Text  // Error message if failed
+  reportCompletedAt  DateTime? @map("report_completed_at")  // When job completed/failed
+  
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  facility                     Facility                     @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  scope1StationaryCombustions  Scope1StationaryCombustion[]
+  scope1MobileCombustions      Scope1MobileCombustion[]
+  scope1RefrigerantLeakages    Scope1RefrigerantLeakage[]
+  domesticWastewaterEmissions  DomesticWastewaterEmission[]
+  scope2ElectricityEmissions   Scope2ElectricityEmission[]
+  scope3IndirectEmissions      Scope3IndirectEmission[]
+  ghgEmissionScopes            GhgEmissionScope[]
+  reportGeographicBoundaries   ReportGeographicBoundary[]
+  reportConstructionItems      ReportConstructionItem[]
+  reportScales                 ReportScale[]
+  reportUncertaintyItems       ReportUncertaintyItem[]
+
+  @@map("ghg_reports")
+}
+
+// ==========================================
+// REPORT GEOGRAPHIC BOUNDARY (Ranh giới địa lý của cơ sở)
+// ==========================================
+
+model ReportGeographicBoundary {
+  id            BigInt   @id @default(autoincrement())
+  ghgReportId   BigInt   @map("ghg_report_id")
+  eastBoundary  String?  @map("east_boundary") @db.Text
+  westBoundary  String?  @map("west_boundary") @db.Text
+  southBoundary String?  @map("south_boundary") @db.Text
+  northBoundary String?  @map("north_boundary") @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport     GhgReport @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("report_geographic_boundaries")
+}
+
+// ==========================================
+// REPORT CONSTRUCTION ITEM (Hạng mục công trình)
+// ==========================================
+
+model ReportConstructionItem {
+  id          BigInt   @id @default(autoincrement())
+  ghgReportId BigInt   @map("ghg_report_id")
+  sortOrder   Int      @map("sort_order") @db.Int
+  itemName    String   @map("item_name") @db.VarChar(255)
+  areaM2      Decimal  @map("area_m2") @db.Decimal(20, 2)
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport   GhgReport @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("report_construction_items")
+}
+
+// ==========================================
+// REPORT SCALE (Quy mô cơ sở/dự án trong kỳ kiểm kê)
+// ==========================================
+
+enum BoundaryMethod {
+  OPERATIONAL_CONTROL
+  FINANCIAL_CONTROL
+
+  @@map("boundary_method")
+}
+
+model ReportScale {
+  id                      BigInt         @id @default(autoincrement())
+  ghgReportId             BigInt         @unique @map("ghg_report_id")
+  facilityAreaM2          Decimal?       @map("facility_area_m2") @db.Decimal(12, 2)
+  boundaryMethod          BoundaryMethod? @map("boundary_method")
+  projectLocation         String?        @map("project_location") @db.Text
+  emissionBoundaryDesc    String?        @map("emission_boundary_desc") @db.Text
+  laborCount              Int?           @map("labor_count") @db.Int
+   // Thông tin thời gian làm việc
+  work_hours_per_shift    Int?            @map("work_hours_per_shift") @db.Int      // Số giờ làm việc trong ca (vd: 8)
+  shifts_per_day          Int?            @map("shifts_per_day") @db.Int            // Số ca/ngày (vd: 3)
+  working_days_per_month  Int?            @map("working_days_per_month") @db.Int   // Số ngày hoạt động/tháng (vd: 26)
+  orgChartImageUrl String?               @map("org_chart_image_url") @db.VarChar(500)
+  designCapacity          String?        @map("design_capacity") @db.VarChar(255)
+  initialCharterCapital   Decimal?       @map("initial_charter_capital") @db.Decimal(18, 2)
+  createdAt               DateTime       @default(now()) @map("created_at")
+  updatedAt               DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport               GhgReport      @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  productOutputs          ScaleProductOutput[]
+  carbonSinks             ScaleCarbonSink[]
+
+  @@map("report_scales")
+}
+
+// ==========================================
+// SCALE PRODUCT OUTPUT (Sản phẩm/Sản lượng)
+// ==========================================
+
+model ScaleProductOutput {
+  id            BigInt   @id @default(autoincrement())
+  reportScaleId BigInt   @map("report_scale_id")
+  sortOrder     Int      @map("sort_order") @db.Int
+  productName   String   @map("product_name") @db.VarChar(255)  // Tên sản phẩm
+  unit          String   @db.VarChar(50)                        // Đơn vị tính (tấn/năm, m3/năm,...)
+  outputAmount  Decimal  @map("output_amount") @db.Decimal(18, 4) // Sản lượng
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportScale   ReportScale @relation(fields: [reportScaleId], references: [id], onDelete: Cascade)
+
+  @@map("scale_product_outputs")
+}
+
+// ==========================================
+// SCALE CARBON SINK (Bể hấp thụ KNK)
+// ==========================================
+
+model ScaleCarbonSink {
+  id               BigInt   @id @default(autoincrement())
+  reportScaleId    BigInt   @map("report_scale_id")
+  areaHa           Decimal  @map("area_ha") @db.Decimal(12, 4)     // Diện tích (ha)
+  absorptionFactor Decimal  @default(2.0) @map("absorption_factor") @db.Decimal(10, 4) // Hệ số hấp thụ (tCO2/ha/năm)
+  absorptionTCo2   Decimal  @map("absorption_tco2") @db.Decimal(12, 4) // Lượng hấp thụ (tCO2/năm) = areaHa * absorptionFactor
+  isDisplayed      Boolean  @default(true) @map("is_displayed")     // Hiển thị trong báo cáo hay không
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportScale      ReportScale @relation(fields: [reportScaleId], references: [id], onDelete: Cascade)
+
+  @@map("scale_carbon_sinks")
+}
+
+// ==========================================
+// FUEL EMISSION FACTORS (Hệ số phát thải)
+// ==========================================
+
+model FuelEmissionFactor {
+  id             BigInt   @id @default(autoincrement())
+  fuelType       String   @map("fuel_type") @db.VarChar(100) //xăng, dầu DO, than cục,...
+  combustionType String   @map("combustion_type") @db.VarChar(20)  // 'stationary' | 'mobile'
+  defaultUnit    String   @map("default_unit") @db.VarChar(20)
+
+  density        Decimal  @db.Decimal(20, 6)  // B - khối lượng riêng
+  nvc            Decimal  @db.Decimal(20, 6)  // D - nhiệt trị (TJ/Gg)
+  efCo2          Decimal  @map("ef_co2") @db.Decimal(20, 6)  // F1 - kgCO2/TJ
+  efCh4          Decimal  @map("ef_ch4") @db.Decimal(20, 6)  // F2 - kgCH4/TJ
+  efN2o          Decimal  @map("ef_n2o") @db.Decimal(20, 6)  // F3 - kgN2O/TJ
+
+  gwpCh4         Decimal? @map("gwp_ch4") @db.Decimal(10, 2)  // GWP CH4 (~27.9)
+  gwpN2o         Decimal? @map("gwp_n2o") @db.Decimal(10, 2)  // GWP N2O (~273)
+
+  country        String?  @db.VarChar(50)  // 'VN' hoặc null
+  year           Int?
+  source         String?  @db.Text  // IPCC, Bộ TNMT,...
+  fSourceCode    String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
+  isActive       Boolean  @default(true) @map("is_active")
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  scope1StationaryCombustions  Scope1StationaryCombustion[]
+  scope1MobileCombustions      Scope1MobileCombustion[]
+
+  @@map("fuel_emission_factors")
+}
+
+// ==========================================
+// SCOPE 1 - STATIONARY COMBUSTION (Đốt cháy cố định)
+// ==========================================
+
+model Scope1StationaryCombustion {
+  id                    BigInt   @id @default(autoincrement())
+  ghgReportId           BigInt   @map("ghg_report_id")
+  fuelEmissionFactorId  BigInt   @map("fuel_emission_factor_id")
+
+  // User input
+  amount     Decimal  @db.Decimal(20, 4)
+  unit       String   @db.VarChar(50)
+  dataSource String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot (lưu lại tại thời điểm tính toán)
+  density    Decimal  @db.Decimal(20, 6)  // B - khối lượng riêng
+  nvc        Decimal  @db.Decimal(20, 6)  // D - NVC (TJ/Gg)
+  efCo2      Decimal  @map("ef_co2") @db.Decimal(20, 6)  // F1
+  efCh4      Decimal  @map("ef_ch4") @db.Decimal(20, 6)  // F2
+  efN2o      Decimal  @map("ef_n2o") @db.Decimal(20, 6)  // F3
+  gwpCh4     Decimal  @map("gwp_ch4") @db.Decimal(10, 2)  // GWP CH4
+  gwpN2o     Decimal  @map("gwp_n2o") @db.Decimal(10, 2)  // GWP N2O
+
+  // Kết quả tính toán
+  mass              Decimal  @db.Decimal(20, 6)  // C = A * B / 1000000
+  energyConsumed    Decimal  @map("energy_consumed") @db.Decimal(20, 6)  // E = C * D
+  emissionCo2       Decimal  @map("emission_co2") @db.Decimal(20, 6)  // G1 = E * F1
+  emissionCh4       Decimal  @map("emission_ch4") @db.Decimal(20, 6)  // G2 = E * F2
+  emissionN2o       Decimal  @map("emission_n2o") @db.Decimal(20, 6)  // G3 = E * F3
+  emissionCo2e      Decimal  @map("emission_co2e") @db.Decimal(20, 6)  // G = G1 + G2*gwpCh4 + G3*gwpN2o
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport          @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  fuelEmissionFactor FuelEmissionFactor @relation(fields: [fuelEmissionFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope1_stationary_combustion")
+}
+
+// ==========================================
+// SCOPE 1 - MOBILE COMBUSTION (Đốt cháy di động)
+// ==========================================
+
+model Scope1MobileCombustion {
+  id                    BigInt   @id @default(autoincrement())
+  ghgReportId           BigInt   @map("ghg_report_id")
+  fuelEmissionFactorId  BigInt   @map("fuel_emission_factor_id")
+
+  // User input
+  amount     Decimal  @db.Decimal(20, 4)
+  unit       String   @db.VarChar(50)
+  dataSource String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot (lưu lại tại thời điểm tính toán)
+  density    Decimal  @db.Decimal(20, 6)  // B - khối lượng riêng
+  nvc        Decimal  @db.Decimal(20, 6)  // D - nhiệt trị
+  efCo2      Decimal  @map("ef_co2") @db.Decimal(20, 6)  // F1
+  efCh4      Decimal  @map("ef_ch4") @db.Decimal(20, 6)  // F2
+  efN2o      Decimal  @map("ef_n2o") @db.Decimal(20, 6)  // F3
+  gwpCh4     Decimal  @map("gwp_ch4") @db.Decimal(10, 2)  // GWP CH4
+  gwpN2o     Decimal  @map("gwp_n2o") @db.Decimal(10, 2)  // GWP N2O
+
+  // Kết quả tính toán
+  mass              Decimal  @db.Decimal(20, 6)  // C = A * B / 1000000
+  energyConsumed    Decimal  @map("energy_consumed") @db.Decimal(20, 6)  // E = C * D
+  emissionCo2       Decimal  @map("emission_co2") @db.Decimal(20, 6)  // G1 = E * F1
+  emissionCh4       Decimal  @map("emission_ch4") @db.Decimal(20, 6)  // G2 = E * F2
+  emissionN2o       Decimal  @map("emission_n2o") @db.Decimal(20, 6)  // G3 = E * F3
+  emissionCo2e      Decimal  @map("emission_co2e") @db.Decimal(20, 6)  // G = G1 + G2*gwpCh4 + G3*gwpN2o
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport          @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  fuelEmissionFactor FuelEmissionFactor @relation(fields: [fuelEmissionFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope1_mobile_combustion")
+}
+
+// ==========================================
+// REFRIGERANT FACTORS (Hệ số môi chất lạnh)
+// ==========================================
+
+model RefrigerantFactor {
+  id               BigInt   @id @default(autoincrement())
+  refrigerantType  String   @map("refrigerant_type") @db.VarChar(50)  // R23, R32, R134a, R22, R410A,...
+  gwp              Decimal  @db.Decimal(20, 6)  // GWP
+  hscd             Decimal  @db.Decimal(20, 6)  // HSCD [tấn/kg], thường 0.001
+
+  country          String?  @db.VarChar(50)  // 'VN' hoặc null = mặc định
+  year             Int?
+  source           String?  @db.Text  // IPCC AR4 / AR5 / QĐ Bộ TNMT...
+  fSourceCode      String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
+  isActive         Boolean  @default(true) @map("is_active")
+
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  scope1RefrigerantLeakages Scope1RefrigerantLeakage[]
+
+  @@map("refrigerant_factors")
+}
+
+// ==========================================
+// SCOPE 1 - REFRIGERANT LEAKAGE (Rò rỉ môi chất lạnh)
+// ==========================================
+
+model Scope1RefrigerantLeakage {
+  id                    BigInt   @id @default(autoincrement())
+  ghgReportId           BigInt   @map("ghg_report_id")
+  refrigerantFactorId   BigInt?  @map("refrigerant_factor_id")
+
+  // User input
+  month              Int      @db.Int
+  sourceName         String?  @map("source_name") @db.VarChar(255)  // Nguồn phát tán (khu vực, thiết bị...)
+  refrigerantType    String   @map("refrigerant_type") @db.VarChar(50)  // R23, R32, R134a, R22, R410A,...
+  rechargeAmount     Decimal  @map("recharge_amount") @db.Decimal(20, 4)  // Lượng nạp bổ sung (kg)
+  equipmentCount     Int?     @map("equipment_count") @db.Int  // Số lượng thiết bị
+  dataSource         String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot
+  gwp                Decimal? @db.Decimal(20, 6)  // GWP (B)
+  hscd               Decimal? @db.Decimal(20, 6)  // HSCD [tấn/kg], thường = 0.001 (C)
+
+  // Kết quả tính toán
+  emissionCo2e       Decimal? @map("emission_co2e") @db.Decimal(20, 6)  // D = A * B * C (tCO2e/năm)
+
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport          @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  refrigerantFactor  RefrigerantFactor? @relation(fields: [refrigerantFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope1_refrigerant_leakage")
+}
+
+// ==========================================
+// WASTEWATER FACTORS (Hệ số nước thải)
+// ==========================================
+
+model WastewaterFactor {
+  id                BigInt   @id @default(autoincrement())
+  wastewaterType    String   @map("wastewater_type") @db.VarChar(100)  // 'domestic', 'industrial'...
+  waterPerEmpDay    Decimal  @map("water_per_emp_day") @db.Decimal(20, 6)  // 0.1 m³/người/ngày
+  efCo2ePerM3       Decimal  @map("ef_co2e_per_m3") @db.Decimal(20, 6)  // 0.0004 tCO2e/m³
+
+  country           String?  @db.VarChar(50)  // 'VN'...
+  year              Int?
+  source            String?  @db.Text  // Tài liệu: hướng dẫn KT KNK,...
+  fSourceCode       String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
+  isActive          Boolean  @default(true) @map("is_active")
+
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  domesticWastewaterEmissions DomesticWastewaterEmission[]
+
+  @@map("wastewater_factors")
+}
+
+// ==========================================
+// DOMESTIC WASTEWATER EMISSIONS (Nước thải sinh hoạt)
+// ==========================================
+
+model DomesticWastewaterEmission {
+  id                   BigInt   @id @default(autoincrement())
+  ghgReportId          BigInt   @map("ghg_report_id")
+  wastewaterFactorId   BigInt?  @map("wastewater_factor_id")
+
+  // User input
+  month              Int      @db.Int
+  workingDays        Int      @map("working_days") @db.Int  // A - Số ngày làm việc
+  employeeCount      Int      @map("employee_count") @db.Int  // B - Số lượng nhân viên
+  dataSource         String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot
+  waterPerEmpDay     Decimal? @map("water_per_emp_day") @db.Decimal(20, 6)  // 0.1 m³/người/ngày
+  efCo2ePerM3        Decimal? @map("ef_co2e_per_m3") @db.Decimal(20, 6)  // 0.0004 tCO2e/m³
+
+  // Kết quả tính toán
+  wastewaterVolume   Decimal? @map("wastewater_volume") @db.Decimal(20, 6)  // C = waterPerEmpDay * A * B (m³)
+  emissionCo2e       Decimal? @map("emission_co2e") @db.Decimal(20, 6)  // D = C * efCo2ePerM3
+
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport          GhgReport         @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  wastewaterFactor   WastewaterFactor? @relation(fields: [wastewaterFactorId], references: [id], onDelete: Restrict)
+
+  @@map("domestic_wastewater_emissions")
+}
+
+// ==========================================
+// ELECTRICITY EMISSION FACTORS (Hệ số phát thải điện)
+// ==========================================
+
+model ElectricityEmissionFactor {
+  id             BigInt   @id @default(autoincrement())
+  country        String   @db.VarChar(50)  // 'VN'
+  region         String?  @db.VarChar(50)  // 'National Grid', 'MB', 'MN'... nếu tách theo miền
+  year           Int      @db.Int  // Năm áp dụng (vd: 2023)
+  efCo2PerKwh    Decimal  @map("ef_co2_per_kwh") @db.Decimal(20, 6)  // B - tCO2e/MWh hoặc kgCO2/kWh
+
+  unitType       String?  @map("unit_type") @db.VarChar(20)  // 'tCO2/MWh' hoặc 'kgCO2/kWh'
+  source         String?  @db.Text  // Quyết định/Báo cáo công bố EF điện
+  fSourceCode    String?  @map("f_source_code") @db.VarChar(50)  // Mã nguồn hệ số: 'country_adjusted', 'ipcc', etc.
+  isActive       Boolean  @default(true) @map("is_active")
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  scope2ElectricityEmissions Scope2ElectricityEmission[]
+
+  @@map("electricity_emission_factors")
+}
+
+// ==========================================
+// SCOPE 2 - ELECTRICITY EMISSIONS (Phát thải điện)
+// ==========================================
+
+model Scope2ElectricityEmission {
+  id                      BigInt   @id @default(autoincrement())
+  ghgReportId             BigInt   @map("ghg_report_id")
+  electricityFactorId     BigInt?  @map("electricity_factor_id")
+
+  // User input
+  month                Int      @db.Int
+  electricityAmount    Decimal  @map("electricity_amount") @db.Decimal(20, 4)  // A - Lượng điện (kWh)
+  unit                 String   @db.VarChar(20)  // 'kWh'
+  dataSource           String?  @map("data_source") @db.VarChar(100)
+
+  // Hệ số snapshot
+  efCo2PerKwh          Decimal? @map("ef_co2_per_kwh") @db.Decimal(20, 6)  // B - Hệ số phát thải
+
+  // Kết quả tính toán
+  emissionCo2e         Decimal? @map("emission_co2e") @db.Decimal(20, 6)  // C = (A/1000) * B (tCO2e)
+
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport               GhgReport                   @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  electricityFactor       ElectricityEmissionFactor?  @relation(fields: [electricityFactorId], references: [id], onDelete: Restrict)
+
+  @@map("scope2_electricity_emissions")
+}
+
+// ==========================================
+// SCOPE 3 - INDIRECT EMISSIONS (Phát thải gián tiếp khác)
+// ==========================================
+
+enum Scope3Category {
+  CAT3_TRANSPORT        // Category 3 – Dịch vụ vận tải
+  CAT4_EXTERNAL_USE     // Category 4 – Sử dụng sản phẩm bên ngoài
+  CAT5_ORG_PRODUCTS     // Category 5 – Sử dụng sản phẩm của tổ chức
+  CAT6_OTHER            // Category 6 – Các nguồn khác
+
+  @@map("scope3_category")
+}
+
+model Scope3IndirectEmission {
+  id             BigInt         @id @default(autoincrement())
+  ghgReportId    BigInt         @map("ghg_report_id")
+
+  category       Scope3Category                 // Category 3–6
+  itemName       String         @map("item_name") @db.VarChar(255)  
+
+  emissionValue  Decimal        @map("emission_value") @db.Decimal(20, 6)  // Giá trị phát thải user nhập (tCO2e)
+  unit           String         @default("tCO2e") @db.VarChar(20)  // Đơn vị, mặc định 'tCO2e'
+  dataSource     String?        @map("data_source") @db.VarChar(100)  // Nguồn dữ liệu
+
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport      GhgReport      @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("scope3_indirect_emissions")
+}
+
+// ==========================================
+// GHG EMISSION SCOPES (Phạm vi phát thải KNK)
+// ==========================================
+
+model GhgEmissionScope {
+  id                BigInt   @id @default(autoincrement())
+  ghgReportId       BigInt   @map("ghg_report_id")
+  scope             String   @db.VarChar(10)  // '1' | '2'
+  category          String   @db.VarChar(255)  // 'stationary-combustion', 'mobile-combustion', 'wastewater', 'fugitive', 'electricity'
+  sourceName        String?  @map("source_name") @db.VarChar(255)  // 'Dầu DO', 'Xăng', 'R23', 'Điện'...
+  activityOrEquipment String? @map("activity_or_equipment") @db.Text  // Mô tả hoạt động/thiết bị
+  ghgEmitted        String   @map("ghg_emitted") @db.VarChar(255)  // 'CO₂', 'CH₄, N₂O', 'HFCs'...
+  notes             String?  @db.Text
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport         GhgReport @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+
+  @@map("ghg_emission_scopes")
+}
+
+// ==========================================
+// UNCERTAINTY ASSESSMENT (Đánh giá độ không chắc chắn)
+// ==========================================
+
+// Phương pháp thống kê số liệu -> Điểm M
+model UncertaintyMMethod {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50)  // 'continuous_meter', 'meter_reading', 'billing', 'estimate'
+  description String   @db.Text  // Mô tả: "Đo liên tục qua thiết bị đo lường..."
+  mScore      Int      @map("m_score") @db.Int  // 1,2,3,4
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportUncertaintyItems ReportUncertaintyItem[]
+
+  @@map("uncertainty_m_methods")
+}
+
+// Loại hệ số phát thải -> Điểm F
+model UncertaintyFSource {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(50)  // 'direct_calc', 'company_adjusted', 'country_adjusted', 'ipcc', 'estimate'
+  description String   @db.Text  // Mô tả: "Hệ số phát thải có điều chỉnh theo đặc thù của Quốc gia..."
+  fScore      Int      @map("f_score") @db.Int  // 1..5
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportUncertaintyItems ReportUncertaintyItem[]
+
+  @@map("uncertainty_f_sources")
+}
+
+// Mức độ không chắc chắn tổng hợp theo U
+model UncertaintyLevel {
+  id            BigInt   @id @default(autoincrement())
+  level         Int      @db.Int  // 1..4
+  uMin          Decimal  @map("u_min") @db.Decimal(10, 2)  // Ngưỡng min
+  uMax          Decimal? @map("u_max") @db.Decimal(10, 2)  // Ngưỡng max (null nếu không giới hạn trên)
+  descriptionVi String   @map("description_vi") @db.VarChar(255)  // "Rất tốt", "Tốt", "Trung bình", "Kém"
+  descriptionEn String   @map("description_en") @db.VarChar(255)  // "Very Good", "Good", ...
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("uncertainty_levels")
+}
+
+// Đánh giá độ không chắc chắn theo từng hạng mục cho 1 báo cáo
+model ReportUncertaintyItem {
+  id                   BigInt   @id @default(autoincrement())
+  ghgReportId          BigInt   @map("ghg_report_id")
+  mMethodId            BigInt   @map("m_method_id")
+  fSourceId            BigInt   @map("f_source_id")
+
+  // Thông tin hạng mục
+  fuelName             String   @map("fuel_name") @db.VarChar(255)  // Tên nhiên liệu: Dầu DO, Xăng, R23, Điện...
+  emissionCategory     String   @map("emission_category") @db.VarChar(255)  // stationary-combustion, mobile-combustion, refrigerant, wastewater, electricity
+  statisticalMethod    String   @map("statistical_method") @db.VarChar(255)  // Phương pháp thống kê (từ data_source)
+  emissionFactorSource String   @map("emission_factor_source") @db.VarChar(255)  // Nguồn hệ số phát thải
+
+  // Điểm số
+  mScore               Int      @map("m_score") @db.Int  // Điểm M
+  fScore               Int      @map("f_score") @db.Int  // Điểm F
+  pScore               Decimal  @map("p_score") @db.Decimal(10, 4)  // P = SQRT(M * F)
+  sharePercentK        Decimal  @map("share_percent_k") @db.Decimal(10, 6)  // K - Tỷ lệ % KNK theo hạng mục (0-100)
+  uScore               Decimal  @map("u_score") @db.Decimal(10, 6)  // U_i = |P * K|
+
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  ghgReport            GhgReport           @relation(fields: [ghgReportId], references: [id], onDelete: Cascade)
+  mMethod              UncertaintyMMethod  @relation(fields: [mMethodId], references: [id], onDelete: Restrict)
+  fSource              UncertaintyFSource  @relation(fields: [fSourceId], references: [id], onDelete: Restrict)
+
+  @@map("report_uncertainty_items")
+}
+
+

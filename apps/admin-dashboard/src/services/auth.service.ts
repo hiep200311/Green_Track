@@ -1,0 +1,130 @@
+import { api } from './api';
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  fullName?: string;
+  phone?: string;
+  companyId?: string; // Optional: for adding users to existing company
+  companyName?: string; // Optional: will auto-create company
+}
+
+export interface User {
+  id: string;
+  companyId?: string;
+  email: string;
+  fullName?: string;
+  phone?: string;
+  role: 'COMPANY_ADMIN' | 'SYSTEM_ADMIN';
+  isActive: boolean;
+  avatar?: string;
+  lastLogin?: string;
+  avatar?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
+
+export const authService = {
+  /**
+   * Login user
+   */
+  login: async (credentials: LoginRequest): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>('/auth/login', credentials);
+
+    // Store tokens in localStorage
+    localStorage.setItem('accessToken', response.data.accessToken);
+    localStorage.setItem('refreshToken', response.data.refreshToken);
+    localStorage.setItem('user', JSON.stringify(response.data.user));
+
+    return response.data;
+  },
+
+  /**
+   * Register new user
+   */
+  register: async (data: RegisterRequest): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>('/auth/register', data);
+
+    // Store tokens in localStorage
+    localStorage.setItem('accessToken', response.data.accessToken);
+    localStorage.setItem('refreshToken', response.data.refreshToken);
+    localStorage.setItem('user', JSON.stringify(response.data.user));
+
+    return response.data;
+  },
+
+  /**
+   * Get current user profile
+   */
+  getProfile: async (): Promise<User> => {
+    const response = await api.get<User>('/auth/me');
+
+    // Update user in localStorage
+    localStorage.setItem('user', JSON.stringify(response.data));
+
+    return response.data;
+  },
+
+  /**
+   * Logout user
+   */
+  logout: () => {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+  },
+
+  /**
+   * Get stored user from localStorage
+   */
+  getStoredUser: (): User | null => {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) return null;
+
+    try {
+      return JSON.parse(userStr);
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * Check if user is authenticated
+   */
+  isAuthenticated: (): boolean => {
+    return !!localStorage.getItem('accessToken');
+  },
+
+  /**
+   * Check if user has specific role
+   */
+  hasRole: (role: 'COMPANY_ADMIN' | 'SYSTEM_ADMIN'): boolean => {
+    const user = authService.getStoredUser();
+    return user?.role === role;
+  },
+
+  /**
+   * Check if user is system admin
+   */
+  isSystemAdmin: (): boolean => {
+    return authService.hasRole('SYSTEM_ADMIN');
+  },
+
+  /**
+   * Check if user is company admin
+   */
+  isCompanyAdmin: (): boolean => {
+    return authService.hasRole('COMPANY_ADMIN');
+  },
+};
