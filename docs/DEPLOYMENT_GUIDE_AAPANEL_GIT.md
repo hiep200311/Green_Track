@@ -181,9 +181,15 @@ cd /www/wwwroot/greentrack
 # Install dependencies
 npm install
 
+# ⚠️ QUAN TRỌNG: Kiểm tra .nx folder được sinh ra
+ls -la .nx/
+# Nếu không có thì npm install chưa xong, chạy lại
+
 # Build lần đầu
-.\node_modules\.bin\nx.cmd run-many -t build --projects=api,admin-dashboard --configuration=production
+./node_modules/.bin/nx run-many -t build --projects=api,admin-dashboard --configuration=production
 ```
+
+**Lưu ý**: Folder `.nx` được NX tự động sinh ra sau `npm install`. Nếu build trước khi `npm install` xong sẽ bị lỗi `.nx/nxw.js not found`
 
 ### Bước 5: Tạo file .env
 
@@ -320,6 +326,12 @@ git pull origin "$BRANCH" || { error "Git pull failed"; exit 1; }
 # 4. Install/Update dependencies
 log "📦 Installing dependencies..."
 npm install --production=false || { error "npm install failed"; exit 1; }
+
+# 4.1 Verify .nx folder was created
+if [ ! -d ".nx" ]; then
+  error ".nx folder not created after npm install"
+  exit 1
+fi
 
 # 5. Build project
 log "🔨 Building project..."
@@ -776,6 +788,40 @@ curl -X POST https://taisanso.id.vn/webhook \
 **Check 3: GitLab webhook logs**
 
 GitLab → Settings → Webhooks → Edit → Recent Deliveries
+
+### ❌ Build failed: Unexpected end of file in JSON
+
+**Nguyên nhân**: File JSON (thường là package.json) bị hỏng hoặc không hoàn chỉnh
+
+**Giải pháp**:
+
+1. **Kiểm tra file package.json**:
+   ```bash
+   cd /www/wwwroot/greentrack
+   cat package.json | jq .  # Kiểm tra JSON syntax
+   # Hoặc
+   node -e "JSON.parse(require('fs').readFileSync('package.json', 'utf8'))"
+   ```
+
+2. **Nếu package.json bị hỏng, restore từ Git**:
+   ```bash
+   git checkout HEAD -- package.json
+   git checkout HEAD -- apps/admin-dashboard/package.json
+   ```
+
+3. **Clear và reinstall node_modules**:
+   ```bash
+   rm -rf node_modules package-lock.json
+   rm -rf apps/admin-dashboard/node_modules apps/admin-dashboard/package-lock.json
+   npm cache clean --force
+   npm install
+   ```
+
+4. **Retry build**:
+   ```bash
+   ./node_modules/.bin/nx build api
+   ./node_modules/.bin/nx build admin-dashboard --configuration=production
+   ```
 
 ### ❌ Deploy script fail
 

@@ -26,7 +26,12 @@
       "outputs": ["{workspaceRoot}/dist/apps/admin-dashboard"],
       "cache": true,
       "dependsOn": ["^build"],
-      "inputs": ["production", "^production"]
+      "inputs": ["production", "^production"],
+      "configurations": {
+        "production": {
+          "command": "vite build --mode production --outDir ../../dist/apps/admin-dashboard"
+        }
+      }
     },
     "preview": {
       "executor": "nx:run-commands",
