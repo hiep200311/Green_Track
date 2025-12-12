@@ -163,10 +163,15 @@ mkdir -p /www/wwwroot/greentrack
 cd /www/wwwroot/greentrack
 
 # Clone repository
-git clone git@gitlab.com:yourcompany/green-track.git .
+git clone git@gitlab.com:luongtranhieu0504/green-track.git .
 
-# Hoặc nếu dùng HTTPS với token
-# git clone https://oauth2:YOUR_GITLAB_TOKEN@gitlab.com/yourcompany/green-track.git .
+# ⚠️ QUAN TRỌNG: Kiểm tra files quan trọng có đầy đủ không
+tail -5 package.json  # Phải có dấu "}" cuối
+cat package.json | jq .  # Kiểm tra JSON syntax
+
+# Nếu bị lỗi JSON, clone lại
+cd /www/wwwroot && rm -rf greentrack
+git clone git@gitlab.com:luongtranhieu0504/green-track.git greentrack
 
 # Kiểm tra
 ls -la
