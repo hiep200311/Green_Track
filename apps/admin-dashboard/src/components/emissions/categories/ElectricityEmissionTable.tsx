@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ElectricityBarChart } from '@/components/emissions/charts/ElectricityBarChart';
 import { ElectricityTable } from '@/components/emissions/tables/ElectricityTable';
+import { EmissionPieChart } from '@/components/emissions/charts/EmissionPieChart';
+import { EmissionBreakdown } from '@/components/emissions/charts/EmissionBreakdown';
 import { getElectricityEmissionByReport, ElectricityEmissionData } from '@/services/emission-detail.service';
 
 interface ElectricityEmissionTableProps {
@@ -18,11 +20,17 @@ const ElectricityEmissionTable = ({ reportId }: ElectricityEmissionTableProps) =
       setLoading(true);
       setError(null);
       try {
-        const result = await getElectricityEmissionByReport(Number(reportId));
-        setData(result);
+        if (!reportId) {
+          setError('Không có ID báo cáo');
+          setData([]);
+          return;
+        }
+        const result = await getElectricityEmissionByReport(reportId);
+        setData(result || []);
       } catch (err: any) {
         console.error('Error fetching electricity emission data:', err);
-        setError('Không thể tải dữ liệu điện năng');
+        setError(err?.message || 'Không thể tải dữ liệu điện năng');
+        setData([]);
       } finally {
         setLoading(false);
       }
@@ -58,17 +66,43 @@ const ElectricityEmissionTable = ({ reportId }: ElectricityEmissionTableProps) =
   }
 
   // Transform API data to table format
-  const tableData = data.map(item => ({
-    month: `Tháng ${item.month}`,
-    consumption: parseFloat(item.electricityAmount) || 0,
-    unit: item.unit,
-    emission_factor: parseFloat(item.efCo2PerKwh || '0') || 0,
-    total_co2e: parseFloat(item.emissionCo2e || '0') || 0,
-    source: item.dataSource || '',
+  const tableData = data.map(item => {
+    const monthLabel = item.month 
+      ? `Tháng ${String(item.month).padStart(2, '0')}`
+      : 'Không xác định';
+    
+    return {
+      month: monthLabel,
+      consumption: parseFloat(String(item.electricityAmount || '0')) || 0,
+      emission_factor: parseFloat(String(item.efCo2PerKwh || '0')) || 0,
+      total_co2e: parseFloat(String(item.emissionCo2e || '0')) || 0,
+    };
+  });
+
+  // Calculate total emissions for charts
+  const totalEmissions = tableData.reduce((sum, item) => sum + item.total_co2e, 0);
+  const breakdownData = data.map((item, index) => ({
+    name: `Tháng ${String(item.month || index + 1).padStart(2, '0')}`,
+    total_co2e: parseFloat(String(item.emissionCo2e || '0')) || 0,
+    color: '#8b5cf6',
   }));
 
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Pie Chart */}
+        <EmissionPieChart 
+          data={breakdownData.length > 0 ? breakdownData : [{ name: 'Chưa có dữ liệu', total_co2e: 0, color: '#e2e8f0' }]} 
+          totalEmissions={totalEmissions} 
+        />
+        
+        {/* Breakdown Table */}
+        <EmissionBreakdown 
+          data={breakdownData} 
+          totalEmissions={totalEmissions > 0 ? totalEmissions : 1} 
+        />
+      </div>
+
       {/* Chart Section */}
       <ElectricityBarChart data={tableData} />
 

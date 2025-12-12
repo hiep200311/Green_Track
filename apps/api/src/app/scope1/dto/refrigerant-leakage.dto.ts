@@ -1,4 +1,5 @@
 import { IsNotEmpty, IsInt, IsString, IsOptional, IsDecimal, Min, Max } from 'class-validator';
+import { ParseNumber } from '../../common/decorators/parse-number.decorator';
 
 export class CreateRefrigerantLeakageDto {
   @IsNotEmpty({ message: 'GHG Report ID is required' })
@@ -19,6 +20,7 @@ export class CreateRefrigerantLeakageDto {
   refrigerantType: string;
 
   @IsNotEmpty({ message: 'Recharge amount is required' })
+  @ParseNumber()
   rechargeAmount: number;
 
   @IsInt()

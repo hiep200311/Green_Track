@@ -41,6 +41,24 @@ export class ReportConstructionItemService {
     });
   }
 
+  async createBulk(ghgReportId: bigint, items: any[]) {
+    return this.prisma.reportConstructionItem.createMany({
+      data: items.map(item => ({
+        ghgReportId,
+        sortOrder: item.sortOrder,
+        itemName: item.itemName,
+        areaM2: item.areaM2,
+        notes: item.notes,
+      })),
+    });
+  }
+
+  async removeByReport(ghgReportId: bigint) {
+    return this.prisma.reportConstructionItem.deleteMany({
+      where: { ghgReportId },
+    });
+  }
+
   async remove(id: bigint) {
     return this.prisma.reportConstructionItem.delete({
       where: { id },

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { WastewaterEmissionService } from '../services/wastewater-emission.service';
 import { CreateWastewaterEmissionDto, WastewaterEmissionResponseDto } from '../dto/wastewater-emission.dto';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -21,5 +21,10 @@ export class WastewaterEmissionController {
   @Get('factors')
   async getFactors() {
     return this.service.getWastewaterFactors();
+  }
+
+  @Delete('report/:ghgReportId')
+  async deleteByReport(@Param('ghgReportId') ghgReportId: string) {
+    return this.service.deleteByReport(BigInt(ghgReportId));
   }
 }

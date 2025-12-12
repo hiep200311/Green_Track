@@ -19,11 +19,17 @@ const StationaryEmissionTable = ({ reportId }: StationaryEmissionTableProps) => 
       setLoading(true);
       setError(null);
       try {
-        const result = await getStationaryCombustionByReport(Number(reportId));
-        setData(result);
+        if (!reportId) {
+          setError('Không có ID báo cáo');
+          setData([]);
+          return;
+        }
+        const result = await getStationaryCombustionByReport(reportId);
+        setData(result || []);
       } catch (err: any) {
         console.error('Error fetching stationary combustion data:', err);
-        setError('Không thể tải dữ liệu đốt cháy cố định');
+        setError(err?.message || 'Không thể tải dữ liệu đốt cháy cố định');
+        setData([]);
       } finally {
         setLoading(false);
       }

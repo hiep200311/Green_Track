@@ -61,19 +61,19 @@ export const WastewaterTable = ({ data }: WastewaterTableProps) => {
                 className="hover:bg-slate-50/50 transition-colors border-b border-slate-100"
               >
                 <TableCell className="py-3 font-medium text-slate-700 px-4">
-                  {item.month}
+                  {item.month || '-'}
                 </TableCell>
                 <TableCell className="py-3 text-center text-slate-600 tabular-nums">
-                  {item.working_days}
+                  {item.working_days || 0}
                 </TableCell>
                 <TableCell className="py-3 text-center text-slate-600 tabular-nums">
-                  {item.employees}
+                  {item.employees || 0}
                 </TableCell>
                 <TableCell className="py-3 text-center text-slate-600 tabular-nums">
-                  {item.volume.toLocaleString('vi-VN')}
+                  {(item.volume || 0).toLocaleString('vi-VN')}
                 </TableCell>
                 <TableCell className="py-3 font-bold text-rose-600 text-center bg-rose-50/30 tabular-nums">
-                  {item.total_co2e.toLocaleString('vi-VN', {
+                  {(item.total_co2e || 0).toLocaleString('vi-VN', {
                     maximumFractionDigits: 2,
                   })}
                 </TableCell>

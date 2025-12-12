@@ -46,6 +46,7 @@ export interface Scope3EmissionItem {
   itemName: string; // Mô tả ngắn: "Vận tải thuê ngoài", "Chôn lấp rác thuê ngoài"
   emissionValue: string; // Giá trị phát thải user tự nhập (tCO2e)
   unit: string; // Default 'tCO2e'
+  dataSource?: string; // Nguồn dữ liệu
 }
 
 // Emission Source Identification (Phạm vi nhận diện nguồn phát thải)
@@ -79,6 +80,25 @@ export interface WastewaterProcessItem {
   description: string;
 }
 
+// Product Output Item (Sản phẩm/Sản lượng)
+export interface ProductOutputItem {
+  id?: number;
+  sortOrder: number;
+  productName: string;
+  unit: string;
+  outputAmount: string;
+}
+
+// Carbon Sink Item (Bể hấp thụ KNK)
+export interface CarbonSinkItem {
+  sinkType: string;
+  id?: number;
+  areaHa: string;
+  absorptionFactor: number; // Default 2.0
+  absorptionTCo2?: number; // Calculated
+  isDisplayed: boolean; // Show in report
+}
+
 // Main Facility Form Data
 export interface FacilityFormData {
   // ========== NEW: Facility & Report Selection ==========
@@ -108,6 +128,8 @@ export interface FacilityFormData {
 
   // 4. Quy trình sản xuất (multiple processes)
   productionProcesses: ProductionProcessItem[];
+  productionImage?: File | null;
+  productionDescription?: string;
 
   // 5. Xử lý nước thải/khí thải/chất thải rắn (multiple processes)
   wastewaterProcesses: WastewaterProcessItem[];
@@ -128,6 +150,8 @@ export interface FacilityFormData {
   workingDaysPerMonth: string; // Số ngày hoạt động/tháng
   orgChartImage: File | null; // Sơ đồ tổ chức
   orgChartImageUrl?: string;
+  productOutputs: ProductOutputItem[]; // Sản phẩm/Sản lượng
+  carbonSinks: CarbonSinkItem[]; // Bể hấp thụ KNK
 
   // 7. Ranh giới địa lý
   boundaryEast: string; 

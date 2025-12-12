@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsNumber, IsString, IsOptional, Min } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ParseNumber } from '../../common/decorators/parse-number.decorator';
 
 export class CreateMobileCombustionDto {
   @IsNotEmpty({ message: 'GHG Report ID là bắt buộc' })
@@ -15,7 +16,7 @@ export class CreateMobileCombustionDto {
   @IsNotEmpty({ message: 'Lượng nhiên liệu là bắt buộc' })
   @IsNumber({}, { message: 'Lượng nhiên liệu phải là số' })
   @Min(0, { message: 'Lượng nhiên liệu phải >= 0' })
-  @Type(() => Number)
+  @ParseNumber()
   amount: number;
 
   @IsNotEmpty({ message: 'Đơn vị là bắt buộc' })

@@ -14,7 +14,7 @@ export class UncertaintyService {
 
   /**
    * Tính toán độ không chắc chắn cho 1 báo cáo GHG
-   * Dựa trên dữ liệu Scope1 và Scope2 đã có trong database
+   * Dựa trên dữ liệu Scope1, Scope2, Scope3 đã có trong database
    */
   async calculateUncertaintyForReport(
     ghgReportId: bigint
@@ -29,39 +29,71 @@ export class UncertaintyService {
     // 2. Tính tổng emission CO2e của toàn bộ báo cáo
     const totalEmissionCo2e = await this.calculateTotalEmission(ghgReportId);
 
-    // 3. Thu thập dữ liệu từ Scope1 Stationary Combustion
+    if (totalEmissionCo2e === 0) {
+      return {
+        success: true,
+        ghgReportId: ghgReportId.toString(),
+        totalItems: 0,
+        totalUScore: 0,
+        uncertaintyLevel: 1,
+        uncertaintyDescription: 'Rất tốt',
+        items: [],
+      };
+    }
+
+    // 3. Thu thập và aggregate dữ liệu từ Scope1 Stationary Combustion (group by fuelType)
     const stationaryCombustions =
       await this.prisma.scope1StationaryCombustion.findMany({
         where: { ghgReportId },
         include: { fuelEmissionFactor: true },
       });
 
-    for (const item of stationaryCombustions) {
-      const sharePercentK = this.calculateSharePercent(
-        item.emissionCo2e,
-        totalEmissionCo2e
-      );
+    const stationaryByFuel = new Map<string, {
+      totalEmission: number;
+      fuelName: string;
+      dataSource: string;
+      fSourceCode: string;
+      source: string;
+    }>();
 
-      // Lấy M score từ data_source
-      const mMethod = await this.getMMethodFromDataSource(item.dataSource);
-      const fSource = await this.getFSourceFromCode(
-        item.fuelEmissionFactor?.fSourceCode || 'country_adjusted'
-      );
+    for (const item of stationaryCombustions) {
+      const fuelType = item.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const emission = Number(item.emissionCo2e || 0);
+      
+      if (!stationaryByFuel.has(fuelType)) {
+        stationaryByFuel.set(fuelType, {
+          totalEmission: 0,
+          fuelName: fuelType,
+          dataSource: item.dataSource || '',
+          fSourceCode: item.fuelEmissionFactor?.fSourceCode || 'country_adjusted',
+          source: item.fuelEmissionFactor?.source || '',
+        });
+      }
+      
+      const current = stationaryByFuel.get(fuelType)!;
+      current.totalEmission += emission;
+    }
+
+    for (const [fuelType, data] of stationaryByFuel) {
+      const sharePercentK = (data.totalEmission / totalEmissionCo2e) * 100;
+
+      const mMethod = await this.getMMethodFromDataSource(data.dataSource);
+      const fSource = await this.getFSourceFromCode(data.fSourceCode);
 
       if (mMethod && fSource) {
         const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
-        const uScore = Math.abs(pScore * sharePercentK);
+        // U = |P × K| với K là thập phân (chia 100)
+        const kDecimal = sharePercentK / 100;
+        const uScore = Math.abs(pScore * kDecimal);
 
         items.push({
           ghgReportId: ghgReportId.toString(),
           mMethodId: mMethod.id.toString(),
           fSourceId: fSource.id.toString(),
-          fuelName: item.fuelEmissionFactor.fuelType,
-          emissionCategory: item.fuelEmissionFactor.combustionType === 'stationary' 
-            ? 'stationary-combustion' 
-            : 'mobile-combustion',
-          statisticalMethod: item.dataSource || '',
-          emissionFactorSource: item.fuelEmissionFactor?.source || '',
+          fuelName: data.fuelName,
+          emissionCategory: 'stationary-combustion',
+          statisticalMethod: data.dataSource,
+          emissionFactorSource: data.source,
           mScore: mMethod.mScore,
           fScore: fSource.fScore,
           pScore,
@@ -71,38 +103,59 @@ export class UncertaintyService {
       }
     }
 
-    // 4. Thu thập dữ liệu từ Scope1 Mobile Combustion
+    // 4. Thu thập và aggregate dữ liệu từ Scope1 Mobile Combustion (group by fuelType)
     const mobileCombustions =
       await this.prisma.scope1MobileCombustion.findMany({
         where: { ghgReportId },
         include: { fuelEmissionFactor: true },
       });
 
-    for (const item of mobileCombustions) {
-      const sharePercentK = this.calculateSharePercent(
-        item.emissionCo2e,
-        totalEmissionCo2e
-      );
+    const mobileByFuel = new Map<string, {
+      totalEmission: number;
+      fuelName: string;
+      dataSource: string;
+      fSourceCode: string;
+      source: string;
+    }>();
 
-      const mMethod = await this.getMMethodFromDataSource(item.dataSource);
-      const fSource = await this.getFSourceFromCode(
-        item.fuelEmissionFactor?.fSourceCode || 'country_adjusted'
-      );
+    for (const item of mobileCombustions) {
+      const fuelType = item.fuelEmissionFactor?.fuelType || 'Không xác định';
+      const emission = Number(item.emissionCo2e || 0);
+      
+      if (!mobileByFuel.has(fuelType)) {
+        mobileByFuel.set(fuelType, {
+          totalEmission: 0,
+          fuelName: fuelType,
+          dataSource: item.dataSource || '',
+          fSourceCode: item.fuelEmissionFactor?.fSourceCode || 'country_adjusted',
+          source: item.fuelEmissionFactor?.source || '',
+        });
+      }
+      
+      const current = mobileByFuel.get(fuelType)!;
+      current.totalEmission += emission;
+    }
+
+    for (const [fuelType, data] of mobileByFuel) {
+      const sharePercentK = (data.totalEmission / totalEmissionCo2e) * 100;
+
+      const mMethod = await this.getMMethodFromDataSource(data.dataSource);
+      const fSource = await this.getFSourceFromCode(data.fSourceCode);
 
       if (mMethod && fSource) {
         const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
-        const uScore = Math.abs(pScore * sharePercentK);
+        // U = |P × K| với K là thập phân (chia 100)
+        const kDecimal = sharePercentK / 100;
+        const uScore = Math.abs(pScore * kDecimal);
 
         items.push({
           ghgReportId: ghgReportId.toString(),
           mMethodId: mMethod.id.toString(),
           fSourceId: fSource.id.toString(),
-          fuelName: item.fuelEmissionFactor.fuelType,
-          emissionCategory: item.fuelEmissionFactor.combustionType === 'stationary' 
-            ? 'stationary-combustion' 
-            : 'mobile-combustion',
-          statisticalMethod: item.dataSource || '',
-          emissionFactorSource: item.fuelEmissionFactor?.source || '',
+          fuelName: data.fuelName,
+          emissionCategory: 'mobile-combustion',
+          statisticalMethod: data.dataSource,
+          emissionFactorSource: data.source,
           mScore: mMethod.mScore,
           fScore: fSource.fScore,
           pScore,
@@ -112,36 +165,59 @@ export class UncertaintyService {
       }
     }
 
-    // 5. Thu thập dữ liệu từ Scope1 Refrigerant Leakage
+    // 5. Thu thập và aggregate dữ liệu từ Scope1 Refrigerant Leakage (group by refrigerantType)
     const refrigerantLeakages =
       await this.prisma.scope1RefrigerantLeakage.findMany({
         where: { ghgReportId },
         include: { refrigerantFactor: true },
       });
 
-    for (const item of refrigerantLeakages) {
-      const sharePercentK = this.calculateSharePercent(
-        item.emissionCo2e,
-        totalEmissionCo2e
-      );
+    const refrigerantByType = new Map<string, {
+      totalEmission: number;
+      refrigerantType: string;
+      dataSource: string;
+      fSourceCode: string;
+      source: string;
+    }>();
 
-      const mMethod = await this.getMMethodFromDataSource(item.dataSource);
-      const fSource = await this.getFSourceFromCode(
-        item.refrigerantFactor?.fSourceCode || 'country_adjusted'
-      );
+    for (const item of refrigerantLeakages) {
+      const refrigerantType = item.refrigerantType;
+      const emission = Number(item.emissionCo2e || 0);
+      
+      if (!refrigerantByType.has(refrigerantType)) {
+        refrigerantByType.set(refrigerantType, {
+          totalEmission: 0,
+          refrigerantType: refrigerantType,
+          dataSource: item.dataSource || '',
+          fSourceCode: item.refrigerantFactor?.fSourceCode || 'country_adjusted',
+          source: item.refrigerantFactor?.source || '',
+        });
+      }
+      
+      const current = refrigerantByType.get(refrigerantType)!;
+      current.totalEmission += emission;
+    }
+
+    for (const [refrigerantType, data] of refrigerantByType) {
+      const sharePercentK = (data.totalEmission / totalEmissionCo2e) * 100;
+
+      const mMethod = await this.getMMethodFromDataSource(data.dataSource);
+      const fSource = await this.getFSourceFromCode(data.fSourceCode);
 
       if (mMethod && fSource) {
         const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
-        const uScore = Math.abs(pScore * sharePercentK);
+        // U = |P × K| với K là thập phân (chia 100)
+        const kDecimal = sharePercentK / 100;
+        const uScore = Math.abs(pScore * kDecimal);
 
         items.push({
           ghgReportId: ghgReportId.toString(),
           mMethodId: mMethod.id.toString(),
           fSourceId: fSource.id.toString(),
-          fuelName: item.refrigerantType,
+          fuelName: data.refrigerantType,
           emissionCategory: 'refrigerant-leakage',
-          statisticalMethod: item.dataSource || '',
-          emissionFactorSource: item.refrigerantFactor?.source || '',
+          statisticalMethod: data.dataSource,
+          emissionFactorSource: data.source,
           mScore: mMethod.mScore,
           fScore: fSource.fScore,
           pScore,
@@ -151,85 +227,142 @@ export class UncertaintyService {
       }
     }
 
-    // 6. Thu thập dữ liệu từ Domestic Wastewater
+    // 6. Thu thập và aggregate dữ liệu từ Domestic Wastewater (sum all months into 1 row)
     const wastewaterEmissions =
       await this.prisma.domesticWastewaterEmission.findMany({
         where: { ghgReportId },
         include: { wastewaterFactor: true },
       });
 
-    for (const item of wastewaterEmissions) {
-      const sharePercentK = this.calculateSharePercent(
-        item.emissionCo2e,
-        totalEmissionCo2e
+    if (wastewaterEmissions.length > 0) {
+      const totalWastewaterEmission = wastewaterEmissions.reduce(
+        (sum, item) => sum + Number(item.emissionCo2e || 0),
+        0
       );
 
-      const mMethod = await this.getMMethodFromDataSource(item.dataSource);
-      const fSource = await this.getFSourceFromCode(
-        item.wastewaterFactor?.fSourceCode || 'country_adjusted'
-      );
+      if (totalWastewaterEmission > 0) {
+        const firstItem = wastewaterEmissions[0];
+        const sharePercentK = (totalWastewaterEmission / totalEmissionCo2e) * 100;
 
-      if (mMethod && fSource) {
-        const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
-        const uScore = Math.abs(pScore * sharePercentK);
+        const mMethod = await this.getMMethodFromDataSource(firstItem.dataSource);
+        const fSource = await this.getFSourceFromCode(
+          firstItem.wastewaterFactor?.fSourceCode || 'country_adjusted'
+        );
 
-        items.push({
-          ghgReportId: ghgReportId.toString(),
-          mMethodId: mMethod.id.toString(),
-          fSourceId: fSource.id.toString(),
-          fuelName: 'Nước thải sinh hoạt',
-          emissionCategory: 'wastewater',
-          statisticalMethod: item.dataSource || '',
-          emissionFactorSource: item.wastewaterFactor?.source || '',
-          mScore: mMethod.mScore,
-          fScore: fSource.fScore,
-          pScore,
-          sharePercentK,
-          uScore,
-        });
+        if (mMethod && fSource) {
+          const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
+          // U = |P × K| với K là thập phân (chia 100)
+          const kDecimal = sharePercentK / 100;
+          const uScore = Math.abs(pScore * kDecimal);
+
+          items.push({
+            ghgReportId: ghgReportId.toString(),
+            mMethodId: mMethod.id.toString(),
+            fSourceId: fSource.id.toString(),
+            fuelName: 'Nước thải sinh hoạt',
+            emissionCategory: 'wastewater',
+            statisticalMethod: firstItem.dataSource || '',
+            emissionFactorSource: firstItem.wastewaterFactor?.source || '',
+            mScore: mMethod.mScore,
+            fScore: fSource.fScore,
+            pScore,
+            sharePercentK,
+            uScore,
+          });
+        }
       }
     }
 
-    // 7. Thu thập dữ liệu từ Scope2 Electricity
+    // 7. Thu thập và aggregate dữ liệu từ Scope2 Electricity (sum all months into 1 row)
     const electricityEmissions =
       await this.prisma.scope2ElectricityEmission.findMany({
         where: { ghgReportId },
         include: { electricityFactor: true },
       });
 
-    for (const item of electricityEmissions) {
-      const sharePercentK = this.calculateSharePercent(
-        item.emissionCo2e,
-        totalEmissionCo2e
+    if (electricityEmissions.length > 0) {
+      const totalElectricityEmission = electricityEmissions.reduce(
+        (sum, item) => sum + Number(item.emissionCo2e || 0),
+        0
       );
 
-      const mMethod = await this.getMMethodFromDataSource(item.dataSource);
-      const fSource = await this.getFSourceFromCode(
-        item.electricityFactor?.fSourceCode || 'country_adjusted'
-      );
+      if (totalElectricityEmission > 0) {
+        const firstItem = electricityEmissions[0];
+        const sharePercentK = (totalElectricityEmission / totalEmissionCo2e) * 100;
 
-      if (mMethod && fSource) {
-        const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
-        const uScore = Math.abs(pScore * sharePercentK);
+        const mMethod = await this.getMMethodFromDataSource(firstItem.dataSource);
+        const fSource = await this.getFSourceFromCode(
+          firstItem.electricityFactor?.fSourceCode || 'country_adjusted'
+        );
 
-        items.push({
-          ghgReportId: ghgReportId.toString(),
-          mMethodId: mMethod.id.toString(),
-          fSourceId: fSource.id.toString(),
-          fuelName: 'Điện',
-          emissionCategory: 'electricity',
-          statisticalMethod: item.dataSource || '',
-          emissionFactorSource: item.electricityFactor?.source || '',
-          mScore: mMethod.mScore,
-          fScore: fSource.fScore,
-          pScore,
-          sharePercentK,
-          uScore,
-        });
+        if (mMethod && fSource) {
+          const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
+          // U = |P × K| với K là thập phân (chia 100)
+          const kDecimal = sharePercentK / 100;
+          const uScore = Math.abs(pScore * kDecimal);
+
+          items.push({
+            ghgReportId: ghgReportId.toString(),
+            mMethodId: mMethod.id.toString(),
+            fSourceId: fSource.id.toString(),
+            fuelName: 'Điện lưới quốc gia',
+            emissionCategory: 'electricity',
+            statisticalMethod: firstItem.dataSource || '',
+            emissionFactorSource: firstItem.electricityFactor?.source || '',
+            mScore: mMethod.mScore,
+            fScore: fSource.fScore,
+            pScore,
+            sharePercentK,
+            uScore,
+          });
+        }
       }
     }
 
-    // 8. Lưu tất cả uncertainty items vào database
+    // 8. Thu thập dữ liệu từ Scope3 Indirect Emissions (nếu có)
+    const scope3Emissions =
+      await this.prisma.scope3IndirectEmission.findMany({
+        where: { ghgReportId },
+      });
+
+    for (const item of scope3Emissions) {
+      const emission = Number(item.emissionValue || 0);
+      if (emission > 0) {
+        const sharePercentK = (emission / totalEmissionCo2e) * 100;
+
+        // Scope 3 thường là ước lượng từ bên ngoài
+        const mMethod = await this.prisma.uncertaintyMMethod.findFirst({
+          where: { code: 'estimate' },
+        });
+        const fSource = await this.prisma.uncertaintyFSource.findFirst({
+          where: { code: 'estimate' },
+        });
+
+        if (mMethod && fSource) {
+          const pScore = Math.sqrt(mMethod.mScore * fSource.fScore);
+          // U = |P × K| với K là thập phân (chia 100)
+          const kDecimal = sharePercentK / 100;
+          const uScore = Math.abs(pScore * kDecimal);
+
+          items.push({
+            ghgReportId: ghgReportId.toString(),
+            mMethodId: mMethod.id.toString(),
+            fSourceId: fSource.id.toString(),
+            fuelName: item.itemName,
+            emissionCategory: `scope3-${item.category.toLowerCase()}`,
+            statisticalMethod: 'Ước lượng',
+            emissionFactorSource: 'Tự ước lượng',
+            mScore: mMethod.mScore,
+            fScore: fSource.fScore,
+            pScore,
+            sharePercentK,
+            uScore,
+          });
+        }
+      }
+    }
+
+    // 9. Lưu tất cả uncertainty items vào database
     const createdItems = await Promise.all(
       items.map((item) =>
         this.prisma.reportUncertaintyItem.create({
@@ -251,13 +384,13 @@ export class UncertaintyService {
       )
     );
 
-    // 9. Tính tổng U score
+    // 10. Tính tổng U score
     const totalUScore = createdItems.reduce(
       (sum, item) => sum + Number(item.uScore),
       0
     );
 
-    // 10. Xác định uncertainty level
+    // 11. Xác định uncertainty level
     const level = await this.determineUncertaintyLevel(totalUScore);
 
     return {
@@ -303,7 +436,7 @@ export class UncertaintyService {
   // ==========================================
 
   /**
-   * Tính tổng emission CO2e của báo cáo
+   * Tính tổng emission CO2e của báo cáo (bao gồm Scope1, Scope2, Scope3)
    */
   private async calculateTotalEmission(ghgReportId: bigint): Promise<number> {
     const [
@@ -312,6 +445,7 @@ export class UncertaintyService {
       refrigerantTotal,
       wastewaterTotal,
       electricityTotal,
+      scope3Total,
     ] = await Promise.all([
       this.prisma.scope1StationaryCombustion.aggregate({
         where: { ghgReportId },
@@ -333,6 +467,10 @@ export class UncertaintyService {
         where: { ghgReportId },
         _sum: { emissionCo2e: true },
       }),
+      this.prisma.scope3IndirectEmission.aggregate({
+        where: { ghgReportId },
+        _sum: { emissionValue: true },
+      }),
     ]);
 
     return (
@@ -340,12 +478,14 @@ export class UncertaintyService {
       Number(mobileTotal._sum.emissionCo2e || 0) +
       Number(refrigerantTotal._sum.emissionCo2e || 0) +
       Number(wastewaterTotal._sum.emissionCo2e || 0) +
-      Number(electricityTotal._sum.emissionCo2e || 0)
+      Number(electricityTotal._sum.emissionCo2e || 0) +
+      Number(scope3Total._sum.emissionValue || 0)
     );
   }
 
   /**
    * Tính tỷ lệ % K của hạng mục
+   * @deprecated - Không còn sử dụng, tính K trực tiếp trong calculateUncertaintyForReport
    */
   private calculateSharePercent(
     itemEmission: Decimal | null,

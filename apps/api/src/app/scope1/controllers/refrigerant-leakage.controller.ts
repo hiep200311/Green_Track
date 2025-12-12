@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { RefrigerantLeakageService } from '../services/refrigerant-leakage.service';
 import { CreateRefrigerantLeakageDto, RefrigerantLeakageResponseDto } from '../dto/refrigerant-leakage.dto';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
@@ -21,5 +21,10 @@ export class RefrigerantLeakageController {
   @Get('factors')
   async getFactors() {
     return this.service.getRefrigerantFactors();
+  }
+
+  @Delete('report/:ghgReportId')
+  async deleteByReport(@Param('ghgReportId') ghgReportId: string) {
+    return this.service.deleteByReport(BigInt(ghgReportId));
   }
 }

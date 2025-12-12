@@ -1,6 +1,6 @@
 import React, { ChangeEvent, useState } from "react";
-import { Building2, Scale, Factory, ImageIcon, Trash2, Plus, Upload } from "lucide-react";
-import { FacilityFormData, ProductionProcessItem, WastewaterProcessItem, TreatmentType } from "./types";
+import { Building2, Scale, Factory, ImageIcon, Trash2, Plus, Upload, Leaf } from "lucide-react";
+import { FacilityFormData, ProductionProcessItem, WastewaterProcessItem, TreatmentType, ProductOutputItem, CarbonSinkItem } from "./types";
 import { EMISSION_SOURCE_CONFIG } from "./emissionSourceConfig";
 import { uploadProcessImage } from "../../../../services/facility.service";
 
@@ -724,6 +724,240 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
           )}
         </div>
 
+        {/* 4.3 Sản phẩm/Sản lượng */}
+        <div className="mb-6 mt-8">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 uppercase mb-1 tracking-wide">4.3 Sản phẩm/Sản lượng</h4>
+              <p className="text-xs text-slate-500">Danh sách các sản phẩm và sản lượng của cơ sở trong kỳ báo cáo</p>
+            </div>
+            <button 
+              type="button" 
+              onClick={() => {
+                const newItem: ProductOutputItem = {
+                  sortOrder: form.productOutputs.length + 1,
+                  productName: '',
+                  unit: 'tấn/năm',
+                  outputAmount: ''
+                };
+                onChange('productOutputs', [...form.productOutputs, newItem]);
+              }} 
+              className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+            >
+              <Plus size={16} /> Thêm sản phẩm
+            </button>
+          </div>
+          
+          <div className="overflow-x-auto border rounded-lg">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 font-bold text-slate-700 border-b border-slate-200">
+                <tr>
+                  <th className="p-3 w-16 text-center">STT</th>
+                  <th className="p-3">Sản phẩm</th>
+                  <th className="p-3 w-40">Đơn vị tính</th>
+                  <th className="p-3 w-40 text-right">Sản lượng</th>
+                  <th className="p-3 w-12 text-center">Xóa</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {form.productOutputs.map((item, idx) => (
+                  <tr key={idx} className="hover:bg-slate-50">
+                    <td className="p-3 text-center font-semibold text-slate-600">{idx + 1}</td>
+                    <td className="p-3">
+                      <input 
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                        placeholder="Tên sản phẩm..."
+                        value={item.productName}
+                        onChange={(e) => {
+                          const updated = [...form.productOutputs];
+                          updated[idx] = { ...updated[idx], productName: e.target.value };
+                          onChange('productOutputs', updated);
+                        }}
+                      />
+                    </td>
+                    <td className="p-3">
+                      <input 
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                        placeholder="tấn/năm"
+                        value={item.unit}
+                        onChange={(e) => {
+                          const updated = [...form.productOutputs];
+                          updated[idx] = { ...updated[idx], unit: e.target.value };
+                          onChange('productOutputs', updated);
+                        }}
+                      />
+                    </td>
+                    <td className="p-3">
+                      <input 
+                        type="number"
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                        placeholder="0"
+                        value={item.outputAmount}
+                        onChange={(e) => {
+                          const updated = [...form.productOutputs];
+                          updated[idx] = { ...updated[idx], outputAmount: e.target.value };
+                          onChange('productOutputs', updated);
+                        }}
+                      />
+                    </td>
+                    <td className="p-3 text-center">
+                      <button 
+                        onClick={() => {
+                          const updated = form.productOutputs.filter((_, i) => i !== idx);
+                          onChange('productOutputs', updated);
+                        }} 
+                        className="text-slate-400 hover:text-red-600 transition-colors inline-flex items-center justify-center"
+                      >
+                        <Trash2 size={16}/>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {form.productOutputs.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-slate-400 italic">
+                      Chưa có sản phẩm. Nhấn "Thêm sản phẩm" để thêm mới.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* 4.4 Bể hấp thụ KNK */}
+        <div className="mb-6 mt-8">
+          <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-green-100 border border-green-200 rounded-lg text-green-600">
+                <Leaf size={18} strokeWidth={2.5} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 uppercase mb-1 tracking-wide">4.4 Bể hấp thụ khí nhà kính</h4>
+                <p className="text-xs text-slate-500">Các bể hấp thụ CO₂ trong phạm vi hoạt động của cơ sở (Công thức: Hấp thụ = Diện tích × Hệ số hấp thụ)</p>
+              </div>
+            </div>
+            <button 
+              type="button" 
+              onClick={() => {
+                const newItem: CarbonSinkItem = {
+                  areaHa: '',
+                  absorptionFactor: 2.0,
+                  isDisplayed: true
+                };
+                onChange('carbonSinks', [...form.carbonSinks, newItem]);
+              }} 
+              className="px-4 py-2 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+            >
+              <Plus size={16} /> Thêm bể hấp thụ
+            </button>
+          </div>
+          
+          <div className="overflow-x-auto border rounded-lg border-green-200">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-green-50 font-bold text-slate-700 border-b border-green-200">
+                <tr>
+                  <th className="p-3 w-16 text-center">STT</th>
+                  <th className="p-3 w-32 text-right">Diện tích (ha)</th>
+                  <th className="p-3 w-32 text-right">Hệ số hấp thụ</th>
+                  <th className="p-3 w-40 text-right">Hấp thụ (tCO₂/năm)</th>
+                  <th className="p-3 w-32 text-center">Hiển thị báo cáo</th>
+                  <th className="p-3 w-12 text-center">Xóa</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-green-100">
+                {form.carbonSinks.map((item, idx) => {
+                  const absorptionValue = item.areaHa && item.absorptionFactor
+                    ? (parseFloat(item.areaHa) * item.absorptionFactor).toFixed(2) 
+                    : '-';
+                  
+                  return (
+                    <tr key={idx} className="hover:bg-green-50/50">
+                      <td className="p-3 text-center font-semibold text-slate-600">{idx + 1}</td>
+                      <td className="p-3">
+                        <input 
+                          type="number"
+                          step="0.01"
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
+                          placeholder="0.00"
+                          value={item.areaHa}
+                          onChange={(e) => {
+                            const updated = [...form.carbonSinks];
+                            updated[idx] = { ...updated[idx], areaHa: e.target.value };
+                            onChange('carbonSinks', updated);
+                          }}
+                        />
+                      </td>
+                      <td className="p-3">
+                        <input 
+                          type="number"
+                          step="0.01"
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
+                          placeholder="2.0"
+                          value={item.absorptionFactor}
+                          onChange={(e) => {
+                            const updated = [...form.carbonSinks];
+                            updated[idx] = { ...updated[idx], absorptionFactor: parseFloat(e.target.value) || 2.0 };
+                            onChange('carbonSinks', updated);
+                          }}
+                        />
+                      </td>
+                      <td className="p-3 text-right font-semibold text-green-700">
+                        {absorptionValue}
+                      </td>
+                      <td className="p-3 text-center">
+                        <label className="inline-flex items-center cursor-pointer">
+                          <input 
+                            type="checkbox"
+                            checked={item.isDisplayed}
+                            onChange={(e) => {
+                              const updated = [...form.carbonSinks];
+                              updated[idx] = { ...updated[idx], isDisplayed: e.target.checked };
+                              onChange('carbonSinks', updated);
+                            }}
+                            className="sr-only peer"
+                          />
+                          <div className="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                        </label>
+                      </td>
+                      <td className="p-3 text-center">
+                        <button 
+                          onClick={() => {
+                            const updated = form.carbonSinks.filter((_, i) => i !== idx);
+                            onChange('carbonSinks', updated);
+                          }} 
+                          className="text-slate-400 hover:text-red-600 transition-colors inline-flex items-center justify-center"
+                        >
+                          <Trash2 size={16}/>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {form.carbonSinks.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-slate-400 italic">
+                      Chưa có bể hấp thụ. Nhấn "Thêm bể hấp thụ" để thêm mới.
+                    </td>
+                  </tr>
+                )}
+                {form.carbonSinks.length > 0 && (
+                  <tr className="bg-green-100/50 font-bold">
+                    <td colSpan={3} className="p-3 text-right text-slate-700">Tổng hấp thụ:</td>
+                    <td className="p-3 text-right text-green-700 text-sm">
+                      {form.carbonSinks
+                        .filter(s => s.areaHa && s.absorptionFactor)
+                        .reduce((sum, s) => sum + parseFloat(s.areaHa || '0') * (s.absorptionFactor || 2.0), 0)
+                        .toFixed(2)} tCO₂/năm
+                    </td>
+                    <td colSpan={2}></td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
           <div>
             <label className="block text-sm font-bold text-slate-700 mb-2">Ranh giới tổ chức</label>
@@ -761,8 +995,8 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <thead className="bg-slate-50 font-bold text-slate-700 border-b border-slate-200">
                 <tr>
                   <th className="p-3 w-32">Phạm vi</th>
-                  <th className="p-3 w-32">Loại nguồn</th>
                   <th className="p-3 w-32">Nguồn phát thải</th>
+                  <th className="p-3 w-32">Loại nhiên liệu</th>
                   <th className="p-3 flex-1">Hoạt động/Thiết bị</th>
                   <th className="p-3 w-40">GHG phát sinh</th>
                   <th className="p-3 w-12 text-center">Xóa</th>
@@ -853,9 +1087,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                           </select>
                         ) : (
                           <input 
-                            disabled
-                            className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center text-slate-500"
-                            value="(Không có)"
+                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                            placeholder="Nhập loại (nếu có)..."
+                            value={item.source}
+                            onChange={(e) => onDeepChange('emissionSources', idx, 'source', e.target.value)}
                           />
                         )}
                       </td>

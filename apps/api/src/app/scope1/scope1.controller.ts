@@ -2,6 +2,7 @@ import {
   Controller, 
   Post, 
   Get, 
+  Delete,
   Body, 
   Param, 
   ParseIntPipe,
@@ -83,5 +84,27 @@ export class Scope1Controller {
     @Query('combustionType') combustionType?: 'stationary' | 'mobile'
   ) {
     return this.scope1Service.getEmissionFactors(combustionType);
+  }
+
+  /**
+   * DELETE /scope1/stationary/report/:ghgReportId
+   * Xóa tất cả bản ghi stationary combustion của một GHG Report
+   */
+  @Delete('stationary/report/:ghgReportId')
+  async deleteStationaryCombustionsByReport(
+    @Param('ghgReportId', ParseIntPipe) ghgReportId: number
+  ) {
+    return this.scope1Service.deleteStationaryCombustionsByReport(ghgReportId);
+  }
+
+  /**
+   * DELETE /scope1/mobile/report/:ghgReportId
+   * Xóa tất cả bản ghi mobile combustion của một GHG Report
+   */
+  @Delete('mobile/report/:ghgReportId')
+  async deleteMobileCombustionsByReport(
+    @Param('ghgReportId', ParseIntPipe) ghgReportId: number
+  ) {
+    return this.scope1Service.deleteMobileCombustionsByReport(ghgReportId);
   }
 }

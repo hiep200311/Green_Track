@@ -19,11 +19,17 @@ const MobileEmissionTable = ({ reportId }: MobileEmissionTableProps) => {
       setLoading(true);
       setError(null);
       try {
-        const result = await getMobileCombustionByReport(Number(reportId));
-        setData(result);
+        if (!reportId) {
+          setError('Không có ID báo cáo');
+          setData([]);
+          return;
+        }
+        const result = await getMobileCombustionByReport(reportId);
+        setData(result || []);
       } catch (err: any) {
         console.error('Error fetching mobile combustion data:', err);
-        setError('Không thể tải dữ liệu đốt cháy di động');
+        setError(err?.message || 'Không thể tải dữ liệu đốt cháy di động');
+        setData([]);
       } finally {
         setLoading(false);
       }

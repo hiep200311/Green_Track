@@ -262,4 +262,22 @@ export class Scope1Service {
       updatedAt: record.updatedAt,
     };
   }
+
+  /**
+   * Delete all Stationary Combustion records for a GHG Report
+   */
+  async deleteStationaryCombustionsByReport(ghgReportId: number) {
+    return this.prisma.scope1StationaryCombustion.deleteMany({
+      where: { ghgReportId: BigInt(ghgReportId) },
+    });
+  }
+
+  /**
+   * Delete all Mobile Combustion records for a GHG Report
+   */
+  async deleteMobileCombustionsByReport(ghgReportId: number) {
+    return this.prisma.scope1MobileCombustion.deleteMany({
+      where: { ghgReportId: BigInt(ghgReportId) },
+    });
+  }
 }

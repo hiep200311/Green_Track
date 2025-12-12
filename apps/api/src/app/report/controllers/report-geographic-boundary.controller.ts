@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Body,
   Patch,
   Param,
@@ -14,7 +15,7 @@ import {
   UpdateReportGeographicBoundaryDto,
 } from '@green-track/shared/dtos';
 
-@Controller('report-geographic-boundaries')
+@Controller('report-geographic-boundary')
 export class ReportGeographicBoundaryController {
   constructor(
     private readonly reportGeographicBoundaryService: ReportGeographicBoundaryService
@@ -43,6 +44,14 @@ export class ReportGeographicBoundaryController {
     @Body() dto: UpdateReportGeographicBoundaryDto
   ) {
     return this.reportGeographicBoundaryService.update(BigInt(id), dto);
+  }
+
+  @Put('report/:ghgReportId')
+  updateByReport(
+    @Param('ghgReportId', ParseIntPipe) ghgReportId: number,
+    @Body() dto: UpdateReportGeographicBoundaryDto
+  ) {
+    return this.reportGeographicBoundaryService.updateByReport(BigInt(ghgReportId), dto);
   }
 
   @Delete(':id')

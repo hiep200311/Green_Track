@@ -75,7 +75,7 @@ export const Scope3Table = ({ data }: Scope3TableProps) => {
                   {categoryNames[item.category] || item.category}
                 </TableCell>
                 <TableCell className="py-3 font-bold text-rose-600 text-center bg-rose-50/30 tabular-nums">
-                  {item.emission_value.toLocaleString('vi-VN', {
+                  {(item.emission_value || 0).toLocaleString('vi-VN', {
                     maximumFractionDigits: 2,
                   })}
                 </TableCell>

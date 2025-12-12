@@ -2,6 +2,13 @@ import { FacilityFormData } from '../pages/Dashboard/Facilities/AddFacility/type
 
 // Mock Facility Data matching the FacilityFormData interface
 export const mockFacilityData: FacilityFormData = {
+  // New Report Fields
+  reportYear: 2025,
+  reportPeriodStart: '2025-01-01',
+  reportPeriodEnd: '2025-12-31',
+  reportControlMethod: 'control',
+  reportDescription: 'Báo cáo kiểm kê khí nhà kính năm 2025',
+
   // 1. Thông tin chung
   facilityName: 'Nhà máy Sản xuất Green Track Hà Nội',
   capacity: '5.000.000 sản phẩm/năm',
@@ -17,7 +24,7 @@ export const mockFacilityData: FacilityFormData = {
 
   // 3. Quy mô & Ranh giới
   landArea: '10.000 m2',
-  boundaryMethod: 'control',
+  boundaryMethod: 'OPERATIONAL_CONTROL',
   projectLocation: 'Lô B2, KCN Thăng Long',
   reportBoundaryDescription:
     'Báo cáo bao gồm toàn bộ các hoạt động sản xuất, kinh doanh tại trụ sở chính và các chi nhánh nhà máy trực thuộc Công ty Cổ phần Green Track Việt Nam. Các nguồn phát thải được xác định trong phạm vi kiểm soát hoạt động và tài chính của công ty.',
@@ -27,21 +34,21 @@ export const mockFacilityData: FacilityFormData = {
       category: 'Phát thải do đốt nhiên liệu',
       source: 'Máy phát điện dự phòng',
       activity: 'Chạy thử định kỳ & mất điện',
-      ghg: 'CO2, CH4, N2O',
+      ghg: 'CO₂, CH₄, N₂O',
     },
     {
       scope: 'scope1',
       category: 'Phát thải do đốt nhiên liệu',
       source: 'Xe nâng hàng',
       activity: 'Vận chuyển nội bộ',
-      ghg: 'CO2, CH4, N2O',
+      ghg: 'CO₂, CH₄, N₂O',
     },
     {
       scope: 'scope1',
       category: 'Phát thải do đốt nhiên liệu',
       source: 'Xe tải giao hàng',
       activity: 'Vận chuyển hàng hóa',
-      ghg: 'CO2, CH4, N2O',
+      ghg: 'CO₂, CH₄, N₂O',
     },
     {
       scope: 'scope1',
@@ -55,19 +62,50 @@ export const mockFacilityData: FacilityFormData = {
       category: 'Phát thải khác',
       source: 'Hệ thống xử lý nước thải',
       activity: 'Xử lý nước thải sinh hoạt & sản xuất',
-      ghg: 'CH4, N2O',
+      ghg: 'CH₄, N₂O',
     },
     {
       scope: 'scope2',
       category: 'Điện năng tiêu thụ',
       source: 'Lưới điện quốc gia',
       activity: 'Sản xuất & Chiếu sáng',
-      ghg: 'CO2',
+      ghg: 'CO₂',
     },
   ],
   workerCount: '250',
   designCapacity: '100%',
   initialCapital: '50.000.000.000 VNĐ',
+
+  // Additional required fields
+  workHoursPerShift: '8',
+  shiftsPerDay: '2',
+  workingDaysPerMonth: '26',
+  orgChartImage: null,
+
+  // Product Outputs
+  productOutputs: [
+    {
+      sortOrder: 1,
+      productName: 'Sản phẩm A',
+      unit: 'tấn/năm',
+      outputAmount: '1000',
+    },
+    {
+      sortOrder: 2,
+      productName: 'Sản phẩm B',
+      unit: 'tấn/năm',
+      outputAmount: '500',
+    },
+  ],
+
+  // Carbon Sinks
+  carbonSinks: [
+    {
+      areaHa: '2.5',
+      absorptionFactor: 2.0,
+      isDisplayed: true,
+    },
+  ],
 
   // 4. Ranh giới địa lý
   boundaryEast: 'Giáp đường nội bộ KCN',
@@ -113,9 +151,18 @@ export const mockFacilityData: FacilityFormData = {
       quantity: '1',
     },
   ],
-  productionImage: null,
-  productionDescription:
-    'Quy trình sản xuất bao gồm: Nhập nguyên liệu -> Sơ chế -> Gia công -> Lắp ráp -> Kiểm tra -> Đóng gói -> Xuất kho.',
+
+  // Production Processes replacement for productionDescription
+  productionProcesses: [
+    {
+      description:
+        'Quy trình sản xuất bao gồm: Nhập nguyên liệu -> Sơ chế -> Gia công -> Lắp ráp -> Kiểm tra -> Đóng gói -> Xuất kho.',
+      image: null,
+    },
+  ],
+
+  // Wastewater Processes (Required)
+  wastewaterProcesses: [],
 
   // 7. Scope 1 Data
   fixedCombustion: [
@@ -154,18 +201,10 @@ export const mockFacilityData: FacilityFormData = {
     {
       sourceName: 'Điều hòa trung tâm VRV',
       refrigerant: 'R410A',
-      topUpAmount: '10',
+      topUpAmount: '0',
       quantity: '1',
       dataSource: 'Biên bản bảo dưỡng',
       gwp: 2088,
-    },
-    {
-      sourceName: 'Tủ lạnh canteen',
-      refrigerant: 'R134a',
-      topUpAmount: '2',
-      quantity: '2',
-      dataSource: 'Biên bản sửa chữa',
-      gwp: 1430,
     },
   ],
   wastewater: [
@@ -198,6 +237,9 @@ export const mockFacilityData: FacilityFormData = {
     { month: 11, val1: '160000', val2: '0', dataSource: 'Hóa đơn điện lực' },
     { month: 12, val1: '155000', val2: '0', dataSource: 'Hóa đơn điện lực' },
   ],
+
+  // 9. Scope 3 Data
+  scope3Emissions: [],
 };
 
 // Report Data Interface

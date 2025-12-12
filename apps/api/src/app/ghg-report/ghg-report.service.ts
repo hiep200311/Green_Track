@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { UncertaintyService } from '../uncertainty/services/uncertainty.service';
 import { CreateGhgReportDto, UpdateGhgReportDto, GhgReportResponseDto } from './dto/ghg-report.dto';
 
 @Injectable()
 export class GhgReportService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private uncertaintyService: UncertaintyService,
+  ) {}
 
   /**
    * Create new GHG Report
@@ -153,8 +157,20 @@ export class GhgReportService {
         reportConstructionItems: {
           orderBy: { sortOrder: 'asc' },
         },
-        reportScales: true,
+        reportScales: {
+          include: {
+            productOutputs: {
+              orderBy: { sortOrder: 'asc' },
+            },
+            carbonSinks: {
+              orderBy: { createdAt: 'asc' },
+            },
+          },
+        },
         ghgEmissionScopes: {
+          orderBy: { createdAt: 'asc' },
+        },
+        scope3IndirectEmissions: {
           orderBy: { createdAt: 'asc' },
         },
       },
@@ -309,15 +325,33 @@ export class GhgReportService {
           notes: item.notes || null,
         })),
       
-        reportScale: report.reportScales ? {
-          id: safeToString(report.reportScales.id, 'reportScale.id'),
-          facilityAreaM2: safeParseFloat(report.reportScales.facilityAreaM2, 'reportScale.facilityAreaM2'),
-          boundaryMethod: report.reportScales.boundaryMethod || null,
-          projectLocation: report.reportScales.projectLocation || null,
-          emissionBoundaryDesc: report.reportScales.emissionBoundaryDesc || null,
-          laborCount: report.reportScales.laborCount || null,
-          designCapacity: report.reportScales.designCapacity || null,
-          initialCharterCapital: safeParseFloat(report.reportScales.initialCharterCapital, 'reportScale.initialCharterCapital'),
+        reportScale: report.reportScales?.[0] ? {
+          id: safeToString(report.reportScales[0].id, 'reportScale.id'),
+          facilityAreaM2: safeParseFloat(report.reportScales[0].facilityAreaM2, 'reportScale.facilityAreaM2'),
+          boundaryMethod: report.reportScales[0].boundaryMethod || null,
+          projectLocation: report.reportScales[0].projectLocation || null,
+          emissionBoundaryDesc: report.reportScales[0].emissionBoundaryDesc || null,
+          laborCount: report.reportScales[0].laborCount || null,
+          workHoursPerShift: report.reportScales[0].work_hours_per_shift || null,
+          shiftsPerDay: report.reportScales[0].shifts_per_day || null,
+          workingDaysPerMonth: report.reportScales[0].working_days_per_month || null,
+          orgChartImageUrl: report.reportScales[0].orgChartImageUrl || null,
+          designCapacity: report.reportScales[0].designCapacity || null,
+          initialCharterCapital: safeParseFloat(report.reportScales[0].initialCharterCapital, 'reportScale.initialCharterCapital'),
+          productOutputs: report.reportScales[0].productOutputs?.map((po: any) => ({
+            id: safeToString(po.id, 'productOutput.id'),
+            sortOrder: po.sortOrder || 0,
+            productName: po.productName || '',
+            unit: po.unit || '',
+            outputAmount: safeParseFloat(po.outputAmount, 'productOutput.outputAmount'),
+          })) || [],
+          carbonSinks: report.reportScales[0].carbonSinks?.map((cs: any) => ({
+            id: safeToString(cs.id, 'carbonSink.id'),
+            areaHa: safeParseFloat(cs.areaHa, 'carbonSink.areaHa'),
+            absorptionFactor: safeParseFloat(cs.absorptionFactor, 'carbonSink.absorptionFactor'),
+            absorptionTCo2: safeParseFloat(cs.absorptionTCo2, 'carbonSink.absorptionTCo2'),
+            isDisplayed: cs.isDisplayed ?? true,
+          })) || [],
         } : null,
       
         ghgEmissionScopes: report.ghgEmissionScopes?.map((item: any) => ({
@@ -328,6 +362,15 @@ export class GhgReportService {
           activityOrEquipment: item.activityOrEquipment,
           ghgEmitted: item.ghgEmitted,
           notes: item.notes,
+        })),
+
+        scope3IndirectEmissions: report.scope3IndirectEmissions?.map((item: any) => ({
+          id: safeToString(item.id, 'scope3.id'),
+          category: item.category,
+          itemName: item.itemName,
+          emissionValue: safeParseFloat(item.emissionValue, 'scope3.emissionValue'),
+          unit: item.unit,
+          dataSource: item.dataSource,
         })),
       };
     } catch (error) {
@@ -397,6 +440,31 @@ export class GhgReportService {
   }
 
   /**
+   * Recalculate uncertainty for a report
+   * This should be called after updating emissions data
+   */
+  async recalculateUncertainty(id: string): Promise<any> {
+    const existing = await this.prisma.ghgReport.findUnique({
+      where: { id: BigInt(id) },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('GHG Report not found');
+    }
+
+    // Call uncertainty service to recalculate
+    const result = await this.uncertaintyService.calculateUncertaintyForReport(
+      BigInt(id)
+    );
+
+    return {
+      success: true,
+      message: 'Uncertainty recalculated successfully',
+      data: result,
+    };
+  }
+
+  /**
    * Map Prisma model to Response DTO
    */
   private mapToResponseDto(report: any): GhgReportResponseDto {
@@ -409,6 +477,7 @@ export class GhgReportService {
       periodEnd: report.periodEnd.toISOString().split('T')[0],
       controlMethod: report.controlMethod,
       description: report.description,
+      googleDocsUrl: report.googleDocsUrl,
       createdAt: report.createdAt,
       updatedAt: report.updatedAt,
     };

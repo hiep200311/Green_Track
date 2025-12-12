@@ -2,6 +2,7 @@ import React from "react";
 import { Zap } from "lucide-react";
 import { FacilityFormData } from "./types";
 import { DATA_SOURCES } from "./constants";
+import { NumberInput } from "../../../../components/ui/number-input";
 
 interface Scope2TabProps {
   form: FacilityFormData;
@@ -53,12 +54,12 @@ const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange }) => {
                       Tháng {item.month}
                     </td>
                     <td className="p-3">
-                      <input 
-                        type="number" 
-                        className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
-                        placeholder="0" 
+                      <NumberInput 
                         value={item.val1} 
-                        onChange={(e) => onDeepChange('electricity', idx, 'val1', e.target.value)} 
+                        onChange={(val) => onDeepChange('electricity', idx, 'val1', String(val))} 
+                        placeholder="0"
+                        className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        decimals={0}
                       />
                     </td>
                     <td className="p-3">
@@ -68,7 +69,7 @@ const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange }) => {
                         onChange={(e) => onDeepChange('electricity', idx, 'dataSource', e.target.value)}
                       >
                         <option value="">-- Chọn nguồn --</option>
-                        {DATA_SOURCES.map(d => <option key={d.code} value={d.code}>{d.label}</option>)}
+                        {DATA_SOURCES.map(d => <option key={d.code} value={d.label}>{d.label}</option>)}
                       </select>
                     </td>
                   </tr>

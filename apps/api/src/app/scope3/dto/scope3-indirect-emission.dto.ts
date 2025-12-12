@@ -34,6 +34,10 @@ export class CreateScope3IndirectEmissionDto {
   @IsString()
   @IsOptional()
   unit?: string; // Defaults to 'tCO2e'
+
+  @IsString()
+  @IsOptional()
+  dataSource?: string;
 }
 
 export class UpdateScope3IndirectEmissionDto {
@@ -52,6 +56,10 @@ export class UpdateScope3IndirectEmissionDto {
   @IsString()
   @IsOptional()
   unit?: string;
+
+  @IsString()
+  @IsOptional()
+  dataSource?: string;
 }
 
 export class Scope3IndirectEmissionResponseDto {
@@ -62,6 +70,7 @@ export class Scope3IndirectEmissionResponseDto {
   itemName: string;
   emissionValue: string;
   unit: string;
+  dataSource?: string;
   createdAt: Date;
   updatedAt: Date;
 }

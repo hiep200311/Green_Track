@@ -98,4 +98,10 @@ export class RefrigerantLeakageService {
       updatedAt: record.updatedAt,
     };
   }
+
+  async deleteByReport(ghgReportId: bigint) {
+    return this.prisma.scope1RefrigerantLeakage.deleteMany({
+      where: { ghgReportId },
+    });
+  }
 }

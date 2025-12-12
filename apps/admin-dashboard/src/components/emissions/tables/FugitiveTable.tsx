@@ -62,13 +62,13 @@ export const FugitiveTable = ({ data }: FugitiveTableProps) => {
                   {item.name}
                 </TableCell>
                 <TableCell className="py-3 text-center text-slate-600 tabular-nums">
-                  {item.input.toLocaleString('vi-VN')}
+                  {(item.input || 0).toLocaleString('vi-VN')}
                 </TableCell>
                 <TableCell className="py-3 text-center text-slate-600 tabular-nums">
-                  {item.emission_factor.toLocaleString('vi-VN')}
+                  {(item.emission_factor || 0).toLocaleString('vi-VN')}
                 </TableCell>
                 <TableCell className="py-3 font-bold text-rose-600 text-center bg-rose-50/30 tabular-nums">
-                  {item.total_co2e.toLocaleString('vi-VN', {
+                  {(item.total_co2e || 0).toLocaleString('vi-VN', {
                     maximumFractionDigits: 2,
                   })}
                 </TableCell>

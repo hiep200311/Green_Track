@@ -1,6 +1,7 @@
 import React from "react";
 import { Package, Plus, Trash2 } from "lucide-react";
 import { FacilityFormData } from "./types";
+import { DATA_SOURCES } from "./constants";
 
 // Scope3 Categories matching backend enum
 export const SCOPE3_CATEGORIES = [
@@ -88,7 +89,8 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
               category: "CAT3_TRANSPORT", 
               itemName: "Category 3 – Dịch vụ vận tải", // Default label
               emissionValue: "", 
-              unit: "tCO2e" 
+              unit: "tCO2e",
+              dataSource: "" 
             })} 
             className="text-xs bg-purple-600 text-white hover:bg-purple-700 px-3 py-1.5 rounded font-medium flex items-center gap-1"
           >
@@ -101,15 +103,16 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 font-semibold text-slate-600 text-xs uppercase">
               <tr>
-                <th className="p-3" style={{ width: '55%' }}>Loại nguồn (Category)</th>
-                <th className="p-3" style={{ width: '35%' }}>Phát thải (tCO₂e)</th>
+                <th className="p-3" style={{ width: '40%' }}>Loại nguồn (Category)</th>
+                <th className="p-3" style={{ width: '25%' }}>Phát thải (tCO₂e)</th>
+                <th className="p-3" style={{ width: '25%' }}>Nguồn dữ liệu</th>
                 <th className="p-3" style={{ width: '10%' }}></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {(!form.scope3Emissions || form.scope3Emissions.length === 0) ? (
                 <tr>
-                  <td colSpan={3} className="p-8 text-center text-slate-400">
+                  <td colSpan={4} className="p-8 text-center text-slate-400">
                     <Package size={40} className="mx-auto mb-2 opacity-50" />
                     <p>Chưa có nguồn phát thải Scope 3 nào</p>
                     <p className="text-xs mt-1">Nhấn "Thêm nguồn phát thải" để bắt đầu</p>
@@ -118,7 +121,7 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
               ) : (
                 form.scope3Emissions.map((item, idx) => (
                   <tr key={idx} className="hover:bg-slate-50">
-                    <td className="p-3" style={{ width: '55%' }}>
+                    <td className="p-3" style={{ width: '40%' }}>
                       <select 
                         className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-sm" 
                         value={item.category} 
@@ -138,7 +141,7 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
                         ))}
                       </select>
                     </td>
-                    <td className="p-3" style={{ width: '35%' }}>
+                    <td className="p-3" style={{ width: '25%' }}>
                       <input 
                         type="number" 
                         step="0.0001"
@@ -147,6 +150,16 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
                         value={item.emissionValue} 
                         onChange={(e) => onDeepChange('scope3Emissions', idx, 'emissionValue', e.target.value)} 
                       />
+                    </td>
+                    <td className="p-3" style={{ width: '25%' }}>
+                      <select 
+                        className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-sm" 
+                        value={item.dataSource || ''} 
+                        onChange={(e) => onDeepChange('scope3Emissions', idx, 'dataSource', e.target.value)}
+                      >
+                        <option value="">-- Chọn nguồn --</option>
+                        {DATA_SOURCES.map(d => <option key={d.code} value={d.code}>{d.label}</option>)}
+                      </select>
                     </td>
                     <td className="p-3 text-center" style={{ width: '10%' }}>
                       <button 
@@ -164,10 +177,11 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
             {form.scope3Emissions && form.scope3Emissions.length > 0 && (
               <tfoot className="bg-purple-50 font-bold text-slate-700">
                 <tr>
-                  <td className="p-3" style={{ width: '55%' }}>Tổng Scope 3</td>
-                  <td className="p-3 text-purple-700" style={{ width: '35%' }}>
+                  <td className="p-3" style={{ width: '40%' }}>Tổng Scope 3</td>
+                  <td className="p-3 text-purple-700" style={{ width: '25%' }}>
                     {grandTotal.toLocaleString('vi-VN', { maximumFractionDigits: 4 })} tCO₂e
                   </td>
+                  <td className="p-3" style={{ width: '25%' }}></td>
                   <td className="p-3" style={{ width: '10%' }}></td>
                 </tr>
               </tfoot>

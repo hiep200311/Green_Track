@@ -22,6 +22,7 @@ export interface User {
   phone?: string;
   role: 'COMPANY_ADMIN' | 'SYSTEM_ADMIN';
   isActive: boolean;
+  avatar?: string;
   lastLogin?: string;
   avatar?: string;
   createdAt: string;

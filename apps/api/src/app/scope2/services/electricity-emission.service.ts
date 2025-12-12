@@ -95,4 +95,10 @@ export class ElectricityEmissionService {
       updatedAt: record.updatedAt,
     };
   }
+
+  async deleteByReport(ghgReportId: bigint) {
+    return this.prisma.scope2ElectricityEmission.deleteMany({
+      where: { ghgReportId },
+    });
+  }
 }

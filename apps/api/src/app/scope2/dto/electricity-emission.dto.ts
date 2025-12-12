@@ -1,4 +1,5 @@
 import { IsNotEmpty, IsInt, IsString, IsOptional, Min, Max } from 'class-validator';
+import { ParseNumber } from '../../common/decorators/parse-number.decorator';
 
 export class CreateElectricityEmissionDto {
   @IsNotEmpty({ message: 'GHG Report ID is required' })
@@ -11,6 +12,7 @@ export class CreateElectricityEmissionDto {
   month: number;
 
   @IsNotEmpty({ message: 'Electricity amount is required' })
+  @ParseNumber()
   electricityAmount: number;
 
   @IsString()

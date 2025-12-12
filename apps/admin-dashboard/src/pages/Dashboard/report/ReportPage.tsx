@@ -1,149 +1,292 @@
-import { useState, useRef } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ReportDocument } from '@/components/report/ReportDocument';
-import { CompanyReportView } from '@/components/report/views/CompanyReportView';
-import { HistoryReportView } from '@/components/report/views/HistoryReportView';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { useState, useEffect, useRef } from 'react';
 import { FileText } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { CompanyReportView } from '@/components/report/views/CompanyReportView';
+import { 
+  getFacilities, 
+  getAllGhgReports, 
+  generateGoogleDocsWithProgress,
+  type Facility,
+  type GhgReport,
+} from '@/services/reportService';
+import { toast } from 'sonner';
+
+// Export progress steps
+export interface ExportProgress {
+  step: number;
+  totalSteps: number;
+  message: string;
+  completed: boolean;
+  googleDocsUrl?: string;
+  editUrl?: string;
+}
 
 const ReportPage = () => {
   const [selectedYear, setSelectedYear] = useState<string>(
     new Date().getFullYear().toString(),
   );
   const [isExporting, setIsExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
+  const [selectedFacility, setSelectedFacility] = useState<string>('all');
+  const [selectedReport, setSelectedReport] = useState<number | null>(null);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [reports, setReports] = useState<GhgReport[]>([]);
+  const [loading, setLoading] = useState(false);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
-  const componentRef = useRef<HTMLDivElement>(null);
+  // Load facilities và reports khi component mount
+  useEffect(() => {
+    loadData();
+    restoreDownloadProgress();
+    
+    // Cleanup SSE connection on unmount
+    return () => {
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+      }
+    };
+  }, []);
 
-  const exportToPDF = async () => {
-    const element = componentRef.current;
-    if (!element) {
-      console.error('Element ref is null');
-      alert('Không tìm thấy nội dung báo cáo. Vui lòng thử lại.');
+  // Lưu progress vào localStorage để giữ khi chuyển tab
+  useEffect(() => {
+    if (exportProgress) {
+      localStorage.setItem('downloadProgress', JSON.stringify({
+        reportId: selectedReport,
+        progress: exportProgress,
+        timestamp: Date.now()
+      }));
+    } else {
+      localStorage.removeItem('downloadProgress');
+    }
+  }, [exportProgress, selectedReport]);
+
+  // Khôi phục progress nếu đang có download chạy dở
+  const restoreDownloadProgress = () => {
+    const savedProgress = localStorage.getItem('downloadProgress');
+    if (savedProgress) {
+      try {
+        const { reportId, progress, timestamp } = JSON.parse(savedProgress);
+        
+        // Chỉ khôi phục nếu không quá 1 giờ và chưa completed
+        const oneHour = 60 * 60 * 1000;
+        if (Date.now() - timestamp < oneHour && !progress.completed) {
+          setSelectedReport(reportId);
+          setExportProgress(progress);
+          setIsExporting(true);
+          
+          // Reconnect SSE
+          reconnectSSE(reportId);
+        } else if (progress.completed) {
+          // Nếu đã completed, chỉ hiển thị thông báo
+          toast.success('Báo cáo trước đó đã tạo xong!');
+          localStorage.removeItem('downloadProgress');
+        }
+      } catch (error) {
+        console.error('Error restoring progress:', error);
+        localStorage.removeItem('downloadProgress');
+      }
+    }
+  };
+
+  // Reconnect SSE cho download đang chạy dở
+  const reconnectSSE = (reportId: number) => {
+    const userStr = localStorage.getItem('user');
+    const userEmail = userStr ? JSON.parse(userStr)?.email : undefined;
+
+    eventSourceRef.current = generateGoogleDocsWithProgress(
+      reportId,
+      userEmail,
+      // onProgress callback
+      (progressEvent) => {
+        console.log('SSE Progress (reconnected):', progressEvent);
+        setExportProgress({
+          step: progressEvent.step,
+          totalSteps: progressEvent.totalSteps,
+          message: progressEvent.message,
+          completed: progressEvent.completed || false,
+          googleDocsUrl: progressEvent.data?.googleDocsUrl,
+          editUrl: progressEvent.data?.editUrl,
+        });
+        
+        if (progressEvent.completed && progressEvent.data?.googleDocsUrl) {
+          setReports(prev => prev.map(r => 
+            r.id === reportId 
+              ? { ...r, googleDocsUrl: progressEvent.data?.googleDocsUrl }
+              : r
+          ));
+          
+          toast.success('Báo cáo đã được tạo thành công!');
+          
+          setTimeout(() => {
+            if (progressEvent.data?.googleDocsUrl) {
+              window.open(progressEvent.data.googleDocsUrl, '_blank');
+            }
+            setIsExporting(false);
+            localStorage.removeItem('downloadProgress');
+          }, 1000);
+        }
+      },
+      // onError callback
+      (error) => {
+        console.error('Error generating report:', error);
+        setExportProgress(null);
+        setIsExporting(false);
+        localStorage.removeItem('downloadProgress');
+        toast.error(error.message || 'Có lỗi khi tạo báo cáo');
+      },
+      // onComplete callback
+      (data) => {
+        console.log('SSE Complete (reconnected):', data);
+        setExportProgress({
+          step: 9,
+          totalSteps: 9,
+          message: 'Hoàn thành!',
+          completed: true,
+          googleDocsUrl: data.googleDocsUrl,
+          editUrl: data.editUrl,
+        });
+
+        setReports(prev => prev.map(r => 
+          r.id === reportId 
+            ? { ...r, googleDocsUrl: data.googleDocsUrl }
+            : r
+        ));
+
+        toast.success('Báo cáo đã được tạo thành công! Bạn có thể chỉnh sửa trực tiếp trên Google Docs.');
+        
+        setTimeout(() => {
+          window.open(data.googleDocsUrl, '_blank');
+          setIsExporting(false);
+          localStorage.removeItem('downloadProgress');
+        }, 1000);
+      }
+    );
+  };
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [facilitiesData, reportsData] = await Promise.all([
+        getFacilities(),
+        getAllGhgReports()
+      ]);
+      setFacilities(facilitiesData);
+      setReports(reportsData);
+    } catch (error) {
+      console.error('Error loading data:', error);
+      toast.error('Không thể tải dữ liệu');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDownloadReport = async () => {
+    if (!selectedReport) {
+      toast.error('Vui lòng chọn báo cáo để tải');
+      return;
+    }
+
+    // Check if report already has a URL
+    const currentReport = reports.find(r => r.id === selectedReport);
+    if (currentReport?.googleDocsUrl) {
+      // Open existing URL
+      window.open(currentReport.googleDocsUrl, '_blank');
+      toast.success('Đang mở báo cáo đã tạo trước đó');
       return;
     }
 
     setIsExporting(true);
-    console.log('Starting PDF export...');
+    
+    // Get user email from localStorage (if available)
+    const userStr = localStorage.getItem('user');
+    const userEmail = userStr ? JSON.parse(userStr)?.email : undefined;
 
-    try {
-      // Wait for element to fully render
-      console.log('Waiting for element to render...');
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+    // Create SSE connection for real-time progress
+    eventSourceRef.current = generateGoogleDocsWithProgress(
+      selectedReport,
+      userEmail,
+      // onProgress callback
+      (progressEvent) => {
+        console.log('SSE Progress:', progressEvent);
+        setExportProgress({
+          step: progressEvent.step,
+          totalSteps: progressEvent.totalSteps,
+          message: progressEvent.message,
+          completed: progressEvent.completed || false,
+          googleDocsUrl: progressEvent.data?.googleDocsUrl,
+          editUrl: progressEvent.data?.editUrl,
+        });
+        
+        // If completed during progress event, handle it
+        if (progressEvent.completed && progressEvent.data?.googleDocsUrl) {
+          // Update local state with new URL
+          setReports(prev => prev.map(r => 
+            r.id === selectedReport 
+              ? { ...r, googleDocsUrl: progressEvent.data?.googleDocsUrl }
+              : r
+          ));
+          
+          toast.success('Báo cáo đã được tạo thành công!');
+          
+          // Auto open after 1 second
+          setTimeout(() => {
+            if (progressEvent.data?.googleDocsUrl) {
+              window.open(progressEvent.data.googleDocsUrl, '_blank');
+            }
+            setIsExporting(false);
+            localStorage.removeItem('downloadProgress');
+          }, 1000);
+        }
+      },
+      // onError callback
+      (error) => {
+        console.error('Error generating report:', error);
+        setExportProgress(null);
+        setIsExporting(false);
+        localStorage.removeItem('downloadProgress');
+        toast.error(error.message || 'Có lỗi khi tạo báo cáo');
+      },
+      // onComplete callback
+      (data) => {
+        console.log('SSE Complete:', data);
+        // Update progress to completed with URL
+        setExportProgress({
+          step: 9,
+          totalSteps: 9,
+          message: 'Hoàn thành!',
+          completed: true,
+          googleDocsUrl: data.googleDocsUrl,
+          editUrl: data.editUrl,
+        });
 
-      console.log('Element dimensions:', {
-        scrollWidth: element.scrollWidth,
-        scrollHeight: element.scrollHeight,
-        offsetWidth: element.offsetWidth,
-        offsetHeight: element.offsetHeight,
-        clientWidth: element.clientWidth,
-        clientHeight: element.clientHeight,
-      });
+        // Update local state with new URL
+        setReports(prev => prev.map(r => 
+          r.id === selectedReport 
+            ? { ...r, googleDocsUrl: data.googleDocsUrl }
+            : r
+        ));
 
-      console.log('Importing libraries...');
-      // Dynamically import jsPDF and html2canvas
-      const { default: jsPDF } = await import('jspdf');
-      const html2canvas = (await import('html2canvas')).default;
-      console.log('Libraries loaded successfully');
-
-      console.log('Capturing element as canvas...');
-      // Capture the element as canvas with improved settings
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: true,
-        backgroundColor: '#ffffff',
-        windowWidth: element.scrollWidth || 794,
-        windowHeight: element.scrollHeight || 1123,
-        onclone: () => {
-          console.log('Document cloned for rendering');
-        },
-      });
-
-      console.log('Canvas captured:', canvas.width, 'x', canvas.height);
-
-      // Validate canvas dimensions
-      if (
-        !canvas.width ||
-        !canvas.height ||
-        canvas.width <= 0 ||
-        canvas.height <= 0
-      ) {
-        throw new Error(
-          `Canvas has invalid dimensions: ${canvas.width}x${canvas.height}`,
-        );
+        toast.success('Báo cáo đã được tạo thành công! Bạn có thể chỉnh sửa trực tiếp trên Google Docs.');
+        
+        // Auto open after 1 second
+        setTimeout(() => {
+          window.open(data.googleDocsUrl, '_blank');
+          setIsExporting(false);
+          localStorage.removeItem('downloadProgress');
+        }, 1000);
       }
-
-      // Calculate PDF dimensions
-      const imgWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-      // Validate calculated dimensions
-      if (!isFinite(imgHeight) || imgHeight <= 0) {
-        throw new Error('Invalid image height calculation');
-      }
-
-      console.log('PDF dimensions:', { imgWidth, imgHeight, pageHeight });
-
-      console.log('Creating PDF...');
-      // Create PDF
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        compress: true,
-      });
-
-      // Convert canvas to image data
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      console.log('Image data created, adding to PDF...');
-
-      // Add first page
-      pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
-
-      // Add more pages if content is longer than one page
-      let heightLeft = imgHeight - pageHeight;
-      let pageCount = 1;
-
-      while (heightLeft > 0) {
-        pdf.addPage();
-        pageCount++;
-        const position = -(pageHeight * (pageCount - 1));
-        pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-
-      console.log(`PDF created with ${pageCount} page(s)`);
-
-      // Save PDF
-      const fileName = `Bao_cao_kiem_ke_KNK_${selectedYear}.pdf`;
-      pdf.save(fileName);
-      console.log('PDF saved successfully:', fileName);
-
-      setIsExporting(false);
-    } catch (err: any) {
-      console.error('PDF Export Error:', err);
-      console.error('Error stack:', err.stack);
-      setIsExporting(false);
-      alert(
-        `Có lỗi khi xuất PDF: ${
-          err.message || 'Unknown error'
-        }. Vui lòng kiểm tra console để biết thêm chi tiết.`,
-      );
-    }
+    );
   };
 
-  const exportToDOCX = async () => {
-    alert('Tính năng xuất báo cáo Word (.docx) đang được phát triển.');
-  };
-
-  const handleExport = (format: 'pdf' | 'docx' | 'google-docs') => {
-    if (format === 'pdf') {
-      exportToPDF();
-    } else if (format === 'google-docs') {
-      alert('Tính năng xuất Google Docs đang được phát triển.');
-    } else {
-      exportToDOCX();
+  const resetProgress = () => {
+    setExportProgress(null);
+    setIsExporting(false);
+    localStorage.removeItem('downloadProgress');
+    
+    // Close SSE connection nếu còn
+    if (eventSourceRef.current) {
+      eventSourceRef.current.close();
+      eventSourceRef.current = null;
     }
   };
 
@@ -160,49 +303,21 @@ const ReportPage = () => {
         iconClassName="bg-green-600 shadow-green-600/20"
       />
 
-      <Tabs defaultValue="company" className="space-y-4">
-        <div className="flex items-center">
-          <TabsList>
-            <TabsTrigger value="company">Toàn doanh nghiệp</TabsTrigger>
-            <TabsTrigger value="history">Lịch sử báo cáo</TabsTrigger>
-          </TabsList>
-        </div>
-
-        <TabsContent value="company">
-          <CompanyReportView
-            selectedYear={selectedYear}
-            setSelectedYear={setSelectedYear}
-            isExporting={isExporting}
-            onExport={handleExport}
-            onSave={handleSave}
-          />
-        </TabsContent>
-
-        <TabsContent value="history">
-          <HistoryReportView />
-        </TabsContent>
-
-        <TabsContent value="history">
-          <HistoryReportView />
-        </TabsContent>
-      </Tabs>
-
-      {/* Hidden print component - positioned off-screen for html2canvas */}
-      <div
-        style={{
-          position: 'fixed',
-          left: '-10000px',
-          top: 0,
-          width: '794px', // A4 width in pixels (210mm at 96 DPI)
-          minHeight: '1123px', // A4 height in pixels (297mm at 96 DPI)
-          backgroundColor: '#ffffff',
-          pointerEvents: 'none',
-          zIndex: -9999,
-          overflow: 'visible',
-        }}
-      >
-        <ReportDocument ref={componentRef} selectedYear={selectedYear} />
-      </div>
+      <CompanyReportView
+        selectedYear={selectedYear}
+        setSelectedYear={setSelectedYear}
+        selectedFacility={selectedFacility}
+        setSelectedFacility={setSelectedFacility}
+        isExporting={isExporting}
+        exportProgress={exportProgress}
+        onDownload={handleDownloadReport}
+        onResetProgress={resetProgress}
+        reports={reports}
+        facilities={facilities}
+        loading={loading}
+        selectedReport={selectedReport}
+        setSelectedReport={setSelectedReport}
+      />
     </main>
   );
 };
