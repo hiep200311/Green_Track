@@ -147,7 +147,7 @@ SSH vào server:
 
 ```bash
 # Tạo cấu trúc
-mkdir -p /www/wwwroot/greentrack-api/{releases,shared}
+mkdir -p /www/wwwroot/greentrack-api/{ ,shared}
 
 # Tạo file .env trong shared
 nano /www/wwwroot/greentrack-api/shared/.env
