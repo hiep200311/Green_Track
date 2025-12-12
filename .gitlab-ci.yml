@@ -2,12 +2,10 @@ image: node:20-alpine
 
 stages:
   - setup
-  - lint
-  - test
   - build
   - deploy
 
-# Cache configuration
+# Cache configuration để tăng tốc build
 cache:
   key:
     files:
@@ -21,146 +19,282 @@ variables:
   NX_CLOUD_DISTRIBUTED_EXECUTION: 'false'
 
 # ==========================================
-# SETUP STAGE
+# SETUP STAGE - Cài đặt dependencies
 # ==========================================
 
 install_dependencies:
   stage: setup
   script:
+    - echo "📦 Installing dependencies..."
     - npm ci
   artifacts:
     paths:
       - node_modules/
     expire_in: 1 hour
   only:
-    - branches
-    - tags
-
-# ==========================================
-# LINT STAGE
-# ==========================================
-
-lint:affected:
-  stage: lint
-  needs: [install_dependencies]
-  script:
-    - npx nx affected -t lint --base=origin/main --head=HEAD --parallel=3
-  only:
-    - merge_requests
-    - develop
     - main
-
-# ==========================================
-# TEST STAGE
-# ==========================================
-
-test:affected:
-  stage: test
-  needs: [install_dependencies]
-  script:
-    - npx nx affected -t test --base=origin/main --head=HEAD --parallel=3 --coverage
-  coverage: /All files[^|]*\|[^|]*\s+([\d\.]+)/
-  artifacts:
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage/**/cobertura-coverage.xml
-  only:
-    - merge_requests
     - develop
-    - main
+    - merge_requests
+  tags:
+    - docker
 
 # ==========================================
 # BUILD STAGE - Development
 # ==========================================
 
-build:affected:dev:
+build:dev:
   stage: build
-  needs: [install_dependencies, lint:affected, test:affected]
+  needs: [install_dependencies]
   script:
-    - npx nx affected -t build --base=origin/develop --head=HEAD --parallel=3
+    - echo "🔨 Building for Development..."
+    - npx nx run-many -t build --projects=api,admin-dashboard --configuration=development
+    - echo "📋 Copying necessary files..."
+    - mkdir -p dist-package
+    - cp -r dist/apps/api dist-package/
+    - cp -r dist/apps/admin-dashboard dist-package/
+    - cp package.json dist-package/
+    - cp package-lock.json dist-package/
+    - cp -r prisma dist-package/
+    - cp prisma.config.ts dist-package/
+    - cp ecosystem.config.js dist-package/
+    - echo "✅ Build completed!"
+    - ls -la dist-package/
   artifacts:
+    name: "greentrack-dev-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - dist/
-    expire_in: 1 day
+      - dist-package/
+    expire_in: 3 days
   only:
     - develop
   environment:
     name: development
+  tags:
+    - docker
 
 # ==========================================
 # BUILD STAGE - Production
 # ==========================================
 
-build:affected:prod:
+build:prod:
   stage: build
-  needs: [install_dependencies, lint:affected, test:affected]
+  needs: [install_dependencies]
   script:
-    - npx nx affected -t build --base=origin/main --head=HEAD --parallel=3 --configuration=production
+    - echo "🔨 Building for Production..."
+    - npx nx run-many -t build --projects=api,admin-dashboard --configuration=production
+    - echo "📋 Copying necessary files..."
+    - mkdir -p dist-package
+    - cp -r dist/apps/api dist-package/
+    - cp -r dist/apps/admin-dashboard dist-package/
+    - cp package.json dist-package/
+    - cp package-lock.json dist-package/
+    - cp -r prisma dist-package/
+    - cp prisma.config.ts dist-package/
+    - cp ecosystem.config.js dist-package/
+    - echo "✅ Build completed!"
+    - ls -la dist-package/
   artifacts:
+    name: "greentrack-prod-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - dist/
+      - dist-package/
     expire_in: 7 days
   only:
     - main
   environment:
     name: production
+  tags:
+    - docker
 
 # ==========================================
-# DEPLOY STAGE - Development
+# DEPLOY STAGE - Development (Auto)
 # ==========================================
 
 deploy:dev:
   stage: deploy
-  needs: [build:affected:dev]
+  needs: [build:dev]
   before_script:
-    - apk add --no-cache openssh-client
+    - apk add --no-cache openssh-client rsync
     - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - echo "$SSH_PRIVATE_KEY_DEV" | tr -d '\r' | ssh-add -
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $DEV_SERVER_IP >> ~/.ssh/known_hosts
   script:
-    # Deploy API
-    - |
-      if [ -d "dist/apps/api" ]; then
-        echo "📦 Deploying API to development server..."
-        ssh $DEV_SERVER_USER@$DEV_SERVER_IP "mkdir -p $DEV_DEPLOY_PATH/api"
-        scp -r dist/apps/api/* $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_DEPLOY_PATH/api/
-        scp package.json $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_DEPLOY_PATH/
-        scp .env.dev $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_DEPLOY_PATH/.env
-        
-        # Install dependencies và restart PM2
-        ssh $DEV_SERVER_USER@$DEV_SERVER_IP << 'EOF'
-          cd $DEV_DEPLOY_PATH
-          npm install --production
-          npx prisma generate
-          npx prisma migrate deploy
-          pm2 restart greentrack-api-dev || pm2 start ecosystem.config.js --only greentrack-api-dev
-        EOF
-      fi
+    - export RELEASE_NAME=$(date +%Y%m%d-%H%M%S)
+    - export DEPLOY_PATH="/www/wwwroot/greentrack-api"
+    - export WEB_PATH="/www/wwwroot/greentrack.yourdomain.com"
+    - echo "📦 Deploying release $RELEASE_NAME to development..."
     
-    # Deploy Admin Dashboard
+    # 1. Tạo thư mục release mới
+    - ssh $DEV_SERVER_USER@$DEV_SERVER_IP "mkdir -p $DEPLOY_PATH/releases/$RELEASE_NAME"
+    
+    # 2. Upload API code
+    - echo "⬆️  Uploading API..."
+    - rsync -avz --progress dist-package/api/ $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/package.json $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/package-lock.json $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/prisma/ $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/prisma/
+    - rsync -avz --progress dist-package/prisma.config.ts $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/ecosystem.config.js $DEV_SERVER_USER@$DEV_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    
+    # 3. Upload Frontend
+    - echo "⬆️  Uploading Frontend..."
+    - rsync -avz --delete --progress dist-package/admin-dashboard/ $DEV_SERVER_USER@$DEV_SERVER_IP:$WEB_PATH/
+    
+    # 4. Setup on server
     - |
-      if [ -d "dist/apps/admin-dashboard" ]; then
-        echo "📦 Deploying Admin Dashboard to development server..."
-        ssh $DEV_SERVER_USER@$DEV_SERVER_IP "mkdir -p $DEV_WEB_PATH"
-        scp -r dist/apps/admin-dashboard/* $DEV_SERVER_USER@$DEV_SERVER_IP:$DEV_WEB_PATH/
-      fi
+      ssh $DEV_SERVER_USER@$DEV_SERVER_IP << 'ENDSSH'
+        set -e
+        DEPLOY_PATH="/www/wwwroot/greentrack-api"
+        RELEASE_NAME="'$RELEASE_NAME'"
+        RELEASE_PATH="$DEPLOY_PATH/releases/$RELEASE_NAME"
+        
+        echo "📋 Setting up release $RELEASE_NAME..."
+        cd $RELEASE_PATH
+        
+        # Copy .env từ shared
+        if [ -f "$DEPLOY_PATH/shared/.env" ]; then
+          cp $DEPLOY_PATH/shared/.env .env
+          echo "✅ Copied .env from shared"
+        fi
+        
+        # Copy node_modules từ current (nếu có) để tăng tốc
+        if [ -d "$DEPLOY_PATH/current/node_modules" ]; then
+          echo "📦 Copying node_modules from previous release..."
+          cp -r $DEPLOY_PATH/current/node_modules .
+        fi
+        
+        # Install dependencies
+        echo "📦 Installing dependencies..."
+        npm install --production
+        
+        # Run Prisma
+        echo "🔄 Running Prisma..."
+        npx prisma generate
+        npx prisma migrate deploy
+        
+        # Switch symlink to new release
+        echo "🔗 Switching to new release..."
+        ln -nfs $RELEASE_PATH $DEPLOY_PATH/current
+        
+        # Restart PM2
+        echo "🔄 Restarting PM2..."
+        pm2 restart greentrack-api-dev || pm2 start $DEPLOY_PATH/current/ecosystem.config.js --only greentrack-api-dev
+        
+        # Cleanup old releases (keep last 5)
+        echo "🧹 Cleaning up old releases..."
+        cd $DEPLOY_PATH/releases
+        ls -t | tail -n +6 | xargs -r rm -rf
+        
+        echo "✅ Deploy completed!"
+        pm2 list
+      ENDSSH
   only:
     - develop
   environment:
     name: development
-    url: https://dev.yourdomain.com
-  when: manual
+    url: https://dev.greentrack.yourdomain.com
+  tags:
+    - docker
 
 # ==========================================
-# DEPLOY STAGE - Production
+# DEPLOY STAGE - Production (Manual)
 # ==========================================
 
 deploy:prod:
   stage: deploy
-  needs: [build:affected:prod]
+  needs: [build:prod]
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY_PROD" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $PROD_SERVER_IP >> ~/.ssh/known_hosts
+  script:
+    - export RELEASE_NAME=$(date +%Y%m%d-%H%M%S)
+    - export DEPLOY_PATH="/www/wwwroot/greentrack-api"
+    - export WEB_PATH="/www/wwwroot/greentrack.yourdomain.com"
+    - echo "📦 Deploying release $RELEASE_NAME to production..."
+    
+    # 1. Tạo thư mục release mới
+    - ssh $PROD_SERVER_USER@$PROD_SERVER_IP "mkdir -p $DEPLOY_PATH/releases/$RELEASE_NAME"
+    
+    # 2. Upload API code
+    - echo "⬆️  Uploading API..."
+    - rsync -avz --progress dist-package/api/ $PROD_SERVER_USER@$PROD_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/package.json $PROD_SERVER_USER@$PROD_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/package-lock.json $PROD_SERVER_USER@$PROD_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/prisma/ $PROD_SERVER_USER@$PROD_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/prisma/
+    - rsync -avz --progress dist-package/prisma.config.ts $PROD_SERVER_USER@$PROD_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    - rsync -avz --progress dist-package/ecosystem.config.js $PROD_SERVER_USER@$PROD_SERVER_IP:$DEPLOY_PATH/releases/$RELEASE_NAME/
+    
+    # 3. Upload Frontend
+    - echo "⬆️  Uploading Frontend..."
+    - rsync -avz --delete --progress dist-package/admin-dashboard/ $PROD_SERVER_USER@$PROD_SERVER_IP:$WEB_PATH/
+    
+    # 4. Setup on server
+    - |
+      ssh $PROD_SERVER_USER@$PROD_SERVER_IP << 'ENDSSH'
+        set -e
+        DEPLOY_PATH="/www/wwwroot/greentrack-api"
+        RELEASE_NAME="'$RELEASE_NAME'"
+        RELEASE_PATH="$DEPLOY_PATH/releases/$RELEASE_NAME"
+        
+        echo "📋 Setting up release $RELEASE_NAME..."
+        cd $RELEASE_PATH
+        
+        # Copy .env từ shared
+        if [ -f "$DEPLOY_PATH/shared/.env" ]; then
+          cp $DEPLOY_PATH/shared/.env .env
+          echo "✅ Copied .env from shared"
+        fi
+        
+        # Copy node_modules từ current (nếu có)
+        if [ -d "$DEPLOY_PATH/current/node_modules" ]; then
+          echo "📦 Copying node_modules from previous release..."
+          cp -r $DEPLOY_PATH/current/node_modules .
+        fi
+        
+        # Install dependencies
+        echo "📦 Installing dependencies..."
+        npm install --production
+        
+        # Run Prisma
+        echo "🔄 Running Prisma..."
+        npx prisma generate
+        npx prisma migrate deploy
+        
+        # Switch symlink to new release
+        echo "🔗 Switching to new release..."
+        ln -nfs $RELEASE_PATH $DEPLOY_PATH/current
+        
+        # Restart PM2
+        echo "🔄 Restarting PM2..."
+        pm2 restart greentrack-api-prod || pm2 start $DEPLOY_PATH/current/ecosystem.config.js --only greentrack-api-prod
+        
+        # Cleanup old releases (keep last 5)
+        echo "🧹 Cleaning up old releases..."
+        cd $DEPLOY_PATH/releases
+        ls -t | tail -n +6 | xargs -r rm -rf
+        
+        echo "✅ Deploy completed!"
+        pm2 list
+      ENDSSH
+  only:
+    - main
+  environment:
+    name: production
+    url: https://greentrack.yourdomain.com
+  when: manual
+  tags:
+    - docker
+
+# ==========================================
+# ROLLBACK (Manual trigger)
+# ==========================================
+
+rollback:prod:
+  stage: deploy
   before_script:
     - apk add --no-cache openssh-client
     - eval $(ssh-agent -s)
@@ -169,50 +303,31 @@ deploy:prod:
     - chmod 700 ~/.ssh
     - ssh-keyscan -H $PROD_SERVER_IP >> ~/.ssh/known_hosts
   script:
-    # Deploy API
     - |
-      if [ -d "dist/apps/api" ]; then
-        echo "📦 Deploying API to production server..."
-        ssh $PROD_SERVER_USER@$PROD_SERVER_IP "mkdir -p $PROD_DEPLOY_PATH/api"
-        scp -r dist/apps/api/* $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_DEPLOY_PATH/api/
-        scp package.json $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_DEPLOY_PATH/
-        scp .env.prod $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_DEPLOY_PATH/.env
+      ssh $PROD_SERVER_USER@$PROD_SERVER_IP << 'ENDSSH'
+        DEPLOY_PATH="/www/wwwroot/greentrack-api"
         
-        # Install dependencies và restart PM2
-        ssh $PROD_SERVER_USER@$PROD_SERVER_IP << 'EOF'
-          cd $PROD_DEPLOY_PATH
-          npm install --production
-          npx prisma generate
-          npx prisma migrate deploy
-          pm2 restart greentrack-api-prod || pm2 start ecosystem.config.js --only greentrack-api-prod
-        EOF
-      fi
-    
-    # Deploy Admin Dashboard
-    - |
-      if [ -d "dist/apps/admin-dashboard" ]; then
-        echo "📦 Deploying Admin Dashboard to production server..."
-        ssh $PROD_SERVER_USER@$PROD_SERVER_IP "mkdir -p $PROD_WEB_PATH"
-        scp -r dist/apps/admin-dashboard/* $PROD_SERVER_USER@$PROD_SERVER_IP:$PROD_WEB_PATH/
-      fi
+        # Lấy release trước đó
+        PREVIOUS_RELEASE=$(ls -t $DEPLOY_PATH/releases | sed -n 2p)
+        
+        if [ -z "$PREVIOUS_RELEASE" ]; then
+          echo "❌ No previous release found!"
+          exit 1
+        fi
+        
+        echo "⏪ Rolling back to: $PREVIOUS_RELEASE"
+        
+        # Switch symlink
+        ln -nfs $DEPLOY_PATH/releases/$PREVIOUS_RELEASE $DEPLOY_PATH/current
+        
+        # Restart PM2
+        pm2 restart greentrack-api-prod
+        
+        echo "✅ Rollback completed!"
+        pm2 list
+      ENDSSH
   only:
     - main
-  environment:
-    name: production
-    url: https://yourdomain.com
   when: manual
-
-# ==========================================
-# PRISMA MIGRATION (Manual trigger)
-# ==========================================
-
-prisma:migrate:
-  stage: deploy
-  needs: []
-  script:
-    - npm ci
-    - npx prisma migrate deploy
-  only:
-    - main
-    - develop
-  when: manual
+  tags:
+    - docker

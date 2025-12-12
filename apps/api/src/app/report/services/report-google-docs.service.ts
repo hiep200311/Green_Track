@@ -272,6 +272,9 @@ export class ReportGoogleDocsService {
       // Product names list (comma-separated)
       product_names_list: data.product_names_list || '',
 
+      // Refrigerant types list (comma-separated)
+      refrigerant_types_list: data.refrigerant_types_list || '',
+
       // Carbon Sink aggregates
       carbon_sink_area_ha: data.carbon_sink_area_ha || '0',
       carbon_sink_absorption_factor: data.carbon_sink_absorption_factor || '2.0',
@@ -339,6 +342,9 @@ export class ReportGoogleDocsService {
       await this.googleDocsService.replacePlaceholders(docId, {
         WASTEWATER_PROCESSES: wastewaterContent,
       });
+    } else {
+      // Xóa placeholder khi không có dữ liệu
+      await this.googleDocsService.removeMarker(docId, '{{WASTEWATER_PROCESSES}}');
     }
   }
 
