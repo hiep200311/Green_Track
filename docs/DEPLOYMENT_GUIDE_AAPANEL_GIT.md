@@ -182,7 +182,7 @@ cd /www/wwwroot/greentrack
 npm install
 
 # Build lần đầu
-npx nx run-many -t build --projects=api,admin-dashboard --configuration=production
+.\node_modules\.bin\nx.cmd run-many -t build --projects=api,admin-dashboard --configuration=production
 ```
 
 ### Bước 5: Tạo file .env
@@ -323,7 +323,7 @@ npm install --production=false || { error "npm install failed"; exit 1; }
 
 # 5. Build project
 log "🔨 Building project..."
-npx nx run-many -t build --projects=api,admin-dashboard --configuration=production || { error "Build failed"; exit 1; }
+./node_modules/.bin/nx run-many -t build --projects=api,admin-dashboard --configuration=production || { error "Build failed"; exit 1; }
 
 # 6. Run Prisma migrations
 log "🗄️  Running Prisma migrations..."

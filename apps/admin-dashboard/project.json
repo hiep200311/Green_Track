@@ -20,10 +20,10 @@
     "build": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "vite build",
+        "command": "vite build --outDir ../../dist/apps/admin-dashboard",
         "cwd": "apps/admin-dashboard"
       },
-      "outputs": ["{projectRoot}/dist"],
+      "outputs": ["{workspaceRoot}/dist/apps/admin-dashboard"],
       "cache": true,
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
