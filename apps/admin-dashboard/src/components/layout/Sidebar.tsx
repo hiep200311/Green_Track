@@ -1,37 +1,33 @@
-import React from "react";
-import { Link, useLocation } from "react-router-dom";
 import {
   LayoutGrid,
   MapPin,
   Wind,
-  Globe,
   FileText,
-  BarChart,
   Settings,
   Leaf,
   ChevronLeft,
-} from "lucide-react";
-import { NavLink } from "react-router-dom";
-import { useSidebar } from "@/contexts/SidebarContext";
-import { cn } from "@/lib/utils";
+} from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { useSidebar } from '@/contexts/SidebarContext';
+import { cn } from '@/lib/utils';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from '@/components/ui/tooltip';
 
 const navItems = [
-  { name: "Tổng Quan", icon: LayoutGrid, href: "/dashboard" },
-  { name: "Cơ sở", icon: MapPin, href: "/facilities" },
-  { name: "Khí thải", icon: Wind, href: "/emissions" },
-  { name: "Bù trừ phát thải", icon: Globe, href: "/offsets" },
-  { name: "Báo cáo", icon: FileText, href: "/reports" },
-  { name: "Phân tích", icon: BarChart, href: "/analytics" },
-  { name: "Cài đặt", icon: Settings, href: "/settings" },
+  { name: 'Tổng Quan', icon: LayoutGrid, href: '/dashboard' },
+  { name: 'Cơ sở', icon: MapPin, href: '/facilities' },
+  { name: 'Khí thải', icon: Wind, href: '/emissions' },
+  // { name: "Bù trừ phát thải", icon: Globe, href: "/offsets" },
+  { name: 'Báo cáo', icon: FileText, href: '/reports' },
+  // { name: "Phân tích", icon: BarChart, href: "/analytics" },
+  { name: 'Cài đặt', icon: Settings, href: '/settings' },
 ];
 
-import { useCompany } from "@/contexts/CompanyContext";
+import { useCompany } from '@/contexts/CompanyContext';
 
 const Sidebar = () => {
   const { isOpen, toggle } = useSidebar();
@@ -40,27 +36,27 @@ const Sidebar = () => {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 flex h-screen flex-col border-r bg-white transition-all duration-300 ease-in-out z-40",
-        isOpen ? "w-[280px]" : "w-[80px]"
+        'fixed left-0 top-0 flex h-screen flex-col border-r bg-white transition-all duration-300 ease-in-out z-40',
+        isOpen ? 'w-[280px]' : 'w-[80px]',
       )}
     >
       {/* Logo Header */}
       <div
         className={cn(
-          "flex h-16 items-center border-b px-4 transition-all duration-300",
-          isOpen ? "justify-between" : "justify-center"
+          'flex h-16 items-center border-b px-4 transition-all duration-300',
+          isOpen ? 'justify-between' : 'justify-center',
         )}
       >
         <div
           className={cn(
-            "flex items-center",
-            !isOpen && "justify-center w-full"
+            'flex items-center',
+            !isOpen && 'justify-center w-full',
           )}
         >
           <div
             className={cn(
-              "flex items-center justify-center rounded-lg bg-green-50 transition-all duration-300 overflow-hidden",
-              isOpen ? "h-8 w-8 mr-2" : "h-10 w-10"
+              'flex items-center justify-center rounded-lg bg-green-50 transition-all duration-300 overflow-hidden',
+              isOpen ? 'h-8 w-8 mr-2' : 'h-10 w-10',
             )}
           >
             {logo ? (
@@ -72,8 +68,8 @@ const Sidebar = () => {
             ) : (
               <Leaf
                 className={cn(
-                  "text-green-600 transition-all duration-300",
-                  isOpen ? "h-5 w-5" : "h-6 w-6"
+                  'text-green-600 transition-all duration-300',
+                  isOpen ? 'h-5 w-5' : 'h-6 w-6',
                 )}
               />
             )}
@@ -117,9 +113,9 @@ const Sidebar = () => {
       )}
 
       {/* Navigation */}
-      <nav className={cn("flex-1 p-3 overflow-y-auto", !isOpen && "px-2")}>
+      <nav className={cn('flex-1 p-3 overflow-y-auto', !isOpen && 'px-2')}>
         <TooltipProvider delayDuration={0}>
-          <ul className={cn("space-y-1", !isOpen && "space-y-2")}>
+          <ul className={cn('space-y-1', !isOpen && 'space-y-2')}>
             {navItems.map((item) => {
               const Icon = item.icon;
 
@@ -129,14 +125,14 @@ const Sidebar = () => {
                     to={item.href}
                     className={({ isActive }) =>
                       cn(
-                        "relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 group",
-                        isOpen ? "p-2.5" : "p-3 justify-center",
+                        'relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 group',
+                        isOpen ? 'p-2.5' : 'p-3 justify-center',
                         isActive
-                          ? "bg-primary text-white shadow-sm"
-                          : "text-gray-700 hover:bg-accent hover:text-accent-foreground",
+                          ? 'bg-primary text-white shadow-sm'
+                          : 'text-gray-700 hover:bg-accent hover:text-accent-foreground',
                         !isOpen &&
                           !isActive &&
-                          "hover:shadow-sm hover:bg-green-50"
+                          'hover:shadow-sm hover:bg-green-50',
                       )
                     }
                   >
@@ -150,11 +146,11 @@ const Sidebar = () => {
                         {/* ICON WITH PROPER COLORS */}
                         <Icon
                           className={cn(
-                            "flex-shrink-0 transition-all duration-200",
+                            'flex-shrink-0 transition-all duration-200',
                             isActive
-                              ? "text-white"
-                              : "text-gray-700 group-hover:text-gray-900",
-                            isOpen ? "h-5 w-5 mr-3" : "h-6 w-6"
+                              ? 'text-white'
+                              : 'text-gray-700 group-hover:text-gray-900',
+                            isOpen ? 'h-5 w-5 mr-3' : 'h-6 w-6',
                           )}
                           strokeWidth={2}
                         />
@@ -189,15 +185,15 @@ const Sidebar = () => {
       {/* User Profile */}
       <div
         className={cn(
-          "border-t transition-all duration-300",
-          isOpen ? "p-4" : "p-3"
+          'border-t transition-all duration-300',
+          isOpen ? 'p-4' : 'p-3',
         )}
       >
         <TooltipProvider delayDuration={0}>
           <div
             className={cn(
-              "flex items-center gap-3",
-              !isOpen && "justify-center"
+              'flex items-center gap-3',
+              !isOpen && 'justify-center',
             )}
           >
             {!isOpen ? (
@@ -212,9 +208,9 @@ const Sidebar = () => {
                       />
                     ) : (
                       userName
-                        .split(" ")
+                        .split(' ')
                         .map((n) => n[0])
-                        .join("")
+                        .join('')
                         .substring(0, 2)
                         .toUpperCase()
                     )}
@@ -227,7 +223,7 @@ const Sidebar = () => {
               </Tooltip>
             ) : (
               <>
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-green-400 to-green-600 font-bold text-white overflow-hidden">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-white font-bold shadow-sm ring-2 ring-white overflow-hidden">
                   {userAvatar ? (
                     <img
                       src={userAvatar}
@@ -236,22 +232,27 @@ const Sidebar = () => {
                     />
                   ) : (
                     userName
-                      .split(" ")
+                      .split(' ')
                       .map((n) => n[0])
-                      .join("")
+                      .join('')
                       .substring(0, 2)
                       .toUpperCase()
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm truncate">{userName}</p>
-                  <p className="text-xs text-muted-foreground truncate">
+                <div className="flex-1 min-w-0 ml-1">
+                  <p className="font-bold text-sm text-slate-900 truncate">
+                    {userName}
+                  </p>
+                  <p className="text-xs text-slate-500 font-medium truncate">
                     {userRole}
                   </p>
                 </div>
-                <span className="text-xs font-medium text-green-500">
-                  Active
-                </span>
+                <div className="flex items-center gap-1.5 bg-emerald-50 px-2 py-1 rounded-full">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                  <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
+                    Active
+                  </span>
+                </div>
               </>
             )}
           </div>

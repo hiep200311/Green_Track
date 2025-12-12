@@ -288,11 +288,18 @@ const ReportPage = () => {
     }
   };
 
+  const handleSave = () => {
+    alert('Đã lưu báo cáo thành công!');
+  };
+
   return (
-    <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Báo cáo & Kiểm kê</h1>
-      </div>
+    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <PageHeader
+        title="Báo cáo & Kiểm kê"
+        description="Quản lý, xem lại và xuất các báo cáo kiểm kê khí thải."
+        icon={FileText}
+        iconClassName="bg-green-600 shadow-green-600/20"
+      />
 
       <CompanyReportView
         selectedYear={selectedYear}

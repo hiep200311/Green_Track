@@ -20,10 +20,17 @@ interface DetailViewProps {
   category: EmissionCategory;
   onBack: () => void;
   facility: Facility | null;
+  selectedYear: string;
   reportId?: string;
 }
 
-const DetailView = ({ category, onBack, facility, reportId }: DetailViewProps) => {
+const DetailView = ({
+  category,
+  onBack,
+  facility,
+  selectedYear,
+  reportId,
+}: DetailViewProps) => {
   const scope = scopes.find((s) => s.id === category.scopeId);
 
   const renderContent = () => {
@@ -98,7 +105,7 @@ const DetailView = ({ category, onBack, facility, reportId }: DetailViewProps) =
         <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
           <FileText className="h-4 w-4 text-slate-500" />
           <span className="text-sm font-medium text-slate-700">
-            Chi tiết số liệu hoạt động
+            Chi tiết số liệu hoạt động ({selectedYear})
           </span>
         </div>
         <div className="w-full relative">{renderContent()}</div>

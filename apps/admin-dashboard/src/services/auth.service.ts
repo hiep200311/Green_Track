@@ -24,6 +24,7 @@ export interface User {
   isActive: boolean;
   avatar?: string;
   lastLogin?: string;
+  avatar?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -40,12 +41,12 @@ export const authService = {
    */
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>('/auth/login', credentials);
-    
+
     // Store tokens in localStorage
     localStorage.setItem('accessToken', response.data.accessToken);
     localStorage.setItem('refreshToken', response.data.refreshToken);
     localStorage.setItem('user', JSON.stringify(response.data.user));
-    
+
     return response.data;
   },
 
@@ -54,12 +55,12 @@ export const authService = {
    */
   register: async (data: RegisterRequest): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>('/auth/register', data);
-    
+
     // Store tokens in localStorage
     localStorage.setItem('accessToken', response.data.accessToken);
     localStorage.setItem('refreshToken', response.data.refreshToken);
     localStorage.setItem('user', JSON.stringify(response.data.user));
-    
+
     return response.data;
   },
 
@@ -68,10 +69,10 @@ export const authService = {
    */
   getProfile: async (): Promise<User> => {
     const response = await api.get<User>('/auth/me');
-    
+
     // Update user in localStorage
     localStorage.setItem('user', JSON.stringify(response.data));
-    
+
     return response.data;
   },
 
@@ -90,7 +91,7 @@ export const authService = {
   getStoredUser: (): User | null => {
     const userStr = localStorage.getItem('user');
     if (!userStr) return null;
-    
+
     try {
       return JSON.parse(userStr);
     } catch {
