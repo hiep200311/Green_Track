@@ -207,48 +207,7 @@ export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
           )}
 
           {/* Document Viewer - Google Docs Embed */}
-          {selectedReport && !exportProgress && (
-            <Card className="overflow-hidden">
-              <div className="bg-slate-100/50 p-4 border-b">
-                <h3 className="font-semibold text-sm text-slate-700">
-                  Xem trước báo cáo: {currentReport?.description || `Năm ${selectedYear}`}
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  {currentReport?.googleDocsUrl 
-                    ? 'Báo cáo đã được tạo. Click "Mở báo cáo" để xem hoặc "Tải báo cáo" để tạo phiên bản mới.'
-                    : 'Click "Tải báo cáo" để tạo và lưu lên Google Drive.'
-                  }
-                </p>
-              </div>
-              
-              {/* Placeholder for Google Docs viewer */}
-              <div className="relative w-full" style={{ height: 'calc(100vh - 400px)' }}>
-                <div className="absolute inset-0 flex items-center justify-center bg-slate-50">
-                  <div className="text-center space-y-4 p-8">
-                    <div className="w-24 h-24 mx-auto bg-slate-200 rounded-full flex items-center justify-center">
-                      <svg className="w-12 h-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="text-lg font-semibold text-slate-700 mb-2">
-                        Báo cáo kiểm kê KNK
-                      </h4>
-                      <p className="text-sm text-slate-500 max-w-md">
-                        {currentReport?.googleDocsUrl 
-                          ? <>Báo cáo đã có sẵn. Click <span className="font-semibold text-blue-600">"Mở báo cáo"</span> ở trên để xem.</>
-                          : <>Click <span className="font-semibold text-emerald-600">"Tải báo cáo"</span> để tạo và lưu lên Google Drive.</>
-                        }
-                      </p>
-                      <p className="text-xs text-slate-400 mt-4">
-                        Template: 53 trang • Tự động điền dữ liệu • Lưu trên Google Drive
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          )}
+          
         </>
       )}
     </div>

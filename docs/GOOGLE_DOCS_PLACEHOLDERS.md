@@ -139,9 +139,17 @@ Thuyết minh:
 
 **Backend sẽ:**
 1. Tìm marker `{{WASTEWATER_PROCESSES}}`
-2. Replace bằng danh sách các công trình
-3. Mỗi công trình: 2.2.5.[số] + Loại + Trạng thái → Hình ảnh (nếu có) → Thuyết minh
-4. Ngăn cách bằng `---`
+2. **Nếu không có dữ liệu** (`wastewater_process_count === 0`):
+   - **XÓA** toàn bộ marker và text xung quanh
+   - Xóa cả dòng "Cơ sở có {{wastewater_process_count}} công trình xử lý:"
+   - Xóa section 2.2.5 nếu không có công trình nào
+3. **Nếu có dữ liệu**: Replace bằng danh sách các công trình
+4. Mỗi công trình: 2.2.5.[số] + Loại + Trạng thái → Hình ảnh (nếu có) → Thuyết minh
+5. Ngăn cách bằng `---`
+
+**Dữ liệu nguồn:** Bảng `WastewaterTreatmentProcess`
+- Lấy từ `facility.wastewaterTreatmentProcesses`
+- Nếu `facility.wastewaterTreatmentProcesses.length === 0` → Xóa marker
 
 ---
 
@@ -928,7 +936,7 @@ Text chi tiết liệt kê từng loại nhiên liệu đốt cháy di động v
 **Placeholders:**
 - `{{refrigerant_leakage_count}}` - Số lượng records rò rỉ môi chất lạnh
 - `{{total_refrigerant_co2e}}` - Tổng phát thải CO₂e từ rò rỉ (tCO₂e)
-- `{{refrigerant_types_list}}` - Danh sách loại môi chất lạnh ngăn cách bằng dấu phẩy
+- `{{refrigerant_types_list}}` - Danh sách loại môi chất lạnh ngăn cách bằng dấu phẩy (từ bảng `Scope1RefrigerantLeakage`)
 
 **Ví dụ:**
 ```
@@ -936,8 +944,20 @@ Text chi tiết liệt kê từng loại nhiên liệu đốt cháy di động v
 ```
 
 **Dữ liệu nguồn:** Bảng `Scope1RefrigerantLeakage`
-- Lấy unique values từ field `refrigerantType`
-- Join bằng dấu phẩy và khoảng trắng
+- **Nếu có dữ liệu**: Lấy unique values từ field `refrigerantType` của các records trong `report.scope1RefrigerantLeakages`
+- Join bằng dấu phẩy và khoảng trắng: `refrigerantTypes.join(', ')`
+- **Nếu không có dữ liệu** (`scope1RefrigerantLeakages.length === 0`): Trả về chuỗi rỗng `""`
+
+**Backend Logic:**
+```typescript
+const refrigerantTypes = [...new Set(
+  report.scope1RefrigerantLeakages.map(r => r.refrigerantType)
+)].filter(Boolean);
+
+const refrigerant_types_list = refrigerantTypes.length > 0 
+  ? refrigerantTypes.join(', ')
+  : '';
+```
 
 **Cấu trúc bảng header:**
 | STT | Tháng | Nguồn phát tán | Loại môi chất | Lượng nạp (kg) | Số thiết bị | Nguồn DL | GWP | HSCD | Phát thải (tCO₂e) |
@@ -1091,6 +1111,8 @@ Cơ sở có {{wastewater_process_count}} công trình xử lý:
 
 (Các công trình sẽ được chèn tại đây - hình ảnh + thuyết minh)
 ```
+
+**Lưu ý:** Nếu `{{wastewater_process_count}}` = 0, toàn bộ section này (bao gồm tiêu đề 2.3, text và marker) sẽ bị xóa khỏi document.
 
 ---
 

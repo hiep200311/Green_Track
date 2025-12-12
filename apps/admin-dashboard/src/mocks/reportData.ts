@@ -82,6 +82,31 @@ export const mockFacilityData: FacilityFormData = {
   workingDaysPerMonth: '26',
   orgChartImage: null,
 
+  // Product Outputs
+  productOutputs: [
+    {
+      sortOrder: 1,
+      productName: 'Sản phẩm A',
+      unit: 'tấn/năm',
+      outputAmount: '1000',
+    },
+    {
+      sortOrder: 2,
+      productName: 'Sản phẩm B',
+      unit: 'tấn/năm',
+      outputAmount: '500',
+    },
+  ],
+
+  // Carbon Sinks
+  carbonSinks: [
+    {
+      areaHa: '2.5',
+      absorptionFactor: 2.0,
+      isDisplayed: true,
+    },
+  ],
+
   // 4. Ranh giới địa lý
   boundaryEast: 'Giáp đường nội bộ KCN',
   boundaryWest: 'Giáp Công ty TNHH ABC',

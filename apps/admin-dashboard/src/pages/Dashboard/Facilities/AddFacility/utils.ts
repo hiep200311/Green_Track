@@ -27,7 +27,8 @@ export const calculateEmissions = (form: FacilityFormData): EmissionResults => {
 
   const scope1Total = fixed + mobile + fugitive + wastewater;
   const scope2Total = electricity;
-  const total = scope1Total + scope2Total;
+  const scope3Total = 0; // TODO: Calculate from scope3Emissions
+  const total = scope1Total + scope2Total + scope3Total;
 
   return { 
     fixed, 
@@ -36,6 +37,7 @@ export const calculateEmissions = (form: FacilityFormData): EmissionResults => {
     wastewater, 
     scope1Total, 
     scope2Total, 
+    scope3Total,
     total 
   };
 };

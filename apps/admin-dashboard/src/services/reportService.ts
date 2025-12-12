@@ -38,10 +38,12 @@ export interface GenerateGoogleDocsResponse {
 
 // Progress event từ SSE
 export interface ProgressEvent {
+  data?: any;
   step: number;
   totalSteps: number;
   message: string;
   completed?: boolean;
+  error?: string;
   googleDocsUrl?: string;
   editUrl?: string;
 }
@@ -103,7 +105,7 @@ export const generateGoogleDocsWithProgress = (
   // Build URL with auth token
   const token = localStorage.getItem('accessToken');
   console.log('SSE Token:', token ? `${token.substring(0, 20)}...` : 'NO TOKEN FOUND');
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
+  const baseUrl = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:3000';
   
   // Create EventSource URL with token and userEmail as query params
   let url = `${baseUrl}/api/v1/reports/${reportId}/generate-google-docs-stream`;

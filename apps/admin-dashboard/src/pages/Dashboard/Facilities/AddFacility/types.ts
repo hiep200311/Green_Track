@@ -91,6 +91,7 @@ export interface ProductOutputItem {
 
 // Carbon Sink Item (Bể hấp thụ KNK)
 export interface CarbonSinkItem {
+  sinkType: string;
   id?: number;
   areaHa: string;
   absorptionFactor: number; // Default 2.0
@@ -127,6 +128,8 @@ export interface FacilityFormData {
 
   // 4. Quy trình sản xuất (multiple processes)
   productionProcesses: ProductionProcessItem[];
+  productionImage?: File | null;
+  productionDescription?: string;
 
   // 5. Xử lý nước thải/khí thải/chất thải rắn (multiple processes)
   wastewaterProcesses: WastewaterProcessItem[];

@@ -131,7 +131,7 @@ export interface CompleteFacilityPayload {
       sortOrder: number;
       productName: string;
       unit: string;
-      quantity: number;
+      outputAmount: number;
     }>;
 
     carbonSinks: Array<{
@@ -310,15 +310,18 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
           sortOrder: idx + 1,
           productName: p.productName,
           unit: p.unit || 'tấn/năm',
-          outputAmount: parseFloat(p.outputAmount) || 0,
+          outputAmount: typeof p.outputAmount === 'string' ? parseFloat(p.outputAmount) : p.outputAmount,
         })),
 
       carbonSinks: form.carbonSinks
         .filter(s => s.areaHa)
-        .map(s => ({
+        .map((s, idx) => ({
+          sortOrder: idx + 1,
+          sinkType: s.sinkType || 'Cây xanh',
+          hasAbsorption: true,
           areaHa: parseFloat(s.areaHa),
-          absorptionFactor: s.absorptionFactor || 2.0,
-          isDisplayed: s.isDisplayed ?? true,
+          absorptionRate: s.absorptionFactor || 2.0,
+
         })),
 
       emissionScopes: form.emissionSources.map(source => ({

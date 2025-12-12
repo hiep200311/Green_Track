@@ -35,6 +35,7 @@ const ReportPage = () => {
   // Load facilities và reports khi component mount
   useEffect(() => {
     loadData();
+    restoreDownloadProgress();
     
     // Cleanup SSE connection on unmount
     return () => {
@@ -43,6 +44,122 @@ const ReportPage = () => {
       }
     };
   }, []);
+
+  // Lưu progress vào localStorage để giữ khi chuyển tab
+  useEffect(() => {
+    if (exportProgress) {
+      localStorage.setItem('downloadProgress', JSON.stringify({
+        reportId: selectedReport,
+        progress: exportProgress,
+        timestamp: Date.now()
+      }));
+    } else {
+      localStorage.removeItem('downloadProgress');
+    }
+  }, [exportProgress, selectedReport]);
+
+  // Khôi phục progress nếu đang có download chạy dở
+  const restoreDownloadProgress = () => {
+    const savedProgress = localStorage.getItem('downloadProgress');
+    if (savedProgress) {
+      try {
+        const { reportId, progress, timestamp } = JSON.parse(savedProgress);
+        
+        // Chỉ khôi phục nếu không quá 1 giờ và chưa completed
+        const oneHour = 60 * 60 * 1000;
+        if (Date.now() - timestamp < oneHour && !progress.completed) {
+          setSelectedReport(reportId);
+          setExportProgress(progress);
+          setIsExporting(true);
+          
+          // Reconnect SSE
+          reconnectSSE(reportId);
+        } else if (progress.completed) {
+          // Nếu đã completed, chỉ hiển thị thông báo
+          toast.success('Báo cáo trước đó đã tạo xong!');
+          localStorage.removeItem('downloadProgress');
+        }
+      } catch (error) {
+        console.error('Error restoring progress:', error);
+        localStorage.removeItem('downloadProgress');
+      }
+    }
+  };
+
+  // Reconnect SSE cho download đang chạy dở
+  const reconnectSSE = (reportId: number) => {
+    const userStr = localStorage.getItem('user');
+    const userEmail = userStr ? JSON.parse(userStr)?.email : undefined;
+
+    eventSourceRef.current = generateGoogleDocsWithProgress(
+      reportId,
+      userEmail,
+      // onProgress callback
+      (progressEvent) => {
+        console.log('SSE Progress (reconnected):', progressEvent);
+        setExportProgress({
+          step: progressEvent.step,
+          totalSteps: progressEvent.totalSteps,
+          message: progressEvent.message,
+          completed: progressEvent.completed || false,
+          googleDocsUrl: progressEvent.data?.googleDocsUrl,
+          editUrl: progressEvent.data?.editUrl,
+        });
+        
+        if (progressEvent.completed && progressEvent.data?.googleDocsUrl) {
+          setReports(prev => prev.map(r => 
+            r.id === reportId 
+              ? { ...r, googleDocsUrl: progressEvent.data?.googleDocsUrl }
+              : r
+          ));
+          
+          toast.success('Báo cáo đã được tạo thành công!');
+          
+          setTimeout(() => {
+            if (progressEvent.data?.googleDocsUrl) {
+              window.open(progressEvent.data.googleDocsUrl, '_blank');
+            }
+            setIsExporting(false);
+            localStorage.removeItem('downloadProgress');
+          }, 1000);
+        }
+      },
+      // onError callback
+      (error) => {
+        console.error('Error generating report:', error);
+        setExportProgress(null);
+        setIsExporting(false);
+        localStorage.removeItem('downloadProgress');
+        toast.error(error.message || 'Có lỗi khi tạo báo cáo');
+      },
+      // onComplete callback
+      (data) => {
+        console.log('SSE Complete (reconnected):', data);
+        setExportProgress({
+          step: 9,
+          totalSteps: 9,
+          message: 'Hoàn thành!',
+          completed: true,
+          googleDocsUrl: data.googleDocsUrl,
+          editUrl: data.editUrl,
+        });
+
+        setReports(prev => prev.map(r => 
+          r.id === reportId 
+            ? { ...r, googleDocsUrl: data.googleDocsUrl }
+            : r
+        ));
+
+        toast.success('Báo cáo đã được tạo thành công! Bạn có thể chỉnh sửa trực tiếp trên Google Docs.');
+        
+        setTimeout(() => {
+          window.open(data.googleDocsUrl, '_blank');
+          setIsExporting(false);
+          localStorage.removeItem('downloadProgress');
+        }, 1000);
+      }
+    );
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -115,6 +232,7 @@ const ReportPage = () => {
               window.open(progressEvent.data.googleDocsUrl, '_blank');
             }
             setIsExporting(false);
+            localStorage.removeItem('downloadProgress');
           }, 1000);
         }
       },
@@ -123,6 +241,7 @@ const ReportPage = () => {
         console.error('Error generating report:', error);
         setExportProgress(null);
         setIsExporting(false);
+        localStorage.removeItem('downloadProgress');
         toast.error(error.message || 'Có lỗi khi tạo báo cáo');
       },
       // onComplete callback
@@ -151,6 +270,7 @@ const ReportPage = () => {
         setTimeout(() => {
           window.open(data.googleDocsUrl, '_blank');
           setIsExporting(false);
+          localStorage.removeItem('downloadProgress');
         }, 1000);
       }
     );
@@ -158,6 +278,14 @@ const ReportPage = () => {
 
   const resetProgress = () => {
     setExportProgress(null);
+    setIsExporting(false);
+    localStorage.removeItem('downloadProgress');
+    
+    // Close SSE connection nếu còn
+    if (eventSourceRef.current) {
+      eventSourceRef.current.close();
+      eventSourceRef.current = null;
+    }
   };
 
   return (
