@@ -86,7 +86,7 @@ export const EmissionPieChart = ({
           </p>
           <div className="flex items-baseline justify-center gap-1">
             <span className="text-3xl font-bold text-slate-900 tracking-tight">
-              {totalEmissions.toFixed(2)}
+              {(typeof totalEmissions === 'number' ? totalEmissions : 0).toFixed(2)}
             </span>
             <span className="text-sm font-medium text-slate-500">tCO₂e</span>
           </div>

@@ -63,30 +63,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
-      // Mock login for frontend development
-      console.log('Mock login active');
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      setUser({
-        id: '1',
-        email,
-        fullName: 'Demo User',
-        role: 'COMPANY_ADMIN',
-        companyId: '1',
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-      // Store dummy token
-      localStorage.setItem('accessToken', 'mock-token');
-      localStorage.setItem(
-        'user',
-        JSON.stringify({
-          id: '1',
-          email,
-          fullName: 'Demo User',
-          role: 'COMPANY_ADMIN',
-        }),
-      );
+      const response = await authService.login({ email, password });
+      setUser(response.user);
+    } catch (error) {
+      // Reset loading state before throwing
+      setIsLoading(false);
+      throw error;
     } finally {
       setIsLoading(false);
     }

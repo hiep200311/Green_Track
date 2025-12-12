@@ -19,11 +19,17 @@ const Scope3EmissionTable = ({ reportId }: Scope3EmissionTableProps) => {
       setLoading(true);
       setError(null);
       try {
-        const result = await getScope3IndirectEmissionByReport(Number(reportId));
-        setData(result);
+        if (!reportId) {
+          setError('Không có ID báo cáo');
+          setData([]);
+          return;
+        }
+        const result = await getScope3IndirectEmissionByReport(reportId);
+        setData(result || []);
       } catch (err: any) {
         console.error('Error fetching scope3 indirect emission data:', err);
-        setError('Không thể tải dữ liệu phát thải gián tiếp Scope 3');
+        setError(err?.message || 'Không thể tải dữ liệu phát thải gián tiếp Scope 3');
+        setData([]);
       } finally {
         setLoading(false);
       }

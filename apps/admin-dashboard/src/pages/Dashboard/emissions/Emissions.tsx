@@ -140,6 +140,26 @@ const EmissionsPage = () => {
   };
 
   if (selectedCategory) {
+    // Don't render DetailView if no reportId available
+    if (!emissionData?.latestReportId) {
+      return (
+        <div className="p-6 max-w-[1600px] mx-auto w-full min-w-0">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-6 text-amber-700">
+            <p className="font-medium">⚠️ Không có báo cáo khí nhà kính</p>
+            <p className="text-sm mt-2">
+              Vui lòng tạo báo cáo kiểm kê khí nhà kính trước khi xem chi tiết.
+            </p>
+            <button
+              onClick={() => setSelectedCategory(null)}
+              className="mt-4 text-sm font-medium text-amber-600 hover:text-amber-700 underline"
+            >
+              ← Quay lại
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="p-6 max-w-[1600px] mx-auto w-full min-w-0">
         <DetailView
@@ -147,7 +167,7 @@ const EmissionsPage = () => {
           onBack={() => setSelectedCategory(null)}
           facility={selectedFacility}
           selectedYear={selectedYear}
-          reportId={emissionData?.latestReportId}
+          reportId={String(emissionData.latestReportId)}
         />
       </div>
     );

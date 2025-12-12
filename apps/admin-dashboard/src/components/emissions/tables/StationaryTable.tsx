@@ -107,27 +107,29 @@ export const StationaryTable = ({ data }: StationaryTableProps) => {
                   className="even:bg-slate-50/50 hover:bg-blue-50/30 transition-colors border-b border-slate-100 last:border-0"
                 >
                   <TableCell className="p-4 px-6 font-medium text-slate-700">
-                    {fuel.name}
+                    {fuel.name || '-'}
                   </TableCell>
                   <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums font-medium">
-                    {fuel.amount.toLocaleString('vi-VN')}
+                    {(fuel.amount || 0).toLocaleString('vi-VN')}
                   </TableCell>
                   <TableCell className="p-4 px-6 text-center">
                     <Badge
                       variant="secondary"
                       className="font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 px-3 py-0.5 rounded-full"
                     >
-                      {fuel.unit}
+                      {fuel.unit || 'N/A'}
                     </Badge>
                   </TableCell>
                   <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums">
-                    {fuel.lhv}
+                    {(fuel.lhv || 0).toLocaleString('vi-VN', {
+                      maximumFractionDigits: 2,
+                    })}
                   </TableCell>
                   <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums">
-                    {fuel.energy.toLocaleString('vi-VN')}
+                    {(fuel.energy || 0).toLocaleString('vi-VN')}
                   </TableCell>
                   <TableCell className="p-4 px-6 text-center text-slate-600 tabular-nums font-bold">
-                    {fuel.total_co2e.toLocaleString('vi-VN', {
+                    {(fuel.total_co2e || 0).toLocaleString('vi-VN', {
                       maximumFractionDigits: 2,
                     })}
                   </TableCell>

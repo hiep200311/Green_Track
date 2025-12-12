@@ -18,11 +18,17 @@ const WastewaterEmissionTable = ({ reportId }: WastewaterEmissionTableProps) => 
       setLoading(true);
       setError(null);
       try {
-        const result = await getWastewaterEmissionByReport(Number(reportId));
-        setData(result);
+        if (!reportId) {
+          setError('Không có ID báo cáo');
+          setData([]);
+          return;
+        }
+        const result = await getWastewaterEmissionByReport(reportId);
+        setData(result || []);
       } catch (err: any) {
         console.error('Error fetching wastewater emission data:', err);
-        setError('Không thể tải dữ liệu xử lý nước thải');
+        setError(err?.message || 'Không thể tải dữ liệu xử lý nước thải');
+        setData([]);
       } finally {
         setLoading(false);
       }
@@ -57,17 +63,19 @@ const WastewaterEmissionTable = ({ reportId }: WastewaterEmissionTableProps) => 
     );
   }
 
-  // Transform API data to table format
-  const tableData = data.map(item => ({
-    month: '', // Not provided by API
-    type: item.wastewaterType,
-    working_days: 0, // Not provided by API
-    employees: 0, // Not provided by API
-    volume: item.volume,
-    unit: item.unit,
-    factor: 0, // Not provided by API
-    total_co2e: item.emissionCo2e,
-  }));
+  // Transform API data to table format - map từ DomesticWastewaterEmission
+  const tableData = data.map((item) => {
+    // Format tháng từ month number
+    const monthLabel = `Tháng ${String(item.month || 1).padStart(2, '0')}`;
+    
+    return {
+      month: monthLabel,
+      working_days: item.workingDays || 0,
+      employees: item.employeeCount || 0,
+      volume: item.wastewaterVolume || 0,
+      total_co2e: item.emissionCo2e || 0,
+    };
+  });
 
   return (
     <div className="space-y-6">

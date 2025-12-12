@@ -327,33 +327,7 @@ const Dashboard: React.FC = () => {
           </div>
         </Card>
 
-        {/* 3. Alerts */}
-        <Card className="bg-red-50/40 border-red-100 p-6 shadow-sm hover:shadow-md transition-all">
-          <h3 className="font-bold text-slate-900 text-lg mb-5 flex items-center gap-2">
-            <div className="bg-red-100 p-1.5 rounded-lg">
-              <AlertTriangle className="w-4 h-4 text-red-600" />
-            </div>
-            Cảnh báo
-          </h3>
-          <div className="space-y-3">
-            {alerts.slice(0, 3).map((alert, i) => (
-              <div
-                key={i}
-                className="flex items-start gap-3 p-3 bg-white rounded-xl border border-red-50 shadow-sm"
-              >
-                <div
-                  className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${alert.type === 'critical' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]' : 'bg-amber-500'}`}
-                ></div>
-                <p className="text-sm text-slate-700 font-medium leading-tight">
-                  {alert.text}
-                </p>
-              </div>
-            ))}
-          </div>
-          <button className="w-full mt-6 py-2.5 text-xs font-bold text-red-600 bg-white border border-red-100 rounded-xl hover:bg-red-50 transition-colors shadow-sm">
-            Mở trung tâm xử lý
-          </button>
-        </Card>
+        
       </div>
     </main>
   );

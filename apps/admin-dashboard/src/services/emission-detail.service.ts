@@ -16,10 +16,10 @@ export interface StationaryCombustionData {
   createdAt: string;
 }
 
-export const getStationaryCombustionByReport = async (ghgReportId: number): Promise<StationaryCombustionData[]> => {
+export const getStationaryCombustionByReport = async (ghgReportId: number | string): Promise<StationaryCombustionData[]> => {
   try {
     const response = await api.get(`/scope1/stationary/report/${ghgReportId}`);
-    return response.data;
+    return response.data || [];
   } catch (error) {
     console.error('Error fetching stationary combustion data:', error);
     throw error;
@@ -42,56 +42,63 @@ export interface MobileCombustionData {
   createdAt: string;
 }
 
-export const getMobileCombustionByReport = async (ghgReportId: number): Promise<MobileCombustionData[]> => {
+export const getMobileCombustionByReport = async (ghgReportId: number | string): Promise<MobileCombustionData[]> => {
   try {
     const response = await api.get(`/scope1/mobile/report/${ghgReportId}`);
-    return response.data;
+    return response.data || [];
   } catch (error) {
     console.error('Error fetching mobile combustion data:', error);
     throw error;
   }
 };
 
-// Scope 1 - Refrigerant Leakage
+// Scope 1 - Refrigerant Leakage (Rò rỉ môi chất lạnh)
 export interface RefrigerantLeakageData {
   id: number;
   ghgReportId: number;
-  refrigerantFactorId: number;
+  refrigerantFactorId?: number;
+  month: number;
+  sourceName?: string;
   refrigerantType: string;
-  amount: number;
-  unit: string;
+  rechargeAmount: number;
+  equipmentCount?: number;
   dataSource?: string;
-  emissionCo2e: number;
+  gwp?: number;
+  hscd?: number;
+  emissionCo2e?: number;
   createdAt: string;
 }
 
-export const getRefrigerantLeakageByReport = async (ghgReportId: number): Promise<RefrigerantLeakageData[]> => {
+export const getRefrigerantLeakageByReport = async (ghgReportId: number | string): Promise<RefrigerantLeakageData[]> => {
   try {
     const response = await api.get(`/scope1/refrigerant-leakage/report/${ghgReportId}`);
-    return response.data;
+    return response.data || [];
   } catch (error) {
     console.error('Error fetching refrigerant leakage data:', error);
     throw error;
   }
 };
 
-// Scope 1 - Wastewater Emission
+// Scope 1 - Domestic Wastewater Emission
 export interface WastewaterEmissionData {
   id: number;
   ghgReportId: number;
-  wastewaterFactorId: number;
-  wastewaterType: string;
-  volume: number;
-  unit: string;
+  wastewaterFactorId?: number;
+  month: number;
+  workingDays: number;
+  employeeCount: number;
   dataSource?: string;
-  emissionCo2e: number;
+  waterPerEmpDay?: number;
+  efCo2ePerM3?: number;
+  wastewaterVolume?: number;
+  emissionCo2e?: number;
   createdAt: string;
 }
 
-export const getWastewaterEmissionByReport = async (ghgReportId: number): Promise<WastewaterEmissionData[]> => {
+export const getWastewaterEmissionByReport = async (ghgReportId: number | string): Promise<WastewaterEmissionData[]> => {
   try {
     const response = await api.get(`/scope1/wastewater/report/${ghgReportId}`);
-    return response.data;
+    return response.data || [];
   } catch (error) {
     console.error('Error fetching wastewater emission data:', error);
     throw error;
@@ -111,10 +118,10 @@ export interface ElectricityEmissionData {
   createdAt: string;
 }
 
-export const getElectricityEmissionByReport = async (ghgReportId: number): Promise<ElectricityEmissionData[]> => {
+export const getElectricityEmissionByReport = async (ghgReportId: number | string): Promise<ElectricityEmissionData[]> => {
   try {
     const response = await api.get(`/scope2/electricity/report/${ghgReportId}`);
-    return response.data;
+    return response.data || [];
   } catch (error) {
     console.error('Error fetching electricity emission data:', error);
     throw error;
@@ -133,10 +140,10 @@ export interface Scope3IndirectEmissionData {
   createdAt: string;
 }
 
-export const getScope3IndirectEmissionByReport = async (ghgReportId: number): Promise<Scope3IndirectEmissionData[]> => {
+export const getScope3IndirectEmissionByReport = async (ghgReportId: number | string): Promise<Scope3IndirectEmissionData[]> => {
   try {
     const response = await api.get(`/scope3/indirect-emissions/report/${ghgReportId}`);
-    return response.data;
+    return response.data || [];
   } catch (error) {
     console.error('Error fetching scope3 indirect emission data:', error);
     throw error;

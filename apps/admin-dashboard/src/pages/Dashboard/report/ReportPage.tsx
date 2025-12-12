@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { FileText } from 'lucide-react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import { CompanyReportView } from '@/components/report/views/CompanyReportView';
 import { 
   getFacilities, 

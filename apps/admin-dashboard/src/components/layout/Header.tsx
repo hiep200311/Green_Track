@@ -32,14 +32,7 @@ import { Badge } from '@/components/ui/badge';
 
 // Mock Data
 const mockNotifications = [
-  {
-    id: 1,
-    title: 'Cảnh báo vượt ngưỡng',
-    content: 'Phát thải tại Nhà máy A vượt quá 10% so với hạn mức tháng.',
-    time: '5 phút trước',
-    read: false,
-    type: 'alert',
-  },
+
   {
     id: 2,
     title: 'Báo cáo hoàn thành',
@@ -308,7 +301,7 @@ const Header: React.FC = () => {
         <div className="h-8 w-px bg-slate-200 mx-2 hidden sm:block"></div>
 
         {/* Notifications */}
-        <DropdownMenu>
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -406,10 +399,10 @@ const Header: React.FC = () => {
               </Link>
             </div>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
 
         {/* Messages */}
-        <DropdownMenu>
+        {/* <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -507,7 +500,7 @@ const Header: React.FC = () => {
               </Link>
             </div>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu> */}
 
         {/* User Profile */}
         <DropdownMenu>
