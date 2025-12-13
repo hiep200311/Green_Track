@@ -286,12 +286,12 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
         .map((item, index) => ({
           sortOrder: index + 1,
           itemName: item.name,
-          areaM2: parseFloat(item.area),
+          areaM2: parseFloat(item.area) || 0,
           notes: undefined,
         })),
 
       reportScale: {
-        facilityAreaM2: form.landArea ? parseFloat(form.landArea) : undefined,
+        facilityAreaM2: form.landArea && !isNaN(parseFloat(form.landArea)) ? parseFloat(form.landArea) : undefined,
         boundaryMethod: form.boundaryMethod,
         projectLocation: form.projectLocation || undefined,
         emissionBoundaryDesc: form.reportBoundaryDescription || undefined,
@@ -301,7 +301,7 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
         workingDaysPerMonth: form.workingDaysPerMonth ? parseInt(form.workingDaysPerMonth) : undefined,
         orgChartImageUrl: form.orgChartImageUrl || undefined,
         designCapacity: form.designCapacity || undefined,
-        initialCharterCapital: form.initialCapital ? parseFloat(form.initialCapital) : undefined,
+        initialCharterCapital: form.initialCapital && !isNaN(parseFloat(form.initialCapital)) ? parseFloat(form.initialCapital) : undefined,
       },
 
       productOutputs: form.productOutputs
