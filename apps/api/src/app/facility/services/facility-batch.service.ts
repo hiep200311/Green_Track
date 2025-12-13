@@ -314,7 +314,7 @@ export class FacilityBatchService {
             sortOrder: item.sortOrder,
             productName: item.productName,
             unit: item.unit,
-            quantity: new Decimal(item.quantity),
+            outputAmount: new Decimal(item.outputAmount),
           })),
         });
       }
@@ -322,19 +322,22 @@ export class FacilityBatchService {
       // 9b. Create Carbon Sinks
       if (dto.reportData.carbonSinks && dto.reportData.carbonSinks.length > 0) {
         await tx.scaleCarbonSink.createMany({
-          data: dto.reportData.carbonSinks.map((item) => {
-            const absorptionFactor = item.absorptionFactor ?? 2.0;
-            const absorptionTCo2 = item.areaHa * absorptionFactor;
-            const isDisplayed = item.isDisplayed ?? true;
-            
-            return {
-              reportScaleId: reportScale.id,
-              areaHa: new Decimal(item.areaHa),
-              absorptionFactor: new Decimal(absorptionFactor),
-              absorptionTCo2: new Decimal(absorptionTCo2),
-              isDisplayed,
-            };
-          }),
+          data: dto.reportData.carbonSinks
+            .filter((item) => item.areaHa !== undefined && item.areaHa !== null)
+            .map((item) => {
+              const absorptionFactor = item.absorptionFactor ?? 2.0;
+              const areaHa = typeof item.areaHa === 'number' ? item.areaHa : parseFloat(item.areaHa);
+              const absorptionTCo2 = areaHa * absorptionFactor;
+              const isDisplayed = item.isDisplayed ?? true;
+              
+              return {
+                reportScaleId: reportScale.id,
+                areaHa: new Decimal(areaHa),
+                absorptionFactor: new Decimal(absorptionFactor),
+                absorptionTCo2: new Decimal(absorptionTCo2),
+                isDisplayed,
+              };
+            }),
         });
       }
 
