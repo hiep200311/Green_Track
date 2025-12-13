@@ -42,10 +42,10 @@ async function main() {
 
   // Create company admin user
   const companyAdmin = await prisma.user.upsert({
-    where: { email: 'company@greentrack.com' },
+    where: { email: 'luongtranhieu2@gmail.com' },
     update: {},
     create: {
-      email: 'company@greentrack.com',
+      email: 'luongtranhieu2@gmail.com',
       passwordHash: hashedPassword,
       fullName: 'Company Administrator',
       phone: '+84901234568',

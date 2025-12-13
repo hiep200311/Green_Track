@@ -796,22 +796,35 @@ GitLab → Settings → Webhooks → Edit → Recent Deliveries
 
 ### ❌ Build failed: Unexpected end of file in JSON
 
-**Nguyên nhân**: File JSON (thường là package.json) bị hỏng hoặc không hoàn chỉnh
+**Nguyên nhân**: File JSON (thường là package.json) bị hỏng do line ending (CRLF vs LF) không đồng nhất giữa Windows và Linux
 
 **Giải pháp**:
 
-1. **Kiểm tra file package.json**:
+1. **Trên server, xóa và clone lại với line ending đúng**:
    ```bash
-   cd /www/wwwroot/greentrack
-   cat package.json | jq .  # Kiểm tra JSON syntax
-   # Hoặc
-   node -e "JSON.parse(require('fs').readFileSync('package.json', 'utf8'))"
+   cd /www/wwwroot
+   rm -rf greentrack
+   
+   # Configure git để tự động convert line ending
+   git config --global core.autocrlf input
+   
+   # Clone lại
+   git clone git@gitlab.com:luongtranhieu0504/green-track.git greentrack
+   cd greentrack
+   
+   # Verify package.json
+   head -5 package.json  # Phải bắt đầu với dấu "{"
    ```
 
-2. **Nếu package.json bị hỏng, restore từ Git**:
+2. **Nếu vẫn lỗi, convert line ending thủ công**:
    ```bash
-   git checkout HEAD -- package.json
-   git checkout HEAD -- apps/admin-dashboard/package.json
+   cd /www/wwwroot/greentrack
+   
+   # Convert tất cả JSON files
+   find . -name "*.json" -type f -exec dos2unix {} \;
+   
+   # Hoặc dùng sed nếu không có dos2unix
+   find . -name "*.json" -type f -exec sed -i 's/\r$//' {} \;
    ```
 
 3. **Clear và reinstall node_modules**:
@@ -827,6 +840,8 @@ GitLab → Settings → Webhooks → Edit → Recent Deliveries
    ./node_modules/.bin/nx build api
    ./node_modules/.bin/nx build admin-dashboard --configuration=production
    ```
+
+**Lưu ý**: Project đã có `.gitattributes` để tự động xử lý line ending, nhưng cần clone lại để áp dụng.
 
 ### ❌ Deploy script fail
 
