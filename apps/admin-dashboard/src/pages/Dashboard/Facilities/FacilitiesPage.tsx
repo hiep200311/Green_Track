@@ -13,11 +13,13 @@ import {
   Download,
   Edit,
   FilePlus,
+  FileBarChart,
   Trash2,
 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { useAuth } from '../../../contexts/AuthContext';
 
 // Interface cho Facility từ API
 interface Facility {
@@ -52,6 +54,17 @@ const FacilityActions: React.FC<{
     const latestReport = facility.ghgReports?.[0];
     if (latestReport) {
       navigate(`/facilities/edit/${facility.id}/report/${latestReport.id}`);
+    } else {
+      alert('Chưa có báo cáo nào cho cơ sở này');
+    }
+    setIsExpanded(false);
+  };
+
+  const handleViewResults = () => {
+    // Navigate to view the latest report's output
+    const latestReport = facility.ghgReports?.[0];
+    if (latestReport) {
+      navigate(`/facilities/view/${latestReport.id}`);
     } else {
       alert('Chưa có báo cáo nào cho cơ sở này');
     }
@@ -95,6 +108,19 @@ const FacilityActions: React.FC<{
         >
           <Edit className="h-3.5 w-3.5" />
           Cập nhật
+        </button>
+        <button
+          onClick={handleViewResults}
+          disabled={!facility.ghgReports || facility.ghgReports.length === 0}
+          className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+          title={
+            !facility.ghgReports || facility.ghgReports.length === 0
+              ? 'Chưa có báo cáo'
+              : 'Xem kết quả kiểm kê'
+          }
+        >
+          <FileBarChart className="h-3.5 w-3.5" />
+          Xem kết quả
         </button>
         <button
           onClick={handleAddNewReport}
@@ -154,25 +180,33 @@ const FacilityIcon = ({ type }: { type: string }) => {
 };
 
 const FacilitiesPage = () => {
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch facilities từ API
+  // Fetch facilities từ API - CHỈ LẤY CƠ SỞ CỦA CÔNG TY HIỆN TẠI
   useEffect(() => {
-    fetchFacilities();
-  }, []);
+    if (user?.companyId) {
+      fetchFacilities();
+    }
+  }, [user?.companyId]);
 
   const fetchFacilities = async () => {
+    if (!user?.companyId) {
+      setError('Không tìm thấy thông tin công ty');
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
-      const response = await api.get('/facilities');
-      console.log('🔍 API Response:', response.data);
-      console.log(
-        '🔍 First facility ghgReports:',
-        response.data[0]?.ghgReports,
-      );
+      // QUAN TRỌNG: Truyền companyId để filter đúng dữ liệu
+      const response = await api.get('/facilities', {
+        params: { companyId: user.companyId }
+      });
+      console.log('🔍 API Response (filtered by companyId):', response.data);
       setFacilities(response.data);
       setError(null);
     } catch (err: any) {

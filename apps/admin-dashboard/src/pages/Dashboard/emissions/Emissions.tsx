@@ -50,12 +50,23 @@ const EmissionsPage = () => {
   const [loadingFacilities, setLoadingFacilities] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch facilities on mount
+  // Fetch facilities on mount - CHỈ LẤY CỦA CÔNG TY HIỆN TẠI
   useEffect(() => {
     const fetchFacilities = async () => {
+      // Lấy companyId từ AuthContext hoặc localStorage
+      const userStr = localStorage.getItem('user');
+      const companyId = userStr ? JSON.parse(userStr).companyId : null;
+
+      if (!companyId) {
+        setError('Không tìm thấy thông tin công ty');
+        setLoadingFacilities(false);
+        return;
+      }
+
       setLoadingFacilities(true);
       try {
-        const data = await getAllFacilities();
+        // QUAN TRỌNG: Truyền companyId để filter facilities
+        const data = await getAllFacilities(parseInt(companyId));
         setFacilities(data);
         // Auto-select first facility if available
         if (data.length > 0 && !selectedFacility) {

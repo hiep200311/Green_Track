@@ -5,10 +5,10 @@ import { DATA_SOURCES } from "./constants";
 
 // Scope3 Categories matching backend enum
 export const SCOPE3_CATEGORIES = [
-  { value: "CAT3_TRANSPORT", label: "Category 3 – Dịch vụ vận tải" },
-  { value: "CAT4_EXTERNAL_USE", label: "Category 4 – Sử dụng sản phẩm bên ngoài" },
-  { value: "CAT5_ORG_PRODUCTS", label: "Category 5 – Sử dụng sản phẩm của tổ chức" },
-  { value: "CAT6_OTHER", label: "Category 6 – Các nguồn khác" },
+  { value: "CAT3_TRANSPORT", label: "Dịch vụ vận tải" },
+  { value: "CAT4_EXTERNAL_USE", label: "Sử dụng sản phẩm bên ngoài" },
+  { value: "CAT5_ORG_PRODUCTS", label: "Sử dụng sản phẩm của tổ chức" },
+  { value: "CAT6_OTHER", label: "Các nguồn khác" },
 ];
 
 interface Scope3TabProps {
@@ -87,7 +87,7 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
           <button 
             onClick={() => onAddRow('scope3Emissions', { 
               category: "CAT3_TRANSPORT", 
-              itemName: "Category 3 – Dịch vụ vận tải", // Default label
+              itemName: "Dịch vụ vận tải", // Default label
               emissionValue: "", 
               unit: "tCO2e",
               dataSource: "" 

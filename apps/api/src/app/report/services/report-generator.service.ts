@@ -1154,10 +1154,10 @@ export class ReportGeneratorService {
 
   private getScope3CategoryLabel(category: string): string {
     const labels: Record<string, string> = {
-      CAT3_TRANSPORT: 'Category 3 – Dịch vụ vận tải',
-      CAT4_EXTERNAL_USE: 'Category 4 – Sử dụng sản phẩm bên ngoài',
-      CAT5_ORG_PRODUCTS: 'Category 5 – Sử dụng sản phẩm của tổ chức',
-      CAT6_OTHER: 'Category 6 – Các nguồn khác',
+      CAT3_TRANSPORT: 'Dịch vụ vận tải',
+      CAT4_EXTERNAL_USE: 'Sử dụng sản phẩm bên ngoài',
+      CAT5_ORG_PRODUCTS: 'Sử dụng sản phẩm của tổ chức',
+      CAT6_OTHER: 'Các nguồn khác',
     };
     return labels[category] || category;
   }

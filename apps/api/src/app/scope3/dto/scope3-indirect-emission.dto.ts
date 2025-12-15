@@ -9,10 +9,10 @@ export enum Scope3CategoryEnum {
 }
 
 export const SCOPE3_CATEGORY_LABELS: Record<Scope3CategoryEnum, string> = {
-  [Scope3CategoryEnum.CAT3_TRANSPORT]: 'Category 3 – Dịch vụ vận tải',
-  [Scope3CategoryEnum.CAT4_EXTERNAL_USE]: 'Category 4 – Sử dụng sản phẩm bên ngoài',
-  [Scope3CategoryEnum.CAT5_ORG_PRODUCTS]: 'Category 5 – Sử dụng sản phẩm của tổ chức',
-  [Scope3CategoryEnum.CAT6_OTHER]: 'Category 6 – Các nguồn khác',
+  [Scope3CategoryEnum.CAT3_TRANSPORT]: 'Dịch vụ vận tải',
+  [Scope3CategoryEnum.CAT4_EXTERNAL_USE]: 'Sử dụng sản phẩm bên ngoài',
+  [Scope3CategoryEnum.CAT5_ORG_PRODUCTS]: 'Sử dụng sản phẩm của tổ chức',
+  [Scope3CategoryEnum.CAT6_OTHER]: 'Các nguồn khác',
 };
 
 export class CreateScope3IndirectEmissionDto {

@@ -67,6 +67,7 @@ const AppRoutes = () => {
         {/* Facilities Management */}
         <Route path="/facilities" element={<FacilitiesPage />} />
         <Route path="/facilities/new" element={<AddFacilityPage />} />
+        <Route path="/facilities/view/:reportId" element={<AddFacilityPage />} />
         <Route path="/facilities/edit/:facilityId/report/:reportId" element={<EditReportPage />} />
         {/* Add Company - Only SYSTEM_ADMIN can access */}
         <Route

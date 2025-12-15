@@ -20,7 +20,7 @@ export const EMISSION_SOURCE_CONFIG = {
         ]
       },
       'mobile-combustion': {
-        label: 'Đốt cháy trực tiếp',
+        label: 'Đốt cháy di động',
         hasSourceName: true,
         sources: [
           { value: 'gasoline', label: 'Xăng', ghg: 'CO₂, CH₄, N₂O' },
