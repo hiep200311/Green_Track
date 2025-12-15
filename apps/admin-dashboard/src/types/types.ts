@@ -13,6 +13,7 @@ export interface InteractiveChartProps {
   id: string;
   yLabels?: string[];
   xLabels?: string[];
+  maxY?: number;
 }
 
 export interface BarData {

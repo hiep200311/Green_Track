@@ -1,0 +1,18 @@
+
+> green-track-monorepo@1.0.0 dev:api:direct
+> dotenv -e .env -- ts-node -r tsconfig-paths/register --project apps/api/tsconfig.app.json apps/api/src/main.ts
+
+[32m[Nest] 11544  - [39m16:27:17 12/12/2025 [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[31m[Nest] 11544  - [39m16:27:17 12/12/2025 [31m  ERROR[39m [38;5;3m[GoogleDocsService] [39m[31m❌ Failed to initialize Google API:[39m
+Service account key not found: D:\Company\GreenNew\google-service-account.json
+[31m[Nest] 11544  - [39m16:27:17 12/12/2025 [31m  ERROR[39m [38;5;3m[ExceptionHandler] [39mError: Service account key not found: D:\Company\GreenNew\google-service-account.json
+    at GoogleDocsService.initializeGoogleAPI [90m(D:\Company\GreenNew\[39mapps\api\src\app\report\services\google-docs.service.ts:35:15[90m)[39m
+    at new GoogleDocsService [90m(D:\Company\GreenNew\[39mapps\api\src\app\report\services\google-docs.service.ts:20:10[90m)[39m
+    at Injector.instantiateClass [90m(D:\Company\GreenNew\[39mnode_modules\[4m@nestjs\core[24m\injector\injector.js:418:19[90m)[39m
+    at callback [90m(D:\Company\GreenNew\[39mnode_modules\[4m@nestjs\core[24m\injector\injector.js:70:45[90m)[39m
+    at async Injector.resolveConstructorParams [90m(D:\Company\GreenNew\[39mnode_modules\[4m@nestjs\core[24m\injector\injector.js:170:24[90m)[39m
+    at async Injector.loadInstance [90m(D:\Company\GreenNew\[39mnode_modules\[4m@nestjs\core[24m\injector\injector.js:75:13[90m)[39m
+    at async Injector.loadProvider [90m(D:\Company\GreenNew\[39mnode_modules\[4m@nestjs\core[24m\injector\injector.js:103:9[90m)[39m
+    at async [90mD:\Company\GreenNew\[39mnode_modules\[4m@nestjs\core[24m\injector\instance-loader.js:56:13
+    at async Promise.all (index 8)
+    at async InstanceLoader.createInstancesOfProviders [90m(D:\Company\GreenNew\[39mnode_modules\[4m@nestjs\core[24m\injector\instance-loader.js:55:9[90m)[39m

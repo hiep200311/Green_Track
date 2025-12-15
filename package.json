@@ -8,7 +8,9 @@
     "libs/*"
   ],
   "scripts": {
+    "dev": "concurrently \"npm run dev:api:direct\" \"npm run dev:admin:vite\" --names \"API,WEB\" --prefix-colors \"blue,green\"",
     "dev:admin": "nx serve admin-dashboard",
+    "dev:admin:vite": "npm run dev --prefix apps/admin-dashboard",
     "dev:api": "nx serve api",
     "dev:api:direct": "dotenv -e .env -- ts-node -r tsconfig-paths/register --project apps/api/tsconfig.app.json apps/api/src/main.ts",
     "build:admin": "nx build admin-dashboard",
@@ -50,6 +52,7 @@
     "@typescript-eslint/eslint-plugin": "^7.16.0",
     "@typescript-eslint/parser": "^7.16.0",
     "@vitejs/plugin-react": "^5.1.2",
+    "concurrently": "^9.2.1",
     "copy-webpack-plugin": "^13.0.1",
     "dotenv-cli": "^11.0.0",
     "eslint": "^8.57.0",

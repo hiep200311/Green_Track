@@ -1,9 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   ScopeSummary,
   EmissionCategorySummary,
 } from '@/services/emissions.service';
 import { useDashboardContext } from '@/contexts/DashboardContext';
+import {
+  getDashboardMetrics,
+  DashboardMetrics,
+} from '@/services/dashboard.service';
 
 interface UseDashboardDataResult {
   facilities: any[];
@@ -22,12 +26,35 @@ interface UseDashboardDataResult {
     value: number;
     color: string;
   }[];
+  dashboardMetrics: DashboardMetrics | null;
   refresh: () => Promise<void>;
 }
 
 export const useDashboardData = (): UseDashboardDataResult => {
-  const { facilities, emissionSummaries, loading, error, refreshDashboard } =
-    useDashboardContext();
+  const {
+    facilities,
+    emissionSummaries,
+    loading: contextLoading,
+    error,
+    refreshDashboard,
+  } = useDashboardContext();
+
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMetrics = async () => {
+      try {
+        const data = await getDashboardMetrics();
+        setMetrics(data);
+      } catch (err) {
+        console.error('Failed to fetch dashboard metrics', err);
+      } finally {
+        setMetricsLoading(false);
+      }
+    };
+    fetchMetrics();
+  }, []);
 
   const totalEmissions = useMemo(
     () =>
@@ -90,12 +117,13 @@ export const useDashboardData = (): UseDashboardDataResult => {
   return {
     facilities,
     emissionSummaries,
-    loading,
+    loading: contextLoading || metricsLoading,
     error,
     totalEmissions,
     activeFacilities,
     scopeBreakdown,
     emissionSources,
+    dashboardMetrics: metrics,
     refresh: refreshDashboard,
   };
 };

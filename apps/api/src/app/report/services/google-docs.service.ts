@@ -28,11 +28,15 @@ export class GoogleDocsService {
       // Đọc service account key
       const keyFilePath = path.join(
         process.cwd(),
-        process.env.GOOGLE_SERVICE_ACCOUNT_KEY_PATH || 'google-service-account.json'
+        process.env.GOOGLE_SERVICE_ACCOUNT_KEY_PATH ||
+          'google-service-account.json',
       );
 
       if (!fs.existsSync(keyFilePath)) {
-        throw new Error(`Service account key not found: ${keyFilePath}`);
+        this.logger.warn(
+          `Service account key not found: ${keyFilePath}. Google Docs integration will be disabled.`,
+        );
+        return;
       }
 
       // Tạo GoogleAuth với service account
@@ -51,7 +55,7 @@ export class GoogleDocsService {
       this.logger.log('✅ Google API initialized successfully');
     } catch (error) {
       this.logger.error('❌ Failed to initialize Google API:', error.message);
-      throw error;
+      // throw error;
     }
   }
 
@@ -62,20 +66,20 @@ export class GoogleDocsService {
     rootFolderId: string,
     companyName: string,
     facilityName: string,
-    reportYear: number
+    reportYear: number,
   ): Promise<string> {
     try {
       // 1. Tạo/lấy folder Company
       const companyFolderId = await this.getOrCreateFolder(
         this.sanitizeFolderName(companyName),
-        rootFolderId
+        rootFolderId,
       );
       this.logger.log(`📁 Company folder: ${companyFolderId}`);
 
       // 2. Tạo/lấy folder Facility
       const facilityFolderId = await this.getOrCreateFolder(
         this.sanitizeFolderName(facilityName),
-        companyFolderId
+        companyFolderId,
       );
       this.logger.log(`📁 Facility folder: ${facilityFolderId}`);
 
@@ -83,7 +87,7 @@ export class GoogleDocsService {
       const yearFolderName = `Báo cáo năm ${reportYear}`;
       const yearFolderId = await this.getOrCreateFolder(
         yearFolderName,
-        facilityFolderId
+        facilityFolderId,
       );
       this.logger.log(`📁 Year folder: ${yearFolderId}`);
 
@@ -97,7 +101,10 @@ export class GoogleDocsService {
   /**
    * Tạo hoặc lấy folder theo tên
    */
-  private async getOrCreateFolder(folderName: string, parentFolderId: string): Promise<string> {
+  private async getOrCreateFolder(
+    folderName: string,
+    parentFolderId: string,
+  ): Promise<string> {
     try {
       // Tìm folder đã tồn tại
       const searchResponse = await this.drive.files.list({
@@ -125,7 +132,10 @@ export class GoogleDocsService {
       this.logger.log(`📁 Created folder: ${folderName}`);
       return createResponse.data.id;
     } catch (error) {
-      this.logger.error(`❌ Failed to get/create folder ${folderName}:`, error.message);
+      this.logger.error(
+        `❌ Failed to get/create folder ${folderName}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -148,10 +158,13 @@ export class GoogleDocsService {
     templateDocId: string,
     facilityName: string,
     reportYear: number,
-    outputFolderId: string
+    outputFolderId: string,
   ): Promise<string> {
     try {
-      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+      const timestamp = new Date()
+        .toISOString()
+        .replace(/[:.]/g, '-')
+        .slice(0, -5);
       const newFileName = `BaoCao_KNK_${facilityName}_${reportYear}_${timestamp}`;
 
       const response = await this.drive.files.copy({
@@ -178,7 +191,7 @@ export class GoogleDocsService {
    */
   async replacePlaceholders(
     docId: string,
-    placeholders: Record<string, any>
+    placeholders: Record<string, any>,
   ): Promise<void> {
     try {
       const requests = [];
@@ -218,7 +231,10 @@ export class GoogleDocsService {
   /**
    * Tìm vị trí của marker trong document
    */
-  async findMarkerPosition(docId: string, marker: string): Promise<number | null> {
+  async findMarkerPosition(
+    docId: string,
+    marker: string,
+  ): Promise<number | null> {
     try {
       const doc = await this.docs.documents.get({ documentId: docId });
       const content = doc.data.body.content;
@@ -226,7 +242,10 @@ export class GoogleDocsService {
       for (const element of content) {
         if (element.paragraph) {
           for (const textElement of element.paragraph.elements || []) {
-            if (textElement.textRun && textElement.textRun.content.includes(marker)) {
+            if (
+              textElement.textRun &&
+              textElement.textRun.content.includes(marker)
+            ) {
               return textElement.startIndex;
             }
           }
@@ -275,7 +294,7 @@ export class GoogleDocsService {
 
   /**
    * Insert table tại vị trí marker
-   * 
+   *
    * Chiến lược mới:
    * 1. Xóa marker và insert table
    * 2. Fetch document để lấy table structure tại vị trí vừa insert
@@ -285,7 +304,7 @@ export class GoogleDocsService {
     docId: string,
     marker: string,
     headers: string[],
-    rows: any[][]
+    rows: any[][],
   ): Promise<void> {
     try {
       // 1. Tìm vị trí marker
@@ -295,8 +314,12 @@ export class GoogleDocsService {
         return;
       }
 
-      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
-      this.logger.log(`📊 Creating table: ${headers.length} columns x ${rows.length + 1} rows`);
+      this.logger.log(
+        `📍 Found marker ${marker} at position ${markerPosition}`,
+      );
+      this.logger.log(
+        `📊 Creating table: ${headers.length} columns x ${rows.length + 1} rows`,
+      );
 
       // 2. Xóa marker và insert table trong 1 batch
       const createTableRequests = [
@@ -330,7 +353,10 @@ export class GoogleDocsService {
 
       // 3. Fetch document và tìm table tại vị trí vừa insert
       const doc = await this.docs.documents.get({ documentId: docId });
-      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+      const table = this.findTableAtPosition(
+        doc.data.body.content,
+        markerPosition,
+      );
 
       if (!table) {
         this.logger.warn('⚠️ Table not found after insertion');
@@ -342,7 +368,10 @@ export class GoogleDocsService {
 
       this.logger.log(`✅ Inserted table at ${marker} (${rows.length} rows)`);
     } catch (error) {
-      this.logger.error(`❌ Failed to insert table at ${marker}:`, error.message);
+      this.logger.error(
+        `❌ Failed to insert table at ${marker}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -359,7 +388,9 @@ export class GoogleDocsService {
     for (const element of content) {
       if (element.table) {
         const distance = Math.abs(element.startIndex - insertPosition);
-        this.logger.debug(`🔍 Table found at ${element.startIndex}, distance from ${insertPosition}: ${distance}`);
+        this.logger.debug(
+          `🔍 Table found at ${element.startIndex}, distance from ${insertPosition}: ${distance}`,
+        );
         // Table phải ở gần vị trí insert (trong khoảng 200 characters để đảm bảo tìm được)
         if (distance < closestDistance && distance < 200) {
           closestTable = element.table;
@@ -369,7 +400,9 @@ export class GoogleDocsService {
     }
 
     if (closestTable) {
-      this.logger.log(`✅ Found table at distance ${closestDistance} from position ${insertPosition}`);
+      this.logger.log(
+        `✅ Found table at distance ${closestDistance} from position ${insertPosition}`,
+      );
     } else {
       this.logger.warn(`⚠️ No table found near position ${insertPosition}`);
     }
@@ -385,7 +418,7 @@ export class GoogleDocsService {
     docId: string,
     table: any,
     headers: string[],
-    rows: any[][]
+    rows: any[][],
   ): Promise<void> {
     try {
       // Thu thập tất cả cells cần fill
@@ -468,7 +501,7 @@ export class GoogleDocsService {
   private async styleTableHeaders(
     docId: string,
     columnCount: number,
-    rowCount: number
+    rowCount: number,
   ): Promise<void> {
     try {
       // Fetch lại document để lấy index mới
@@ -528,10 +561,10 @@ export class GoogleDocsService {
 
   /**
    * Insert table với header grouping (cho Emission Sources, GHG Detail, etc.)
-   * 
+   *
    * Sử dụng cùng chiến lược như insertTableAtMarker:
    * - Insert từ cuối lên đầu để tránh index shift
-   * 
+   *
    * @param tableHeaders - Mảng header cho bảng (linh hoạt số cột)
    */
   async insertGroupedTable(
@@ -541,7 +574,7 @@ export class GoogleDocsService {
       header: string;
       rows: any[][];
     }>,
-    tableHeaders?: string[]
+    tableHeaders?: string[],
   ): Promise<void> {
     try {
       const markerPosition = await this.findMarkerPosition(docId, marker);
@@ -551,13 +584,25 @@ export class GoogleDocsService {
       }
 
       // Calculate total rows
-      const totalRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0); // +1 cho header của mỗi group
-      
-      // Sử dụng headers được truyền vào hoặc headers mặc định
-      const headers = tableHeaders || ['Phân loại', 'Nguồn phát thải', 'Hoạt động/thiết bị', 'GHG phát sinh'];
+      const totalRows = groups.reduce(
+        (sum, group) => sum + group.rows.length + 1,
+        0,
+      ); // +1 cho header của mỗi group
 
-      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
-      this.logger.log(`📊 Creating grouped table: ${headers.length} columns x ${totalRows + 1} rows`);
+      // Sử dụng headers được truyền vào hoặc headers mặc định
+      const headers = tableHeaders || [
+        'Phân loại',
+        'Nguồn phát thải',
+        'Hoạt động/thiết bị',
+        'GHG phát sinh',
+      ];
+
+      this.logger.log(
+        `📍 Found marker ${marker} at position ${markerPosition}`,
+      );
+      this.logger.log(
+        `📊 Creating grouped table: ${headers.length} columns x ${totalRows + 1} rows`,
+      );
 
       const requests = [
         // Xóa marker
@@ -588,7 +633,10 @@ export class GoogleDocsService {
 
       // Fetch document và tìm table tại vị trí vừa insert
       const doc = await this.docs.documents.get({ documentId: docId });
-      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+      const table = this.findTableAtPosition(
+        doc.data.body.content,
+        markerPosition,
+      );
 
       if (!table) {
         this.logger.warn('⚠️ Grouped table not found after insertion');
@@ -596,7 +644,13 @@ export class GoogleDocsService {
       }
 
       // Fill grouped data
-      await this.fillGroupedTableDataDirect(docId, table, headers, groups, totalRows + 1);
+      await this.fillGroupedTableDataDirect(
+        docId,
+        table,
+        headers,
+        groups,
+        totalRows + 1,
+      );
 
       this.logger.log(`✅ Inserted grouped table at ${marker}`);
     } catch (error) {
@@ -613,18 +667,21 @@ export class GoogleDocsService {
     marker: string,
     headers: string[],
     rows: any[][],
-    totalRow: any[]
+    totalRow: any[],
   ): Promise<void> {
     try {
       // Thêm row tổng cộng vào cuối
       const allRows = [...rows, totalRow];
-      
+
       // Sử dụng insertTableAtMarker với rows đã bao gồm total
       await this.insertTableAtMarker(docId, marker, headers, allRows);
-      
+
       // TODO: Style row tổng cộng (bold) nếu cần
     } catch (error) {
-      this.logger.error(`❌ Failed to insert table with total row at ${marker}:`, error.message);
+      this.logger.error(
+        `❌ Failed to insert table with total row at ${marker}:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -637,7 +694,7 @@ export class GoogleDocsService {
     table: any,
     tableHeaders: string[],
     groups: Array<{ header: string; rows: any[][] }>,
-    expectedRowCount: number
+    expectedRowCount: number,
   ): Promise<void> {
     try {
       // Thu thập tất cả cells cần fill
@@ -744,7 +801,12 @@ export class GoogleDocsService {
       });
 
       // Style headers và group headers
-      await this.styleGroupedTableHeaders(docId, tableHeaders.length, expectedRowCount, groups);
+      await this.styleGroupedTableHeaders(
+        docId,
+        tableHeaders.length,
+        expectedRowCount,
+        groups,
+      );
 
       this.logger.log(`✅ Filled ${cells.length} cells in grouped table`);
     } catch (error) {
@@ -760,7 +822,7 @@ export class GoogleDocsService {
     docId: string,
     columnCount: number,
     rowCount: number,
-    groups: Array<{ header: string; rows: any[][] }>
+    groups: Array<{ header: string; rows: any[][] }>,
   ): Promise<void> {
     try {
       // Fetch lại document để lấy index mới
@@ -816,9 +878,15 @@ export class GoogleDocsService {
           const firstCell = groupRow.tableCells[0];
           if (firstCell && firstCell.content) {
             for (const contentElement of firstCell.content) {
-              if (contentElement.paragraph && contentElement.paragraph.elements) {
+              if (
+                contentElement.paragraph &&
+                contentElement.paragraph.elements
+              ) {
                 for (const textElement of contentElement.paragraph.elements) {
-                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                  if (
+                    textElement.textRun &&
+                    textElement.textRun.content.trim()
+                  ) {
                     styleRequests.push({
                       updateTextStyle: {
                         range: {
@@ -828,7 +896,9 @@ export class GoogleDocsService {
                         textStyle: {
                           bold: true,
                           backgroundColor: {
-                            color: { rgbColor: { red: 0.88, green: 0.88, blue: 0.88 } },
+                            color: {
+                              rgbColor: { red: 0.88, green: 0.88, blue: 0.88 },
+                            },
                           },
                         },
                         fields: 'bold,backgroundColor',
@@ -855,7 +925,10 @@ export class GoogleDocsService {
         }
       }
     } catch (error) {
-      this.logger.warn('⚠️ Failed to style grouped table headers:', error.message);
+      this.logger.warn(
+        '⚠️ Failed to style grouped table headers:',
+        error.message,
+      );
     }
   }
 
@@ -868,7 +941,7 @@ export class GoogleDocsService {
     docId: string,
     marker: string,
     imageUrl: string,
-    targetFolderId?: string
+    targetFolderId?: string,
   ): Promise<void> {
     try {
       const markerPosition = await this.findMarkerPosition(docId, marker);
@@ -879,8 +952,10 @@ export class GoogleDocsService {
 
       // Convert relative URL to absolute URL
       const absoluteImageUrl = this.convertToAbsoluteUrl(imageUrl);
-      this.logger.log(`📷 Processing image: ${imageUrl} -> ${absoluteImageUrl}`);
-      
+      this.logger.log(
+        `📷 Processing image: ${imageUrl} -> ${absoluteImageUrl}`,
+      );
+
       let finalImageUrl: string | null = null;
 
       // BẮT BUỘC phải download và upload lên Drive
@@ -888,36 +963,39 @@ export class GoogleDocsService {
       try {
         const axios = require('axios');
         const { Readable } = require('stream');
-        
+
         // Download image từ absolute URL
         this.logger.log(`⬇️ Downloading image from: ${absoluteImageUrl}`);
-        const response = await axios.get(absoluteImageUrl, { 
+        const response = await axios.get(absoluteImageUrl, {
           responseType: 'arraybuffer',
           timeout: 15000,
           validateStatus: (status: number) => status === 200,
           maxRedirects: 5,
         });
-        
+
         const imageBuffer = Buffer.from(response.data);
         this.logger.log(`✅ Downloaded ${imageBuffer.length} bytes`);
-        
+
         // Detect file extension from URL or content-type
         const contentType = response.headers['content-type'] || 'image/jpeg';
         const ext = this.getImageExtension(absoluteImageUrl, contentType);
         const fileName = `report_image_${Date.now()}.${ext}`;
-        
+
         // Convert Buffer to Readable Stream (required by Google Drive API)
         const bufferStream = new Readable();
         bufferStream.push(imageBuffer);
         bufferStream.push(null); // End of stream
-        
+
         // Upload image to Drive - sử dụng targetFolderId nếu có, nếu không thì dùng output folder
-        const uploadFolderId = targetFolderId || process.env.GOOGLE_DRIVE_OUTPUT_FOLDER_ID;
+        const uploadFolderId =
+          targetFolderId || process.env.GOOGLE_DRIVE_OUTPUT_FOLDER_ID;
         if (!uploadFolderId) {
           throw new Error('No folder ID available for image upload');
         }
-        
-        this.logger.log(`⬆️ Uploading to Drive folder ${uploadFolderId} as: ${fileName}`);
+
+        this.logger.log(
+          `⬆️ Uploading to Drive folder ${uploadFolderId} as: ${fileName}`,
+        );
         const driveFile = await this.drive.files.create({
           requestBody: {
             name: fileName,
@@ -928,7 +1006,7 @@ export class GoogleDocsService {
             body: bufferStream,
           },
           fields: 'id, name',
-          supportsAllDrives: true,  // Support Shared Drives
+          supportsAllDrives: true, // Support Shared Drives
         });
 
         this.logger.log(`✅ Drive file created: ${driveFile.data.id}`);
@@ -940,21 +1018,26 @@ export class GoogleDocsService {
             role: 'reader',
             type: 'anyone',
           },
-          supportsAllDrives: true,  // Support Shared Drives
+          supportsAllDrives: true, // Support Shared Drives
         });
 
         // Get public URL from Drive
         finalImageUrl = `https://drive.google.com/uc?export=view&id=${driveFile.data.id}`;
         this.logger.log(`✅ Image uploaded to Drive: ${finalImageUrl}`);
-        
       } catch (uploadError) {
-        this.logger.error(`❌ Failed to upload image to Drive: ${uploadError.message}`);
+        this.logger.error(
+          `❌ Failed to upload image to Drive: ${uploadError.message}`,
+        );
         if (uploadError.response) {
-          this.logger.error(`HTTP ${uploadError.response.status}: ${uploadError.response.statusText}`);
+          this.logger.error(
+            `HTTP ${uploadError.response.status}: ${uploadError.response.statusText}`,
+          );
         }
         // Nếu không upload được lên Drive → SKIP image này, không insert
-        this.logger.warn(`⚠️ Skipping image insertion for ${marker} - cannot upload to Drive`);
-        
+        this.logger.warn(
+          `⚠️ Skipping image insertion for ${marker} - cannot upload to Drive`,
+        );
+
         // Xóa marker để không bị lỗi template
         await this.removeMarker(docId, marker);
         return;
@@ -1005,9 +1088,15 @@ export class GoogleDocsService {
 
       this.logger.log(`✅ Inserted image at ${marker}`);
     } catch (error) {
-      this.logger.error(`❌ Failed to insert image at ${marker}:`, error.message);
+      this.logger.error(
+        `❌ Failed to insert image at ${marker}:`,
+        error.message,
+      );
       if (error.response?.data) {
-        this.logger.error(`API Error details:`, JSON.stringify(error.response.data, null, 2));
+        this.logger.error(
+          `API Error details:`,
+          JSON.stringify(error.response.data, null, 2),
+        );
       }
       throw error; // Throw để caller biết có lỗi
     }
@@ -1035,18 +1124,18 @@ export class GoogleDocsService {
   private convertToAbsoluteUrl(url: string): string {
     if (!url) return url;
     const trimmed = url.trim();
-    
+
     // Already absolute
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       return trimmed;
     }
-    
+
     // Relative path - convert to absolute
     if (trimmed.startsWith('/')) {
       const apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3000';
       return `${apiBaseUrl}${trimmed}`;
     }
-    
+
     return trimmed;
   }
 
@@ -1059,7 +1148,7 @@ export class GoogleDocsService {
     if (urlMatch) {
       return urlMatch[1].toLowerCase();
     }
-    
+
     // Get from content-type
     const typeMap: Record<string, string> = {
       'image/jpeg': 'jpg',
@@ -1069,7 +1158,7 @@ export class GoogleDocsService {
       'image/webp': 'webp',
       'image/bmp': 'bmp',
     };
-    
+
     return typeMap[contentType.toLowerCase()] || 'jpg';
   }
 
@@ -1083,7 +1172,11 @@ export class GoogleDocsService {
   /**
    * Share document với user
    */
-  async shareDocument(docId: string, email: string, role: 'reader' | 'writer' = 'reader'): Promise<void> {
+  async shareDocument(
+    docId: string,
+    email: string,
+    role: 'reader' | 'writer' = 'reader',
+  ): Promise<void> {
     try {
       await this.drive.permissions.create({
         fileId: docId,
@@ -1107,7 +1200,7 @@ export class GoogleDocsService {
   async exportDocAsPDF(
     docId: string,
     fileName: string,
-    outputFolderId: string
+    outputFolderId: string,
   ): Promise<{ fileId: string; downloadUrl: string }> {
     try {
       this.logger.log(`📥 Exporting document ${docId} as PDF...`);
@@ -1119,7 +1212,7 @@ export class GoogleDocsService {
           mimeType: 'application/pdf',
           supportsAllDrives: true,
         },
-        { responseType: 'stream' }
+        { responseType: 'stream' },
       );
 
       // 2. Buffer the PDF stream
@@ -1182,7 +1275,7 @@ export class GoogleDocsService {
   async exportDocAsDOCX(
     docId: string,
     fileName: string,
-    outputFolderId: string
+    outputFolderId: string,
   ): Promise<{ fileId: string; downloadUrl: string }> {
     try {
       this.logger.log(`📥 Exporting document ${docId} as DOCX...`);
@@ -1191,10 +1284,11 @@ export class GoogleDocsService {
       const response = await this.drive.files.export(
         {
           fileId: docId,
-          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          mimeType:
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           supportsAllDrives: true,
         },
-        { responseType: 'stream' }
+        { responseType: 'stream' },
       );
 
       // 2. Buffer the DOCX stream
@@ -1214,10 +1308,12 @@ export class GoogleDocsService {
         requestBody: {
           name: `${fileName}.docx`,
           parents: [outputFolderId],
-          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          mimeType:
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         },
         media: {
-          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          mimeType:
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           body: require('stream').Readable.from(docxBuffer),
         },
         fields: 'id, webViewLink, webContentLink',
@@ -1257,8 +1353,10 @@ export class GoogleDocsService {
    */
   async grantEditorPermission(docId: string, userEmail: string): Promise<void> {
     try {
-      this.logger.log(`🔑 Granting editor permission to ${userEmail} for doc ${docId}`);
-      
+      this.logger.log(
+        `🔑 Granting editor permission to ${userEmail} for doc ${docId}`,
+      );
+
       await this.drive.permissions.create({
         fileId: docId,
         requestBody: {
@@ -1272,7 +1370,10 @@ export class GoogleDocsService {
 
       this.logger.log(`✅ Editor permission granted to ${userEmail}`);
     } catch (error) {
-      this.logger.error(`❌ Failed to grant editor permission to ${userEmail}:`, error.message);
+      this.logger.error(
+        `❌ Failed to grant editor permission to ${userEmail}:`,
+        error.message,
+      );
       // Don't throw - continue even if permission fails
       // The doc is still accessible via link
     }
@@ -1317,10 +1418,13 @@ export class GoogleDocsService {
   /**
    * Delete old files from folder (keep only N most recent)
    */
-  async cleanupOldFiles(folderId: string, keepCount: number = 10): Promise<number> {
+  async cleanupOldFiles(
+    folderId: string,
+    keepCount: number = 10,
+  ): Promise<number> {
     try {
       this.logger.log(`🧹 Starting cleanup of folder: ${folderId}`);
-      
+
       const files = await this.listFilesInFolder(folderId);
       this.logger.log(`Found ${files.length} files`);
 
@@ -1335,7 +1439,10 @@ export class GoogleDocsService {
 
       for (const file of filesToDelete) {
         try {
-          await this.drive.files.delete({ fileId: file.id, supportsAllDrives: true });
+          await this.drive.files.delete({
+            fileId: file.id,
+            supportsAllDrives: true,
+          });
           deletedCount++;
           this.logger.log(`🗑️ Deleted: ${file.name}`);
         } catch (error) {
@@ -1357,13 +1464,16 @@ export class GoogleDocsService {
   async deleteAllFilesInFolder(folderId: string): Promise<number> {
     try {
       this.logger.log(`🧹 Deleting all files in folder: ${folderId}`);
-      
+
       const files = await this.listFilesInFolder(folderId);
       let deletedCount = 0;
 
       for (const file of files) {
         try {
-          await this.drive.files.delete({ fileId: file.id, supportsAllDrives: true });
+          await this.drive.files.delete({
+            fileId: file.id,
+            supportsAllDrives: true,
+          });
           deletedCount++;
           this.logger.log(`🗑️ Deleted: ${file.name}`);
         } catch (error) {
@@ -1396,7 +1506,7 @@ export class GoogleDocsService {
 
   /**
    * Insert grouped table với merge cells cho group headers
-   * 
+   *
    * Đây là phiên bản cải tiến cho bảng EMISSION_SOURCES (Hình 1)
    * - Merge cells cho group header row
    * - Merge vertical cells cho cột "Phân loại" nếu giống nhau
@@ -1408,7 +1518,7 @@ export class GoogleDocsService {
       header: string;
       rows: any[][];
     }>,
-    tableHeaders: string[]
+    tableHeaders: string[],
   ): Promise<void> {
     try {
       const markerPosition = await this.findMarkerPosition(docId, marker);
@@ -1418,11 +1528,18 @@ export class GoogleDocsService {
       }
 
       // Calculate total rows
-      const totalRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0); // +1 cho header của mỗi group
+      const totalRows = groups.reduce(
+        (sum, group) => sum + group.rows.length + 1,
+        0,
+      ); // +1 cho header của mỗi group
       const columnCount = tableHeaders.length;
 
-      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
-      this.logger.log(`📊 Creating grouped table with merge: ${columnCount} columns x ${totalRows + 1} rows`);
+      this.logger.log(
+        `📍 Found marker ${marker} at position ${markerPosition}`,
+      );
+      this.logger.log(
+        `📊 Creating grouped table with merge: ${columnCount} columns x ${totalRows + 1} rows`,
+      );
 
       const requests = [
         // Xóa marker
@@ -1453,7 +1570,10 @@ export class GoogleDocsService {
 
       // Fetch document và tìm table tại vị trí vừa insert
       const doc = await this.docs.documents.get({ documentId: docId });
-      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+      const table = this.findTableAtPosition(
+        doc.data.body.content,
+        markerPosition,
+      );
 
       if (!table) {
         this.logger.warn('⚠️ Grouped table not found after insertion');
@@ -1461,14 +1581,28 @@ export class GoogleDocsService {
       }
 
       // Fill grouped data (không merge vertical cells cho giờ)
-      await this.fillGroupedTableDataDirect(docId, table, tableHeaders, groups, totalRows + 1);
+      await this.fillGroupedTableDataDirect(
+        docId,
+        table,
+        tableHeaders,
+        groups,
+        totalRows + 1,
+      );
 
       // Merge group header cells
-      await this.mergeGroupHeaderCells(docId, marker, tableHeaders.length, groups);
+      await this.mergeGroupHeaderCells(
+        docId,
+        marker,
+        tableHeaders.length,
+        groups,
+      );
 
       this.logger.log(`✅ Inserted grouped table with merge at ${marker}`);
     } catch (error) {
-      this.logger.error(`❌ Failed to insert grouped table with merge:`, error.message);
+      this.logger.error(
+        `❌ Failed to insert grouped table with merge:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -1480,7 +1614,7 @@ export class GoogleDocsService {
     docId: string,
     marker: string,
     columnCount: number,
-    groups: Array<{ header: string; rows: any[][] }>
+    groups: Array<{ header: string; rows: any[][] }>,
   ): Promise<void> {
     try {
       // Fetch document mới nhất
@@ -1488,7 +1622,8 @@ export class GoogleDocsService {
       const content = doc.data.body.content;
 
       // Tìm table (phải tìm dựa trên kích thước đúng)
-      const totalRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0) + 1;
+      const totalRows =
+        groups.reduce((sum, group) => sum + group.rows.length + 1, 0) + 1;
       let targetTable = null;
       let tableStartIndex = 0;
 
@@ -1546,7 +1681,7 @@ export class GoogleDocsService {
 
   /**
    * Insert table với 2 row headers (cho GHG_DETAIL - Hình 2, GHG_DETAIL_SCOPE1 - Hình 5)
-   * 
+   *
    * Cấu trúc:
    * - Row 1: Header chính với một số cột merge
    * - Row 2: Sub-headers
@@ -1560,7 +1695,7 @@ export class GoogleDocsService {
     groups: Array<{
       header: string;
       rows: any[][];
-    }>
+    }>,
   ): Promise<void> {
     try {
       const markerPosition = await this.findMarkerPosition(docId, marker);
@@ -1571,11 +1706,18 @@ export class GoogleDocsService {
 
       // Calculate dimensions
       const columnCount = headerRow2.length;
-      const totalDataRows = groups.reduce((sum, group) => sum + group.rows.length + 1, 0); // +1 cho header của mỗi group
+      const totalDataRows = groups.reduce(
+        (sum, group) => sum + group.rows.length + 1,
+        0,
+      ); // +1 cho header của mỗi group
       const totalRows = 2 + totalDataRows; // 2 header rows + data
 
-      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
-      this.logger.log(`📊 Creating table with 2-row header: ${columnCount} columns x ${totalRows} rows`);
+      this.logger.log(
+        `📍 Found marker ${marker} at position ${markerPosition}`,
+      );
+      this.logger.log(
+        `📊 Creating table with 2-row header: ${columnCount} columns x ${totalRows} rows`,
+      );
 
       const requests = [
         // Xóa marker
@@ -1606,7 +1748,10 @@ export class GoogleDocsService {
 
       // Fetch document và tìm table
       const doc = await this.docs.documents.get({ documentId: docId });
-      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+      const table = this.findTableAtPosition(
+        doc.data.body.content,
+        markerPosition,
+      );
 
       if (!table) {
         this.logger.warn('⚠️ Table not found after insertion');
@@ -1614,14 +1759,30 @@ export class GoogleDocsService {
       }
 
       // Fill data
-      await this.fillTwoRowHeaderTableData(docId, table, headerRow1, headerRow2, groups, totalRows);
+      await this.fillTwoRowHeaderTableData(
+        docId,
+        table,
+        headerRow1,
+        headerRow2,
+        groups,
+        totalRows,
+      );
 
       // Merge cells
-      await this.mergeTwoRowHeaderCells(docId, columnCount, totalRows, headerRow1, groups);
+      await this.mergeTwoRowHeaderCells(
+        docId,
+        columnCount,
+        totalRows,
+        headerRow1,
+        groups,
+      );
 
       this.logger.log(`✅ Inserted table with 2-row header at ${marker}`);
     } catch (error) {
-      this.logger.error(`❌ Failed to insert table with 2-row header:`, error.message);
+      this.logger.error(
+        `❌ Failed to insert table with 2-row header:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -1635,7 +1796,7 @@ export class GoogleDocsService {
     headerRow1: Array<{ text: string; colspan: number }>,
     headerRow2: string[],
     groups: Array<{ header: string; rows: any[][] }>,
-    totalRows: number
+    totalRows: number,
   ): Promise<void> {
     try {
       const cells: Array<{
@@ -1754,7 +1915,7 @@ export class GoogleDocsService {
     columnCount: number,
     totalRows: number,
     headerRow1: Array<{ text: string; colspan: number }>,
-    groups: Array<{ header: string; rows: any[][] }>
+    groups: Array<{ header: string; rows: any[][] }>,
   ): Promise<void> {
     try {
       // Fetch document mới nhất
@@ -1847,7 +2008,7 @@ export class GoogleDocsService {
     docId: string,
     columnCount: number,
     totalRows: number,
-    groups: Array<{ header: string; rows: any[][] }>
+    groups: Array<{ header: string; rows: any[][] }>,
   ): Promise<void> {
     try {
       const doc = await this.docs.documents.get({ documentId: docId });
@@ -1874,9 +2035,15 @@ export class GoogleDocsService {
         for (const cell of headerRow.tableCells) {
           if (cell && cell.content) {
             for (const contentElement of cell.content) {
-              if (contentElement.paragraph && contentElement.paragraph.elements) {
+              if (
+                contentElement.paragraph &&
+                contentElement.paragraph.elements
+              ) {
                 for (const textElement of contentElement.paragraph.elements) {
-                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                  if (
+                    textElement.textRun &&
+                    textElement.textRun.content.trim()
+                  ) {
                     styleRequests.push({
                       updateTextStyle: {
                         range: {
@@ -1903,9 +2070,15 @@ export class GoogleDocsService {
           const firstCell = groupRow.tableCells[0];
           if (firstCell && firstCell.content) {
             for (const contentElement of firstCell.content) {
-              if (contentElement.paragraph && contentElement.paragraph.elements) {
+              if (
+                contentElement.paragraph &&
+                contentElement.paragraph.elements
+              ) {
                 for (const textElement of contentElement.paragraph.elements) {
-                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                  if (
+                    textElement.textRun &&
+                    textElement.textRun.content.trim()
+                  ) {
                     styleRequests.push({
                       updateTextStyle: {
                         range: {
@@ -1948,7 +2121,7 @@ export class GoogleDocsService {
     marker: string,
     headerRow1: Array<{ text: string; colspan: number }>,
     headerRow2: string[],
-    rows: any[][]
+    rows: any[][],
   ): Promise<void> {
     try {
       const markerPosition = await this.findMarkerPosition(docId, marker);
@@ -1960,8 +2133,12 @@ export class GoogleDocsService {
       const columnCount = headerRow2.length;
       const totalRows = 2 + rows.length; // 2 header rows + data rows
 
-      this.logger.log(`📍 Found marker ${marker} at position ${markerPosition}`);
-      this.logger.log(`📊 Creating simple table with 2-row header: ${columnCount} columns x ${totalRows} rows`);
+      this.logger.log(
+        `📍 Found marker ${marker} at position ${markerPosition}`,
+      );
+      this.logger.log(
+        `📊 Creating simple table with 2-row header: ${columnCount} columns x ${totalRows} rows`,
+      );
 
       const requests = [
         {
@@ -1988,7 +2165,10 @@ export class GoogleDocsService {
 
       // Fetch table
       const doc = await this.docs.documents.get({ documentId: docId });
-      const table = this.findTableAtPosition(doc.data.body.content, markerPosition);
+      const table = this.findTableAtPosition(
+        doc.data.body.content,
+        markerPosition,
+      );
 
       if (!table) {
         this.logger.warn('⚠️ Table not found after insertion');
@@ -1996,14 +2176,30 @@ export class GoogleDocsService {
       }
 
       // Fill data
-      await this.fillSimpleTwoRowHeaderTableData(docId, table, headerRow1, headerRow2, rows);
+      await this.fillSimpleTwoRowHeaderTableData(
+        docId,
+        table,
+        headerRow1,
+        headerRow2,
+        rows,
+      );
 
       // Merge header cells
-      await this.mergeSimpleTwoRowHeaderCells(docId, columnCount, totalRows, headerRow1);
+      await this.mergeSimpleTwoRowHeaderCells(
+        docId,
+        columnCount,
+        totalRows,
+        headerRow1,
+      );
 
-      this.logger.log(`✅ Inserted simple table with 2-row header at ${marker}`);
+      this.logger.log(
+        `✅ Inserted simple table with 2-row header at ${marker}`,
+      );
     } catch (error) {
-      this.logger.error(`❌ Failed to insert simple table with 2-row header:`, error.message);
+      this.logger.error(
+        `❌ Failed to insert simple table with 2-row header:`,
+        error.message,
+      );
       throw error;
     }
   }
@@ -2016,10 +2212,14 @@ export class GoogleDocsService {
     table: any,
     headerRow1: Array<{ text: string; colspan: number }>,
     headerRow2: string[],
-    rows: any[][]
+    rows: any[][],
   ): Promise<void> {
     try {
-      const cells: Array<{ startIndex: number; text: string; isHeader: boolean }> = [];
+      const cells: Array<{
+        startIndex: number;
+        text: string;
+        isHeader: boolean;
+      }> = [];
 
       // Row 0: Header row 1
       let colIdx = 0;
@@ -2089,7 +2289,10 @@ export class GoogleDocsService {
 
       this.logger.log(`✅ Filled ${cells.length} cells`);
     } catch (error) {
-      this.logger.error('❌ Failed to fill simple 2-row header table:', error.message);
+      this.logger.error(
+        '❌ Failed to fill simple 2-row header table:',
+        error.message,
+      );
       throw error;
     }
   }
@@ -2101,7 +2304,7 @@ export class GoogleDocsService {
     docId: string,
     columnCount: number,
     totalRows: number,
-    headerRow1: Array<{ text: string; colspan: number }>
+    headerRow1: Array<{ text: string; colspan: number }>,
   ): Promise<void> {
     try {
       const doc = await this.docs.documents.get({ documentId: docId });
@@ -2150,7 +2353,10 @@ export class GoogleDocsService {
       // Style header rows
       await this.styleSimpleTwoRowHeaderTable(docId, columnCount, totalRows);
     } catch (error) {
-      this.logger.warn('⚠️ Failed to merge simple 2-row header cells:', error.message);
+      this.logger.warn(
+        '⚠️ Failed to merge simple 2-row header cells:',
+        error.message,
+      );
     }
   }
 
@@ -2160,7 +2366,7 @@ export class GoogleDocsService {
   private async styleSimpleTwoRowHeaderTable(
     docId: string,
     columnCount: number,
-    totalRows: number
+    totalRows: number,
   ): Promise<void> {
     try {
       const doc = await this.docs.documents.get({ documentId: docId });
@@ -2186,9 +2392,15 @@ export class GoogleDocsService {
         for (const cell of headerRow.tableCells) {
           if (cell && cell.content) {
             for (const contentElement of cell.content) {
-              if (contentElement.paragraph && contentElement.paragraph.elements) {
+              if (
+                contentElement.paragraph &&
+                contentElement.paragraph.elements
+              ) {
                 for (const textElement of contentElement.paragraph.elements) {
-                  if (textElement.textRun && textElement.textRun.content.trim()) {
+                  if (
+                    textElement.textRun &&
+                    textElement.textRun.content.trim()
+                  ) {
                     styleRequests.push({
                       updateTextStyle: {
                         range: {
@@ -2214,7 +2426,10 @@ export class GoogleDocsService {
         });
       }
     } catch (error) {
-      this.logger.warn('⚠️ Failed to style simple 2-row header table:', error.message);
+      this.logger.warn(
+        '⚠️ Failed to style simple 2-row header table:',
+        error.message,
+      );
     }
   }
 }

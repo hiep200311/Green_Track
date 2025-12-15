@@ -13,6 +13,7 @@ export const InteractiveLineChart: React.FC<InteractiveChartProps> = ({
   id,
   yLabels = ['100', '75', '50', '25', '0'],
   xLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Sep', 'Dec'],
+  maxY,
 }) => {
   const [hoveredPoint, setHoveredPoint] = useState<Point | null>(null);
   const width = 300;
@@ -21,7 +22,7 @@ export const InteractiveLineChart: React.FC<InteractiveChartProps> = ({
 
   const points: Point[] = useMemo(() => {
     if (!data.length) return [];
-    const maxVal = Math.max(...data, 100);
+    const maxVal = maxY ?? Math.max(...data, 100);
     const stepX = width / (data.length - 1);
 
     return data.map((val, index) => ({
@@ -274,9 +275,12 @@ export const InteractiveDonutChart: React.FC<DonutChartProps> = ({
   const [hoveredSlice, setHoveredSlice] = useState<Slice | null>(null);
 
   return (
-    <div className="flex flex-col xl:flex-row items-center gap-6 h-full justify-center">
-      <div className="relative w-32 h-32 xl:w-40 xl:h-40 flex-shrink-0">
-        <svg viewBox="0 0 40 40" className="w-full h-full transform -rotate-90">
+    <div className="flex flex-col items-center gap-8 w-full">
+      <div className="relative w-40 h-40 flex-shrink-0">
+        <svg
+          viewBox="-2 -2 44 44"
+          className="w-full h-full transform -rotate-90"
+        >
           {normalizedData.map((slice, i) => {
             const strokeDasharray = `${(slice.percentage / 100) * circumference} ${circumference}`;
             const strokeDashoffset = -(
@@ -309,7 +313,7 @@ export const InteractiveDonutChart: React.FC<DonutChartProps> = ({
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
           {hoveredSlice ? (
             <>
-              <span className="text-lg font-bold text-slate-900">
+              <span className="text-xl font-bold text-slate-900">
                 {hoveredSlice.value.toLocaleString()}
               </span>
               <span className="text-[10px] text-slate-500 font-medium text-center px-1 truncate w-full">
@@ -318,7 +322,7 @@ export const InteractiveDonutChart: React.FC<DonutChartProps> = ({
             </>
           ) : (
             <>
-              <span className="text-lg font-bold text-slate-900">
+              <span className="text-xl font-bold text-slate-900">
                 {totalValue > 1000
                   ? `${(totalValue / 1000).toFixed(1)}k`
                   : totalValue}
@@ -329,31 +333,33 @@ export const InteractiveDonutChart: React.FC<DonutChartProps> = ({
         </div>
       </div>
 
-      {/* Legend - Stacked nicely */}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 w-full xl:w-auto">
+      {/* Legend - Detailed Grid Layout (Bottom) */}
+      <div className="w-full grid grid-cols-2 gap-x-4 gap-y-4 px-2">
         {data.map((item, i) => (
           <div
             key={i}
-            className={`flex items-center gap-2 text-xs p-1.5 rounded transition-colors ${hoveredSlice === item ? 'bg-slate-50' : ''}`}
+            className={`flex items-center gap-3 p-2 rounded-lg transition-colors cursor-pointer hover:bg-slate-50 ${
+              hoveredSlice === item ? 'bg-slate-50' : ''
+            }`}
             onMouseEnter={() => setHoveredSlice(item)}
             onMouseLeave={() => setHoveredSlice(null)}
           >
+            {/* Dot */}
             <div
-              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+              className="w-3 h-3 rounded-full shadow-sm mt-0.5"
               style={{ backgroundColor: item.color }}
             ></div>
-            <div className="flex flex-col">
-              <span className="text-slate-500 font-medium truncate max-w-[80px]">
-                {item.label}
-              </span>
-              <span className="font-bold text-slate-800">
-                {/* Calculate percentage for display or show value */}
-                {totalValue > 0
-                  ? Math.round((item.value / totalValue) * 100)
-                  : 0}
-                %
-              </span>
-            </div>
+
+            {/* Label */}
+            <span className="text-sm font-semibold text-slate-600 whitespace-nowrap">
+              {item.label}
+            </span>
+
+            {/* Value */}
+            <span className="text-sm font-extrabold text-slate-900">
+              {totalValue > 0 ? Math.round((item.value / totalValue) * 100) : 0}
+              %
+            </span>
           </div>
         ))}
       </div>
