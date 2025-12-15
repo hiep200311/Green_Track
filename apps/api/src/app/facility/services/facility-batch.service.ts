@@ -96,7 +96,7 @@ export interface CompleteFacilityDto {
       sortOrder: number;
       productName: string;
       unit: string;
-      quantity: number;
+      outputAmount: number;
     }>;
 
     // Carbon Sinks (Bể hấp thụ KNK)
@@ -178,7 +178,7 @@ export class FacilityBatchService {
     private uploadService: UploadService,
     private scope1Calculation: Scope1EmissionCalculationService,
     private scope2Calculation: Scope2EmissionCalculationService,
-    private uncertaintyService: UncertaintyService
+    private uncertaintyService: UncertaintyService,
   ) {}
 
   async createCompleteFacility(dto: CompleteFacilityDto) {
@@ -291,12 +291,12 @@ export class FacilityBatchService {
             : undefined,
           boundaryMethod: dto.reportData.reportScale.boundaryMethod,
           projectLocation: dto.reportData.reportScale.projectLocation,
-          emissionBoundaryDesc:
-            dto.reportData.reportScale.emissionBoundaryDesc,
+          emissionBoundaryDesc: dto.reportData.reportScale.emissionBoundaryDesc,
           laborCount: dto.reportData.reportScale.laborCount,
           work_hours_per_shift: dto.reportData.reportScale.workHoursPerShift,
           shifts_per_day: dto.reportData.reportScale.shiftsPerDay,
-          working_days_per_month: dto.reportData.reportScale.workingDaysPerMonth,
+          working_days_per_month:
+            dto.reportData.reportScale.workingDaysPerMonth,
           orgChartImageUrl: dto.reportData.reportScale.orgChartImageUrl,
           designCapacity: dto.reportData.reportScale.designCapacity,
           initialCharterCapital: dto.reportData.reportScale
@@ -307,14 +307,17 @@ export class FacilityBatchService {
       });
 
       // 9a. Create Product Outputs
-      if (dto.reportData.productOutputs && dto.reportData.productOutputs.length > 0) {
+      if (
+        dto.reportData.productOutputs &&
+        dto.reportData.productOutputs.length > 0
+      ) {
         await tx.scaleProductOutput.createMany({
           data: dto.reportData.productOutputs.map((item) => ({
             reportScaleId: reportScale.id,
             sortOrder: item.sortOrder,
             productName: item.productName,
             unit: item.unit,
-            quantity: new Decimal(item.quantity),
+            outputAmount: new Decimal(item.outputAmount),
           })),
         });
       }
@@ -326,7 +329,7 @@ export class FacilityBatchService {
             const absorptionFactor = item.absorptionFactor ?? 2.0;
             const absorptionTCo2 = item.areaHa * absorptionFactor;
             const isDisplayed = item.isDisplayed ?? true;
-            
+
             return {
               reportScaleId: reportScale.id,
               areaHa: new Decimal(item.areaHa),
@@ -370,7 +373,7 @@ export class FacilityBatchService {
               efN2o: factor.efN2o.toNumber(),
               gwpCh4: (factor.gwpCh4 || new Decimal(27.9)).toNumber(),
               gwpN2o: (factor.gwpN2o || new Decimal(273)).toNumber(),
-            }
+            },
           );
 
           await tx.scope1StationaryCombustion.create({
@@ -415,7 +418,7 @@ export class FacilityBatchService {
               efN2o: factor.efN2o.toNumber(),
               gwpCh4: (factor.gwpCh4 || new Decimal(27.9)).toNumber(),
               gwpN2o: (factor.gwpN2o || new Decimal(273)).toNumber(),
-            }
+            },
           );
 
           await tx.scope1MobileCombustion.create({
@@ -456,7 +459,7 @@ export class FacilityBatchService {
             this.scope1Calculation.calculateRefrigerantLeakage(
               new Decimal(item.rechargeAmount),
               factor.gwp,
-              factor.hscd
+              factor.hscd,
             );
 
           await tx.scope1RefrigerantLeakage.create({
@@ -491,7 +494,7 @@ export class FacilityBatchService {
               item.workingDays,
               item.employeeCount,
               factor.waterPerEmpDay,
-              factor.efCo2ePerM3
+              factor.efCo2ePerM3,
             );
 
           await tx.domesticWastewaterEmission.create({
@@ -524,7 +527,7 @@ export class FacilityBatchService {
             this.scope2Calculation.calculateElectricityEmission(
               new Decimal(item.electricityAmount),
               factor.efCo2PerKwh,
-              factor.unitType || 'kgCO2/kWh'
+              factor.unitType || 'kgCO2/kWh',
             );
 
           await tx.scope2ElectricityEmission.create({
@@ -543,7 +546,10 @@ export class FacilityBatchService {
       }
 
       // 16. Process Scope 3 - Indirect Emissions (user inputs directly in tCO2e)
-      if (dto.scope3Data?.indirectEmissions && dto.scope3Data.indirectEmissions.length > 0) {
+      if (
+        dto.scope3Data?.indirectEmissions &&
+        dto.scope3Data.indirectEmissions.length > 0
+      ) {
         await tx.scope3IndirectEmission.createMany({
           data: dto.scope3Data.indirectEmissions.map((item) => ({
             ghgReportId: ghgReport.id,
@@ -572,9 +578,10 @@ export class FacilityBatchService {
 
     // 2. Calculate uncertainty after transaction completes
     try {
-      const uncertaintyResult = await this.uncertaintyService.calculateUncertaintyForReport(
-        result.ghgReport.id
-      );
+      const uncertaintyResult =
+        await this.uncertaintyService.calculateUncertaintyForReport(
+          result.ghgReport.id,
+        );
 
       return {
         ...result,
@@ -586,4 +593,3 @@ export class FacilityBatchService {
     }
   }
 }
-
