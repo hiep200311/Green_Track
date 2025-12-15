@@ -4,7 +4,7 @@ import { UploadService } from '../../upload/upload.service';
 import { Scope1EmissionCalculationService } from '../../scope1/services/emission-calculation.service';
 import { Scope2EmissionCalculationService } from '../../scope2/services/scope2-emission-calculation.service';
 import { UncertaintyService } from '../../uncertainty/services/uncertainty.service';
-import { Decimal } from '@prisma/client/runtime/library';
+import { Decimal, Value } from '@prisma/client/runtime/library';
 
 export interface CompleteFacilityDto {
   // Facility
@@ -93,6 +93,7 @@ export interface CompleteFacilityDto {
 
     // Product Outputs (Sản phẩm/Sản lượng)
     productOutputs?: Array<{
+      outputAmount: Value;
       sortOrder: number;
       productName: string;
       unit: string;
@@ -309,13 +310,21 @@ export class FacilityBatchService {
       // 9a. Create Product Outputs
       if (dto.reportData.productOutputs && dto.reportData.productOutputs.length > 0) {
         await tx.scaleProductOutput.createMany({
-          data: dto.reportData.productOutputs.map((item) => ({
-            reportScaleId: reportScale.id,
-            sortOrder: item.sortOrder,
-            productName: item.productName,
-            unit: item.unit,
-            outputAmount: new Decimal(item.outputAmount),
-          })),
+          data: dto.reportData.productOutputs
+            .filter((item) => item.outputAmount !== undefined && item.outputAmount !== null)
+            .map((item) => {
+              const outputAmount = typeof item.outputAmount === 'number' 
+                ? item.outputAmount 
+                : parseFloat(item.outputAmount as string);
+              
+              return {
+                reportScaleId: reportScale.id,
+                sortOrder: item.sortOrder,
+                productName: item.productName,
+                unit: item.unit,
+                outputAmount: new Decimal(outputAmount),
+              };
+            }),
         });
       }
 
