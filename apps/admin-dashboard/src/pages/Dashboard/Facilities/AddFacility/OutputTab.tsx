@@ -78,7 +78,8 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`http://localhost:3000/api/v1/ghg-reports/${ghgReportId}/output`);
+      const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
+      const response = await fetch(`${apiBaseUrl}/api/v1/ghg-reports/${ghgReportId}/output`);
       if (response.ok) {
         const data = await response.json();
         setOutputData(data);
