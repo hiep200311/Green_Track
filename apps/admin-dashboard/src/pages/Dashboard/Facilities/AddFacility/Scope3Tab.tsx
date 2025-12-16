@@ -17,6 +17,7 @@ interface Scope3TabProps {
   onAddRow: (list: keyof FacilityFormData, template: any) => void;
   onRemoveRow: (list: keyof FacilityFormData, index: number) => void;
   setForm: React.Dispatch<React.SetStateAction<FacilityFormData>>;
+  enabledCategories?: string[];
 }
 
 const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; children: React.ReactNode }> = ({ title, subtitle, icon: Icon, children }) => (
@@ -36,7 +37,17 @@ const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; child
   </div>
 );
 
-const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onRemoveRow, setForm }) => {
+const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onRemoveRow, setForm, enabledCategories = [] }) => {
+  // Check if category is enabled
+  const isCategoryEnabled = (categoryCode: string) => {
+    return enabledCategories.length === 0 || enabledCategories.includes(categoryCode);
+  };
+
+  // If Scope 3 Indirect is disabled, don't render anything
+  if (!isCategoryEnabled('S3_INDIRECT')) {
+    return null;
+  }
+
   // Calculate total emissions by category
   const totalByCategory = SCOPE3_CATEGORIES.map(cat => {
     const items = form.scope3Emissions?.filter(item => item.category === cat.value) || [];

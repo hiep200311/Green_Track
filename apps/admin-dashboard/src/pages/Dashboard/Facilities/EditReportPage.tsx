@@ -17,7 +17,7 @@ import OutputTab from "./AddFacility/OutputTab";
 
 // Services
 import { api } from "../../../services/api";
-import { updateCompleteReport } from "../../../services/facility.service";
+import { updateCompleteReport, getEnabledCategories } from "../../../services/facility.service";
 
 const EditReportPage: React.FC = () => {
   const navigate = useNavigate();
@@ -27,6 +27,7 @@ const EditReportPage: React.FC = () => {
   const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [existingReportYears, setExistingReportYears] = useState<number[]>([]);
+  const [enabledCategories, setEnabledCategories] = useState<string[]>([]);
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
@@ -83,6 +84,12 @@ const EditReportPage: React.FC = () => {
 
       setIsLoading(true);
       try {
+        // Load enabled categories first
+        if (facilityId) {
+          const categories = await getEnabledCategories(facilityId);
+          setEnabledCategories(categories);
+        }
+
         const response = await api.get(`/ghg-reports/${reportId}/full`);
         const data = response.data;
 
@@ -373,6 +380,7 @@ const EditReportPage: React.FC = () => {
             onAddRow={addRow}
             onRemoveRow={removeRow}
             setForm={setForm}
+            enabledCategories={enabledCategories}
           />
         );
       case 'scope2':
@@ -380,6 +388,7 @@ const EditReportPage: React.FC = () => {
           <Scope2Tab 
             form={form} 
             onDeepChange={handleDeepChange}
+            enabledCategories={enabledCategories}
           />
         );
       case 'scope3':
@@ -390,6 +399,7 @@ const EditReportPage: React.FC = () => {
             onAddRow={addRow}
             onRemoveRow={removeRow}
             setForm={setForm}
+            enabledCategories={enabledCategories}
           />
         );
       case 'overview':

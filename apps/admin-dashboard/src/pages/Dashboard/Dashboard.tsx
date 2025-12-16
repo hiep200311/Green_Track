@@ -1,11 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Building2,
   TrendingUp,
   Zap,
-  AlertTriangle,
-  MapPin,
   MoreHorizontal,
   Download,
   BrainCircuit,
@@ -22,7 +19,6 @@ import {
   InteractiveBarChart,
   InteractiveDonutChart,
 } from '../../components/dashboard/DashboardCharts';
-import { activityData, alerts } from '../../mocks/constants';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import LoadingScreen from '@/components/ui/loading-screen';
@@ -35,13 +31,13 @@ const Dashboard: React.FC = () => {
     activeFacilities,
     scopeBreakdown,
     emissionSources,
+    wastewaterMonthly,
+    electricityMonthly,
   } = useDashboardData();
 
   if (loading) {
     return <LoadingScreen />;
   }
-
-  const primaryFacility = facilities[0];
 
   return (
     <main className="flex-1 space-y-4 p-4 md:p-8 pt-6 bg-[#F8F9FB] min-h-screen animate-in fade-in duration-500">
@@ -62,7 +58,7 @@ const Dashboard: React.FC = () => {
       {/* --- TOP ROW: KPIs (3 Equal Columns) --- */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {/* 1. Overall Emissions */}
-        <Card className="flex flex-col justify-between relative overflow-hidden p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
+        <Card className="flex flex-col justify-between relative overflow-hidden p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
           <div className="absolute top-0 right-0 p-4 opacity-5">
             <Factory className="w-32 h-32" />
           </div>
@@ -102,9 +98,9 @@ const Dashboard: React.FC = () => {
         </Card>
 
         {/* 2. Stats Grid (Sources & Score) */}
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-2 gap-6 h-full">
           <Link to="/facilities" className="contents">
-            <Card className="flex flex-col justify-center items-center text-center relative group hover:border-blue-200 cursor-pointer p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
+            <Card className="flex flex-col justify-center items-center text-center relative group hover:border-blue-200 cursor-pointer p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
               <div className="p-4 bg-blue-50 text-blue-600 rounded-full mb-4 group-hover:scale-110 transition-transform shadow-sm shadow-blue-100">
                 <Layers className="w-8 h-8" />
               </div>
@@ -120,7 +116,7 @@ const Dashboard: React.FC = () => {
             </Card>
           </Link>
 
-          <Card className="flex flex-col justify-center items-center text-center relative group hover:border-emerald-200 cursor-default p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
+          <Card className="flex flex-col justify-center items-center text-center relative group hover:border-emerald-200 cursor-default p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
             <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full mb-4 group-hover:scale-110 transition-transform shadow-sm shadow-emerald-100">
               <CheckCircle2 className="w-8 h-8" />
             </div>
@@ -138,7 +134,7 @@ const Dashboard: React.FC = () => {
         </div>
 
         {/* 3. Breakdown Donut */}
-        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
+        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
           <div className="flex justify-between items-center mb-2">
             <h3 className="font-bold text-slate-700 text-lg">Phân bổ</h3>
             <MoreHorizontal className="w-5 h-5 text-slate-300 cursor-pointer hover:text-slate-500 transition-colors" />
@@ -158,7 +154,7 @@ const Dashboard: React.FC = () => {
       {/* --- MIDDLE ROW: CHARTS (3 Columns) --- */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chart 1: Bar */}
-        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
+        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
           <div className="flex justify-between items-center">
             <div>
               <h3 className="font-bold text-slate-800 text-lg">Theo Phạm vi</h3>
@@ -192,143 +188,51 @@ const Dashboard: React.FC = () => {
         </Card>
 
         {/* Chart 2: Line Trend */}
-        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
+        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
           <div className="flex justify-between items-center">
             <div>
-              <h3 className="font-bold text-slate-800 text-lg">Xu hướng</h3>
+              <h3 className="font-bold text-slate-800 text-lg">Nước thải</h3>
               <p className="text-xs text-slate-400 font-medium">
-                Phát thải hàng tháng
+                12 tháng gần nhất (tCO₂e)
               </p>
             </div>
             <div className="p-2 bg-slate-50 rounded-lg">
               <Activity className="w-5 h-5 text-slate-400" />
             </div>
           </div>
-          {/* Mock data for trend as we don't have historical aggregation yet */}
           <InteractiveLineChart
             color="#6366f1"
             id="chart1"
-            yLabels={['100', '75', '50', '25', '0']}
-            data={[15, 35, 25, 45, 30, 60, 55, 40, 20]} // Placeholder
-            xLabels={['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9']}
+            yLabels={['6', '4.5', '3', '1.5', '0']}
+            data={wastewaterMonthly}
+            xLabels={['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12']}
           />
         </Card>
 
         {/* Chart 3: Intensity Trend */}
-        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
+        <Card className="flex flex-col p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
           <div className="flex justify-between items-center">
             <div>
-              <h3 className="font-bold text-slate-800 text-lg">Cường độ</h3>
+              <h3 className="font-bold text-slate-800 text-lg">Điện năng</h3>
               <p className="text-xs text-slate-400 font-medium">
-                Trên đơn vị sản phẩm
+                12 tháng gần nhất (tCO₂e)
               </p>
             </div>
             <div className="p-2 bg-slate-50 rounded-lg">
               <Zap className="w-5 h-5 text-slate-400" />
             </div>
           </div>
-          {/* Mock data for intensity as we don't have production data aggregation yet */}
           <InteractiveLineChart
             color="#10b981"
             id="chart2"
-            yLabels={['1.5', '1.0', '0.5', '0.0']}
-            data={[80, 70, 65, 60, 55, 45, 40, 35, 30]} // Placeholder
-            xLabels={[
-              'Q1',
-              'Q2',
-              'Q3',
-              'Q4',
-              'Q1',
-              'Q2',
-              'Q3',
-              'Q4',
-              'Hiện tại',
-            ]}
+            yLabels={['50', '37.5', '25', '12.5', '0']}
+            data={electricityMonthly}
+            xLabels={['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12']}
           />
         </Card>
       </div>
 
-      {/* --- BOTTOM ROW: DETAILS (3 Columns) --- */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 1. Activity Data */}
-        <Card className="p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white">
-          <h3 className="font-bold text-slate-800 text-lg mb-5">
-            Nhật ký hoạt động
-          </h3>
-          <div className="space-y-3">
-            {activityData.map((item, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-lg ${item.color}`}>
-                    <item.icon className="w-4 h-4" />
-                  </div>
-                  <span className="text-sm font-bold text-slate-700 group-hover:text-indigo-600 transition-colors">
-                    {item.label}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="text-sm font-bold text-slate-900">
-                    {item.val}
-                  </span>
-                  <span className="text-[10px] text-slate-400 ml-1">
-                    {item.unit}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        {/* 2. Facility Info */}
-        <Card className="bg-slate-50 border-slate-200 p-6 shadow-sm hover:shadow-md transition-all">
-          <h3 className="font-bold text-slate-800 text-lg mb-5">Cơ sở chính</h3>
-          <div className="space-y-6">
-            <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">
-                Địa điểm
-              </span>
-              <div className="flex items-start gap-2 text-slate-800 text-sm font-medium bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
-                <MapPin className="w-4 h-4 text-indigo-500 mt-0.5 flex-shrink-0" />
-                <div>
-                  {primaryFacility
-                    ? primaryFacility.location || 'Chưa cập nhật địa chỉ'
-                    : 'Chưa có dữ liệu'}
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">
-                  Diện tích
-                </span>
-                <div className="flex items-center gap-2 text-sm text-slate-700 bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
-                  <Building2 className="w-4 h-4 text-slate-400" />
-                  <span className="font-bold">
-                    {primaryFacility?.area || 'N/A'} m²
-                  </span>
-                </div>
-              </div>
-              <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-1">
-                  Nhân viên
-                </span>
-                <div className="flex items-center gap-2 text-sm text-slate-700 bg-white p-3 rounded-xl border border-slate-100 shadow-sm">
-                  {/* Using Factory icon as placeholder for employees count if needed, or Building for structure */}
-                  <Factory className="w-4 h-4 text-slate-400" />
-                  <span className="font-bold">
-                    {primaryFacility?.employees || '0'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        
-      </div>
+      
     </main>
   );
 };

@@ -1,131 +1,164 @@
-import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { companyEmissionCategoryService, CompanyEmissionCategory } from '@/services/company-emission-category.service';
+import { useAuth } from '@/contexts/AuthContext';
+import LoadingScreen from '@/components/ui/loading-screen';
 
 const OrganizationBoundariesTab = () => {
-  const [scope1, setScope1] = useState({
-    fixed: true,
-    mobile: true,
-    solidWaste: true,
-    liquidWaste: true,
-    organicWaste: true,
-  });
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<CompanyEmissionCategory[]>([]);
+  const [originalCategories, setOriginalCategories] = useState<CompanyEmissionCategory[]>([]);
 
-  const [scope2, setScope2] = useState({
-    utilities: true,
-  });
+  useEffect(() => {
+    if (user?.companyId) {
+      loadCategories();
+    }
+  }, [user?.companyId]);
 
-  const [scope3, setScope3] = useState({
-    distribution: true,
-    supply: true,
-    rawMaterials: true,
-    transport: true,
-    services: true,
-  });
+  const loadCategories = async () => {
+    if (!user?.companyId) return;
+    
+    try {
+      setLoading(true);
+      const data = await companyEmissionCategoryService.getCompanyCategories(
+        parseInt(user.companyId)
+      );
+      setCategories(data);
+      setOriginalCategories(JSON.parse(JSON.stringify(data)));
+    } catch (error: any) {
+      console.error('Failed to load categories:', error);
+      // If no categories exist, create defaults
+      if (error.response?.status === 404 && user?.companyId) {
+        try {
+          const defaults = await companyEmissionCategoryService.initializeDefaultCategories(
+            parseInt(user.companyId)
+          );
+          setCategories(defaults);
+          setOriginalCategories(JSON.parse(JSON.stringify(defaults)));
+        } catch (initError) {
+          console.error('Failed to initialize categories:', initError);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const [offsets, setOffsets] = useState({
-    recs: true,
-    ghgOffsets: true,
-  });
+  const toggleCategory = (categoryCode: string) => {
+    setCategories(
+      categories.map((cat) =>
+        cat.categoryCode === categoryCode
+          ? { ...cat, isEnabled: !cat.isEnabled }
+          : cat
+      )
+    );
+  };
 
-  const handleUpdate = () => {
-    console.log("Updating boundaries:", { scope1, scope2, scope3, offsets });
-    alert("Cập nhật thành công!");
+  const handleUpdate = async () => {
+    if (!user?.companyId) return;
+    
+    try {
+      setLoading(true);
+      const changedCategories = categories.filter((cat) => {
+        const original = originalCategories.find((o) => o.categoryCode === cat.categoryCode);
+        return original && cat.isEnabled !== original.isEnabled;
+      });
+
+      const promises = changedCategories.map((cat) =>
+        companyEmissionCategoryService.updateCompanyCategory(
+          parseInt(user.companyId!),
+          cat.categoryCode,
+          cat.isEnabled
+        )
+      );
+
+      await Promise.all(promises);
+      setOriginalCategories(JSON.parse(JSON.stringify(categories)));
+      alert('Cập nhật thành công!');
+    } catch (error) {
+      console.error('Failed to update categories:', error);
+      alert('Lỗi khi cập nhật!');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancel = () => {
-    // Reset logic would go here
-    alert("Đã hủy thay đổi");
+    setCategories(JSON.parse(JSON.stringify(originalCategories)));
   };
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  const scope1Categories = categories.filter((c) => c.scope === 'SCOPE1');
+  const scope2Categories = categories.filter((c) => c.scope === 'SCOPE2');
+  const scope3Categories = categories.filter((c) => c.scope === 'SCOPE3');
+
+  const getCategoryLabel = (code: string): { title: string; description: string } => {
+    const labels: Record<string, { title: string; description: string }> = {
+      S1_STATIONARY: {
+        title: 'Đốt cháy cố định',
+        description: 'Phát thải từ đốt cháy nhiên liệu tại nguồn cố định (lò hơi, máy phát điện...)',
+      },
+      S1_MOBILE: {
+        title: 'Đốt cháy di động',
+        description: 'Phát thải từ phương tiện vận tải do doanh nghiệp sở hữu hoặc kiểm soát',
+      },
+      S1_FUGITIVE: {
+        title: 'Rò rỉ môi chất lạnh',
+        description: 'Phát thải phát tán từ rò rỉ môi chất làm lạnh trong hệ thống điều hòa không khí',
+      },
+      S1_WASTEWATER: {
+        title: 'Xử lý nước thải',
+        description: 'Phát thải từ quá trình xử lý nước thải sinh hoạt tại cơ sở',
+      },
+      S2_ELECTRICITY: {
+        title: 'Điện năng mua vào',
+        description: 'Phát thải gián tiếp từ việc tiêu thụ điện năng mua từ lưới điện quốc gia',
+      },
+      S3_INDIRECT: {
+        title: 'Phát thải gián tiếp khác',
+        description: 'Các phát thải gián tiếp khác không thuộc Scope 1 và Scope 2 (vận tải, nguyên vật liệu...)',
+      },
+    };
+    return labels[code] || { title: code, description: '' };
+  };
+
+  const hasChanges = JSON.stringify(categories) !== JSON.stringify(originalCategories);
 
   return (
     <div className="space-y-6">
       <div className="text-sm text-muted-foreground mb-4">
-        Lựa chọn các nguồn phát thải và phương thức giảm thiểu khí thải liên
-        quan đến dự án.
+        Lựa chọn các nguồn phát thải liên quan đến hoạt động của doanh nghiệp.
+        Các nguồn bị tắt sẽ không hiển thị trong form nhập liệu cơ sở.
       </div>
 
       {/* Scope 1 */}
       <Card>
         <CardContent className="p-6 space-y-6">
-          <h3 className="text-orange-500 font-medium">Phạm vi 1</h3>
+          <h3 className="text-orange-500 font-medium">Phạm vi 1 - Phát thải trực tiếp</h3>
 
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Nguồn cố định</Label>
-                <p className="text-sm text-muted-foreground">
-                  Khí thải phát sinh từ việc đốt trực tiếp nhiên liệu hóa thạch
-                  hoặc từ các thiết bị đốt cố định
-                </p>
-              </div>
-              <Switch
-                checked={scope1.fixed}
-                onCheckedChange={(c) => setScope1({ ...scope1, fixed: c })}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Nguồn di động</Label>
-                <p className="text-sm text-muted-foreground">
-                  Khí thải phát sinh từ tất cả các phương tiện sử dụng nhiên
-                  liệu hóa thạch do công ty sở hữu hoặc kiểm soát
-                </p>
-              </div>
-              <Switch
-                checked={scope1.mobile}
-                onCheckedChange={(c) => setScope1({ ...scope1, mobile: c })}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Chất thải rắn</Label>
-                <p className="text-sm text-muted-foreground">
-                  Chất thải phát sinh từ hoạt động được xử lý hoặc xử lý bên
-                  ngoài
-                </p>
-              </div>
-              <Switch
-                checked={scope1.solidWaste}
-                onCheckedChange={(c) => setScope1({ ...scope1, solidWaste: c })}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Chất thải lỏng</Label>
-                <p className="text-sm text-muted-foreground">
-                  Chất thải phát sinh từ hoạt động
-                </p>
-              </div>
-              <Switch
-                checked={scope1.liquidWaste}
-                onCheckedChange={(c) =>
-                  setScope1({ ...scope1, liquidWaste: c })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">
-                  Chất thải hữu cơ
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  Chất thải từ các vật liệu hữu cơ
-                </p>
-              </div>
-              <Switch
-                checked={scope1.organicWaste}
-                onCheckedChange={(c) =>
-                  setScope1({ ...scope1, organicWaste: c })
-                }
-              />
-            </div>
+            {scope1Categories.map((cat) => {
+              const label = getCategoryLabel(cat.categoryCode);
+              return (
+                <div key={cat.id} className="flex items-center justify-between">
+                  <div className="space-y-1 flex-1">
+                    <Label className="text-base font-medium">{label.title}</Label>
+                    <p className="text-sm text-muted-foreground">{label.description}</p>
+                  </div>
+                  <Switch
+                    checked={cat.isEnabled}
+                    onCheckedChange={() => toggleCategory(cat.categoryCode)}
+                  />
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -133,19 +166,24 @@ const OrganizationBoundariesTab = () => {
       {/* Scope 2 */}
       <Card>
         <CardContent className="p-6 space-y-6">
-          <h3 className="text-purple-500 font-medium">Phạm vi 2</h3>
+          <h3 className="text-purple-500 font-medium">Phạm vi 2 - Phát thải gián tiếp từ điện</h3>
 
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label className="text-base font-medium">Tiện ích</Label>
-              <p className="text-sm text-muted-foreground">
-                Nguồn phát thải thông qua việc sử dụng các tiện ích
-              </p>
-            </div>
-            <Switch
-              checked={scope2.utilities}
-              onCheckedChange={(c) => setScope2({ ...scope2, utilities: c })}
-            />
+          <div className="space-y-6">
+            {scope2Categories.map((cat) => {
+              const label = getCategoryLabel(cat.categoryCode);
+              return (
+                <div key={cat.id} className="flex items-center justify-between">
+                  <div className="space-y-1 flex-1">
+                    <Label className="text-base font-medium">{label.title}</Label>
+                    <p className="text-sm text-muted-foreground">{label.description}</p>
+                  </div>
+                  <Switch
+                    checked={cat.isEnabled}
+                    onCheckedChange={() => toggleCategory(cat.categoryCode)}
+                  />
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -153,141 +191,45 @@ const OrganizationBoundariesTab = () => {
       {/* Scope 3 */}
       <Card>
         <CardContent className="p-6 space-y-6">
-          <h3 className="text-purple-600 font-medium">Phạm vi 3</h3>
-
+          <h3 className="text-purple-600 font-medium">Phạm vi 3 - Phát thải gián tiếp khác</h3>
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Phân phối</Label>
-                <p className="text-sm text-muted-foreground">
-                  Nguồn phát thải từ việc phân phối hàng hóa, nguyên liệu và các
-                  đầu vào khác
-                </p>
-              </div>
-              <Switch
-                checked={scope3.distribution}
-                onCheckedChange={(c) =>
-                  setScope3({ ...scope3, distribution: c })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Cung ứng</Label>
-                <p className="text-sm text-muted-foreground">
-                  Nguồn phát thải từ việc cung ứng hàng hóa, nguyên liệu và các
-                  đầu vào khác
-                </p>
-              </div>
-              <Switch
-                checked={scope3.supply}
-                onCheckedChange={(c) => setScope3({ ...scope3, supply: c })}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Nguyên liệu thô</Label>
-                <p className="text-sm text-muted-foreground">
-                  Nguồn phát thải từ nguyên liệu thô
-                </p>
-              </div>
-              <Switch
-                checked={scope3.rawMaterials}
-                onCheckedChange={(c) =>
-                  setScope3({ ...scope3, rawMaterials: c })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Di chuyển</Label>
-                <p className="text-sm text-muted-foreground">
-                  Nguồn phát thải từ việc sử dụng phương tiện giao thông của các
-                  đơn vị khác
-                </p>
-              </div>
-              <Switch
-                checked={scope3.transport}
-                onCheckedChange={(c) => setScope3({ ...scope3, transport: c })}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Dịch vụ</Label>
-                <p className="text-sm text-muted-foreground">
-                  Nguồn phát thải từ các dịch vụ của bên thứ ba
-                </p>
-              </div>
-              <Switch
-                checked={scope3.services}
-                onCheckedChange={(c) => setScope3({ ...scope3, services: c })}
-              />
-            </div>
+            {scope3Categories.map((cat) => {
+              const label = getCategoryLabel(cat.categoryCode);
+              return (
+                <div key={cat.id} className="flex items-center justify-between">
+                  <div className="space-y-1 flex-1">
+                    <Label className="text-base font-medium">{label.title}</Label>
+                    <p className="text-sm text-muted-foreground">{label.description}</p>
+                  </div>
+                  <Switch
+                    checked={cat.isEnabled}
+                    onCheckedChange={() => toggleCategory(cat.categoryCode)}
+                  />
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
 
-      {/* Carbon Offsets */}
-      <Card>
-        <CardContent className="p-6 space-y-6">
-          <h3 className="text-green-600 font-medium">
-            Mô Hình Hóa Giảm Thiểu Carbon
-          </h3>
-
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">
-                  Chứng nhận năng lượng tái tạo (RECs) & Năng lượng xanh
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                  Bạn có mua chứng nhận năng lượng tái tạo (RECs) hoặc các sản
-                  phẩm năng lượng xanh không?
-                </p>
-              </div>
-              <Switch
-                checked={offsets.recs}
-                onCheckedChange={(c) => setOffsets({ ...offsets, recs: c })}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <Label className="text-base font-medium">Offsets</Label>
-                <p className="text-sm text-muted-foreground">
-                  Bạn có mua GHG offset không?
-                </p>
-              </div>
-              <Switch
-                checked={offsets.ghgOffsets}
-                onCheckedChange={(c) =>
-                  setOffsets({ ...offsets, ghgOffsets: c })
-                }
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-4 pt-6">
-            <Button
-              variant="ghost"
-              onClick={handleCancel}
-              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-            >
-              Hủy
-            </Button>
-            <Button
-              className="bg-blue-600 hover:bg-blue-700"
-              onClick={handleUpdate}
-            >
-              Cập nhật
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Action Buttons */}
+      <div className="flex justify-end gap-4 pt-4">
+        <Button
+          variant="ghost"
+          onClick={handleCancel}
+          disabled={!hasChanges}
+          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+        >
+          Hủy
+        </Button>
+        <Button
+          className="bg-blue-600 hover:bg-blue-700"
+          onClick={handleUpdate}
+          disabled={!hasChanges}
+        >
+          Cập nhật
+        </Button>
+      </div>
     </div>
   );
 };

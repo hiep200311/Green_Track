@@ -9,6 +9,7 @@ interface Scope1TabProps {
   onAddRow: (list: keyof FacilityFormData, template: any) => void;
   onRemoveRow: (list: keyof FacilityFormData, index: number) => void;
   setForm: React.Dispatch<React.SetStateAction<FacilityFormData>>;
+  enabledCategories?: string[];
 }
 
 const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; children: React.ReactNode }> = ({ title, subtitle, icon: Icon, children }) => (
@@ -28,9 +29,14 @@ const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; child
   </div>
 );
 
-const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onRemoveRow, setForm }) => {
+const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onRemoveRow, setForm, enabledCategories = [] }) => {
   // State cho nguồn dữ liệu nước thải (áp dụng cho tất cả 12 tháng)
   const [wastewaterDataSource, setWastewaterDataSource] = React.useState<string>("");
+
+  // Check if category is enabled
+  const isCategoryEnabled = (categoryCode: string) => {
+    return enabledCategories.length === 0 || enabledCategories.includes(categoryCode);
+  };
 
   // Handler thay đổi nguồn dữ liệu nước thải
   const handleWastewaterDataSourceChange = (value: string) => {
@@ -48,6 +54,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
       <SectionCard title="Scope 1 - Phát thải trực tiếp" subtitle="Nguồn phát thải từ quá trình đốt nhiên liệu, rò rỉ và xử lý chất thải" icon={Flame}>
         
         {/* NGUỒN CỐ ĐỊNH */}
+        {isCategoryEnabled('S1_STATIONARY') && (
         <div className="mb-8">
           <div className="flex justify-between items-center mb-3">
             <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -126,8 +133,10 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
             </table>
           </div>
         </div>
+        )}
 
         {/* NGUỒN DI ĐỘNG */}
+        {isCategoryEnabled('S1_MOBILE') && (
         <div className="mb-8">
           <div className="flex justify-between items-center mb-3">
             <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -206,8 +215,10 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
             </table>
           </div>
         </div>
+        )}
 
         {/* PHÂN TÁN / RÒ RỈ */}
+        {isCategoryEnabled('S1_FUGITIVE') && (
         <div className="mb-8">
           <div className="flex justify-between items-center mb-3">
             <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -300,8 +311,10 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
             </table>
           </div>
         </div>
+        )}
 
         {/* XỬ LÝ NƯỚC THẢI */}
+        {isCategoryEnabled('S1_WASTEWATER') && (
         <div>
           <div className="flex justify-between items-center mb-3">
             <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2">
@@ -360,6 +373,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
             * Phát thải = Số ngày × Số NV × Hệ số phát thải (0.05 kgCO2e/người/ngày)
           </p>
         </div>
+        )}
 
       </SectionCard>
     </div>

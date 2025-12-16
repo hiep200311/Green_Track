@@ -25,6 +25,8 @@ async function main() {
   });
   console.log('✅ Created company:', company.name);
 
+  
+
   // Create system admin user (no companyId)
   const systemAdmin = await prisma.user.upsert({
     where: { email: 'admin@greentrack.com' },
@@ -55,8 +57,6 @@ async function main() {
     },
   });
   console.log('✅ Created company admin:', companyAdmin.email);
-
-
 
   // ==========================================
   // SEED FUEL EMISSION FACTORS

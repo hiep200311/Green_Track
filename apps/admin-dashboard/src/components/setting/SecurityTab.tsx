@@ -68,7 +68,7 @@ const SecurityTab = () => {
         </CardContent>
       </Card>
 
-      <Card>
+      {/* <Card>
         <CardHeader>
           <CardTitle>Xác thực hai yếu tố (2FA)</CardTitle>
           <CardDescription>
@@ -86,7 +86,7 @@ const SecurityTab = () => {
           </div>
           <Switch checked={twoFactor} onCheckedChange={setTwoFactor} />
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 };

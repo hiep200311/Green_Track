@@ -16,7 +16,7 @@ import OverviewTab from "./AddFacility/OverviewTab";
 import OutputTab from "./AddFacility/OutputTab";
 
 // Services
-import { saveCompleteFacility } from "../../../services/facility.service";
+import { saveCompleteFacility, getEnabledCategories } from "../../../services/facility.service";
 import { api } from "../../../services/api";
 import { useAuth } from "../../../contexts/AuthContext";
 
@@ -33,6 +33,7 @@ const AddFacilityPage: React.FC = () => {
   const [existingReportYears, setExistingReportYears] = useState<number[]>([]);
   const [isLoadingFacility, setIsLoadingFacility] = useState(false);
   const [isViewingOutput, setIsViewingOutput] = useState(false);
+  const [enabledCategories, setEnabledCategories] = useState<string[]>([]);
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
@@ -95,6 +96,10 @@ const AddFacilityPage: React.FC = () => {
 
       setIsLoadingFacility(true);
       try {
+        // Load enabled categories
+        const categories = await getEnabledCategories(facilityId);
+        setEnabledCategories(categories);
+
         const response = await api.get(`/facilities/${facilityId}`);
         const facilityData = response.data;
 
@@ -453,6 +458,7 @@ const AddFacilityPage: React.FC = () => {
             onAddRow={addRow}
             onRemoveRow={removeRow}
             setForm={setForm}
+            enabledCategories={enabledCategories}
           />
         );
       case 'scope2':
@@ -460,6 +466,7 @@ const AddFacilityPage: React.FC = () => {
           <Scope2Tab 
             form={form} 
             onDeepChange={handleDeepChange}
+            enabledCategories={enabledCategories}
           />
         );
       case 'scope3':
@@ -470,6 +477,7 @@ const AddFacilityPage: React.FC = () => {
             onAddRow={addRow}
             onRemoveRow={removeRow}
             setForm={setForm}
+            enabledCategories={enabledCategories}
           />
         );
       case 'overview':

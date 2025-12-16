@@ -35,6 +35,9 @@ export class AuthService {
         },
       });
       companyId = newCompany.id;
+
+      // Initialize default emission categories
+      await this.initializeEmissionCategories(companyId);
     } else if (!companyId) {
       // If no companyId and no companyName, create a placeholder company
       const newCompany = await this.prismaService.company.create({
@@ -43,6 +46,9 @@ export class AuthService {
         },
       });
       companyId = newCompany.id;
+
+      // Initialize default emission categories
+      await this.initializeEmissionCategories(companyId);
     }
 
     const user = await this.prismaService.user.create({
@@ -196,6 +202,24 @@ export class AuthService {
       companyId: user.companyId?.toString(),
       companyName: user.company?.name,
     };
+  }
+
+  private async initializeEmissionCategories(companyId: bigint) {
+    const defaultCategories = [
+      { categoryCode: 'S1_STATIONARY', scope: 'SCOPE1', isEnabled: true },
+      { categoryCode: 'S1_MOBILE', scope: 'SCOPE1', isEnabled: true },
+      { categoryCode: 'S1_FUGITIVE', scope: 'SCOPE1', isEnabled: true },
+      { categoryCode: 'S1_WASTEWATER', scope: 'SCOPE1', isEnabled: true },
+      { categoryCode: 'S2_ELECTRICITY', scope: 'SCOPE2', isEnabled: true },
+      { categoryCode: 'S3_INDIRECT', scope: 'SCOPE3', isEnabled: true },
+    ];
+
+    await this.prismaService.companyEmissionCategory.createMany({
+      data: defaultCategories.map((cat) => ({
+        companyId,
+        ...cat,
+      })),
+    });
   }
 
   private async generateTokens(userId: string, email: string, role: string) {

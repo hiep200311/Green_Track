@@ -7,6 +7,7 @@ import { NumberInput } from "../../../../components/ui/number-input";
 interface Scope2TabProps {
   form: FacilityFormData;
   onDeepChange: (list: keyof FacilityFormData, index: number, field: string, value: any) => void;
+  enabledCategories?: string[];
 }
 
 const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; children: React.ReactNode }> = ({ title, subtitle, icon: Icon, children }) => (
@@ -26,8 +27,18 @@ const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; child
   </div>
 );
 
-const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange }) => {
+const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange, enabledCategories = [] }) => {
   const totalElectricity = form.electricity.reduce((acc, curr) => acc + (parseFloat(curr.val1) || 0), 0);
+
+  // Check if category is enabled
+  const isCategoryEnabled = (categoryCode: string) => {
+    return enabledCategories.length === 0 || enabledCategories.includes(categoryCode);
+  };
+
+  // If Scope 2 Electricity is disabled, don't render anything
+  if (!isCategoryEnabled('S2_ELECTRICITY')) {
+    return null;
+  }
 
   return (
     <div>

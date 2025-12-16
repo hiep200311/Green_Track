@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Param, Body, UseGuards, Post, Put } from '@nestjs/common';
 import { CompanyService } from './company.service';
 import { UpdateCompanyDto } from './dto/company.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -16,5 +16,24 @@ export class CompanyController {
   @Patch(':id')
   async update(@Param('id') id: string, @Body() updateCompanyDto: UpdateCompanyDto) {
     return this.companyService.update(id, updateCompanyDto);
+  }
+
+  @Get(':id/emission-categories')
+  async getEmissionCategories(@Param('id') companyId: string) {
+    return this.companyService.getEmissionCategories(companyId);
+  }
+
+  @Put(':id/emission-categories/:categoryCode')
+  async updateEmissionCategory(
+    @Param('id') companyId: string,
+    @Param('categoryCode') categoryCode: string,
+    @Body('isEnabled') isEnabled: boolean
+  ) {
+    return this.companyService.updateEmissionCategory(companyId, categoryCode, isEnabled);
+  }
+
+  @Post(':id/emission-categories/initialize')
+  async initializeEmissionCategories(@Param('id') companyId: string) {
+    return this.companyService.initializeEmissionCategories(companyId);
   }
 }

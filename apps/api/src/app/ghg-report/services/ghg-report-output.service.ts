@@ -26,9 +26,15 @@ export interface EmissionOutputDto {
     electricity: EmissionSourceDetail[];
   };
   
+  // Scope 3 breakdown
+  scope3Details: {
+    indirectEmissions: EmissionSourceDetail[];
+  };
+  
   // Totals
   scope1Total: number;
   scope2Total: number;
+  scope3Total: number;
   total: number;
   
   // Sub-totals
@@ -41,6 +47,7 @@ export interface EmissionOutputDto {
   // Percentages
   scope1Percentage: number;
   scope2Percentage: number;
+  scope3Percentage: number;
 }
 
 @Injectable()
@@ -85,7 +92,12 @@ export class GhgReportOutputService {
       where: { ghgReportId },
     });
 
-    // 7. Tính tổng emission
+    // 7. Lấy dữ liệu Scope3 Indirect Emissions
+    const scope3IndirectEmissions = await this.prisma.scope3IndirectEmission.findMany({
+      where: { ghgReportId },
+    });
+
+    // 8. Tính tổng emission
     const stationaryTotal = stationaryCombustions.reduce(
       (sum, item) => sum + Number(item.emissionCo2e || 0),
       0
@@ -106,12 +118,16 @@ export class GhgReportOutputService {
       (sum, item) => sum + Number(item.emissionCo2e || 0),
       0
     );
+    const scope3Total = scope3IndirectEmissions.reduce(
+      (sum, item) => sum + Number(item.emissionValue || 0),
+      0
+    );
 
     const scope1Total = stationaryTotal + mobileTotal + fugitiveTotal + wastewaterTotal;
     const scope2Total = electricityTotal;
-    const total = scope1Total + scope2Total;
+    const total = scope1Total + scope2Total + scope3Total;
 
-    // 8. Group và aggregate dữ liệu theo nhiên liệu
+    // 9. Group và aggregate dữ liệu theo nhiên liệu
     const scope1Details = {
       stationaryCombustion: this.groupByFuel(stationaryCombustions, total, 'stationary-combustion'),
       mobileCombustion: this.groupByFuel(mobileCombustions, total, 'mobile-combustion'),
@@ -123,14 +139,20 @@ export class GhgReportOutputService {
       electricity: this.groupByElectricity(electricityEmissions, total),
     };
 
+    const scope3Details = {
+      indirectEmissions: this.groupByScope3(scope3IndirectEmissions, total),
+    };
+
     return {
       ghgReportId: ghgReportId.toString(),
       facilityName: report.facility.name,
       reportYear: report.reportYear,
       scope1Details,
       scope2Details,
+      scope3Details,
       scope1Total,
       scope2Total,
+      scope3Total,
       total,
       stationaryTotal,
       mobileTotal,
@@ -139,6 +161,7 @@ export class GhgReportOutputService {
       electricityTotal,
       scope1Percentage: total > 0 ? (scope1Total / total) * 100 : 0,
       scope2Percentage: total > 0 ? (scope2Total / total) * 100 : 0,
+      scope3Percentage: total > 0 ? (scope3Total / total) * 100 : 0,
     };
   }
 
@@ -227,5 +250,26 @@ export class GhgReportOutputService {
         percentage: total > 0 ? (totalEmission / total) * 100 : 0,
       },
     ];
+  }
+
+  // Helper: Group scope3 indirect emissions
+  private groupByScope3(
+    items: any[],
+    total: number
+  ): EmissionSourceDetail[] {
+    const grouped = new Map<string, number>();
+
+    items.forEach((item) => {
+      const category = item.category || 'Unknown';
+      const emission = Number(item.emissionCo2e || 0);
+      grouped.set(category, (grouped.get(category) || 0) + emission);
+    });
+
+    return Array.from(grouped.entries()).map(([sourceName, emissionCo2e]) => ({
+      sourceName,
+      category: 'scope3-indirect',
+      emissionCo2e,
+      percentage: total > 0 ? (emissionCo2e / total) * 100 : 0,
+    }));
   }
 }

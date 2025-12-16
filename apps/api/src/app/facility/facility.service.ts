@@ -338,4 +338,32 @@ export class FacilityService {
       })),
     };
   }
+
+  async getEnabledCategories(facilityId: string) {
+    const facility = await this.prisma.facility.findUnique({
+      where: { id: BigInt(facilityId) },
+      select: { companyId: true },
+    });
+
+    if (!facility) {
+      throw new NotFoundException('Facility not found');
+    }
+
+    const categories = await this.prisma.companyEmissionCategory.findMany({
+      where: {
+        companyId: facility.companyId,
+        isEnabled: true,
+      },
+      select: {
+        categoryCode: true,
+        scope: true,
+      },
+      orderBy: [{ scope: 'asc' }, { categoryCode: 'asc' }],
+    });
+
+    return {
+      facilityId: facility.companyId.toString(),
+      enabledCategories: categories.map(cat => cat.categoryCode),
+    };
+  }
 }

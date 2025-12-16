@@ -18,6 +18,7 @@ import { UncertaintyModule } from './uncertainty/uncertainty.module';
 import { EmissionFactorsModule } from './emission-factors/emission-factors.module';
 import { EmissionsModule } from './emissions/emissions.module';
 import { QueueModule } from './queue/queue.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { allConfig } from '@green-track/shared/config';
 
 @Module({
@@ -47,6 +48,7 @@ import { allConfig } from '@green-track/shared/config';
     EmissionFactorsModule,
     EmissionsModule,
     QueueModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [

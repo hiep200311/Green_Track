@@ -32,18 +32,9 @@ const MembersTab = () => {
         }
       : null;
 
-    const otherMembers = [
-      {
-        id: 2,
-        name: 'Nguyen Van A',
-        role: 'Editor',
-        status: 'Active',
-        initials: 'NA',
-        email: 'nguyenvana@example.com',
-      },
-    ];
+  
 
-    return [...(currentUserMember ? [currentUserMember] : []), ...otherMembers];
+    return [...(currentUserMember ? [currentUserMember] : [])];
   }, [user]); // Dependency on user is critical
 
   const filteredMembers = members.filter(

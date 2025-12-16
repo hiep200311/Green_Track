@@ -17,7 +17,7 @@ const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { variant
 const EMISSION_CATEGORIES = [
   { code: 'S1_STATIONARY', label: 'Đốt cháy cố định', scope: 'SCOPE1' },
   { code: 'S1_MOBILE', label: 'Đốt cháy di động', scope: 'SCOPE1' },
-  { code: 'S1_REFRIGERANT', label: 'Rò rỉ môi chất lạnh', scope: 'SCOPE1' },
+  { code: 'S1_FUGITIVE', label: 'Rò rỉ môi chất lạnh', scope: 'SCOPE1' },
   { code: 'S1_WASTEWATER', label: 'Xử lý nước thải', scope: 'SCOPE1' },
   { code: 'S2_ELECTRICITY', label: 'Tiêu thụ điện năng', scope: 'SCOPE2' },
 ];

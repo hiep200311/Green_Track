@@ -50,4 +50,9 @@ export class FacilityController {
   async remove(@Param('id') id: string): Promise<void> {
     return this.facilityService.remove(id);
   }
+
+  @Get(':id/enabled-categories')
+  async getEnabledCategories(@Param('id') id: string) {
+    return this.facilityService.getEnabledCategories(id);
+  }
 }

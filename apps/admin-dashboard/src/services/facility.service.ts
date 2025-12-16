@@ -797,3 +797,13 @@ export const recalculateUncertainty = async (reportId: string): Promise<{ succes
     };
   }
 };
+
+export const getEnabledCategories = async (facilityId: string): Promise<string[]> => {
+  try {
+    const response = await api.get(`/facilities/${facilityId}/enabled-categories`);
+    return response.data.enabledCategories || [];
+  } catch (error) {
+    console.error('Failed to fetch enabled categories:', error);
+    return [];
+  }
+};

@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   ScopeSummary,
   EmissionCategorySummary,
 } from '@/services/emissions.service';
 import { useDashboardContext } from '@/contexts/DashboardContext';
+import { dashboardService } from '@/services/dashboard.service';
 
 interface UseDashboardDataResult {
   facilities: any[];
@@ -22,12 +23,37 @@ interface UseDashboardDataResult {
     value: number;
     color: string;
   }[];
+  wastewaterMonthly: number[];
+  electricityMonthly: number[];
   refresh: () => Promise<void>;
 }
 
 export const useDashboardData = (): UseDashboardDataResult => {
   const { facilities, emissionSummaries, loading, error, refreshDashboard } =
     useDashboardContext();
+  
+  const [wastewaterMonthly, setWastewaterMonthly] = useState<number[]>(Array(12).fill(0));
+  const [electricityMonthly, setElectricityMonthly] = useState<number[]>(Array(12).fill(0));
+  const [monthlyDataLoading, setMonthlyDataLoading] = useState(true);
+
+  // Fetch real monthly emission data from API
+  useEffect(() => {
+    const fetchMonthlyData = async () => {
+      try {
+        setMonthlyDataLoading(true);
+        const data = await dashboardService.getMonthlyEmissions();
+        setWastewaterMonthly(data.wastewaterMonthly);
+        setElectricityMonthly(data.electricityMonthly);
+      } catch (error) {
+        console.error('Failed to fetch monthly emissions:', error);
+        // Keep default zero arrays on error
+      } finally {
+        setMonthlyDataLoading(false);
+      }
+    };
+
+    fetchMonthlyData();
+  }, []);
 
   const totalEmissions = useMemo(
     () =>
@@ -90,12 +116,14 @@ export const useDashboardData = (): UseDashboardDataResult => {
   return {
     facilities,
     emissionSummaries,
-    loading,
+    loading: loading || monthlyDataLoading,
     error,
     totalEmissions,
     activeFacilities,
     scopeBreakdown,
     emissionSources,
+    wastewaterMonthly,
+    electricityMonthly,
     refresh: refreshDashboard,
   };
 };
