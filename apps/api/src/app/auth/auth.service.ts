@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -10,7 +14,7 @@ export class AuthService {
   constructor(
     private prismaService: PrismaService,
     private jwtService: JwtService,
-    private configService: ConfigService
+    private configService: ConfigService,
   ) {}
 
   async register(registerDto: RegisterDto) {
@@ -63,7 +67,11 @@ export class AuthService {
       },
     });
 
-    const tokens = await this.generateTokens(user.id.toString(), user.email, user.role);
+    const tokens = await this.generateTokens(
+      user.id.toString(),
+      user.email,
+      user.role,
+    );
 
     return {
       ...tokens,
@@ -95,7 +103,10 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive');
     }
 
-    const isPasswordValid = await bcrypt.compare(loginDto.password, user.passwordHash);
+    const isPasswordValid = await bcrypt.compare(
+      loginDto.password,
+      user.passwordHash,
+    );
 
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
@@ -107,7 +118,11 @@ export class AuthService {
       data: { lastLogin: new Date() },
     });
 
-    const tokens = await this.generateTokens(user.id.toString(), user.email, user.role);
+    const tokens = await this.generateTokens(
+      user.id.toString(),
+      user.email,
+      user.role,
+    );
 
     return {
       ...tokens,
@@ -183,15 +198,17 @@ export class AuthService {
     }
 
     // Check if company information is complete
-    const hasCompanyInfo = user.company && 
-      user.company.name && 
+    const hasCompanyInfo =
+      user.company &&
+      user.company.name &&
       user.company.name !== `Company_${user.companyId}` && // Not placeholder name
       !user.company.name.startsWith('Company_') && // Not auto-generated
       user.company.sector &&
       user.company.address;
 
     // Check if at least one facility exists
-    const hasFacility = user.company?.facilities && user.company.facilities.length > 0;
+    const hasFacility =
+      user.company?.facilities && user.company.facilities.length > 0;
 
     const isComplete = hasCompanyInfo && hasFacility;
 
@@ -211,14 +228,26 @@ export class AuthService {
       { categoryCode: 'S1_FUGITIVE', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S1_WASTEWATER', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S2_ELECTRICITY', scope: 'SCOPE2', isEnabled: true },
-      { categoryCode: null, scope: 'SCOPE3', isEnabled: true }, // Scope 3 has no categoryCode
     ];
 
+    // Create categories with categoryCode
     await this.prismaService.companyEmissionCategory.createMany({
       data: defaultCategories.map((cat) => ({
         companyId,
         ...cat,
       })),
+    });
+
+    // Create SCOPE3 separately (categoryCode is nullable)
+    await this.prismaService.companyEmissionCategory.create({
+      data: {
+        company: {
+          connect: { id: companyId },
+        },
+        categoryCode: undefined,
+        scope: 'SCOPE3',
+        isEnabled: true,
+      },
     });
   }
 

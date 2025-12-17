@@ -11,6 +11,7 @@ import {
   Activity,
   CheckCircle2,
   Layers,
+  PieChart,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -50,7 +51,9 @@ const Dashboard: React.FC = () => {
       >
         <Link to="/reports" className="w-full sm:w-auto">
           <button className="w-full sm:w-auto bg-indigo-600 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-md shadow-indigo-600/20 hover:bg-indigo-700 transition-all active:scale-95 flex items-center justify-center gap-2">
-            <Download className="w-4 h-4" /> <span className="hidden sm:inline">Xuất báo cáo</span><span className="sm:hidden">Xuất</span>
+            <Download className="w-4 h-4" />{' '}
+            <span className="hidden sm:inline">Xuất báo cáo</span>
+            <span className="sm:hidden">Xuất</span>
           </button>
         </Link>
       </PageHeader>
@@ -133,18 +136,150 @@ const Dashboard: React.FC = () => {
           </Card>
         </div>
 
-        {/* 3. Breakdown Donut */}
-        <Card className="flex flex-col p-4 sm:p-5 md:p-6 border-slate-100 shadow-sm hover:shadow-md transition-all bg-white h-full">
-          <div className="flex justify-between items-center mb-2">
-            <h3 className="font-bold text-slate-700 text-lg">Phân bổ</h3>
-            <MoreHorizontal className="w-5 h-5 text-slate-300 cursor-pointer hover:text-slate-500 transition-colors" />
-          </div>
-          <div className="flex-1 min-h-[200px] flex items-center justify-center">
+        {/* 3. Breakdown Donut - Creative Modern Design */}
+        <Card className="relative flex flex-col p-6 border-0 shadow-lg hover:shadow-xl transition-all bg-gradient-to-br from-white via-slate-50/30 to-indigo-50/20 h-full rounded-2xl overflow-hidden group">
+          {/* Animated Background Gradient */}
+          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-purple-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+
+          {/* Decorative Elements */}
+          <div className="absolute -top-20 -right-20 w-40 h-40 bg-gradient-to-br from-indigo-400/10 to-purple-400/10 rounded-full blur-3xl" />
+          <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-gradient-to-tr from-pink-400/10 to-orange-400/10 rounded-full blur-2xl" />
+
+          <div className="relative z-10">
+            {/* Header with Gradient Accent */}
+            <div className="flex justify-between items-start mb-6">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-6 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full" />
+                  <h3 className="text-xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
+                    Phân bổ phát thải
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-500 ml-3 font-medium">
+                  Phân tích theo nguồn
+                </p>
+              </div>
+              <button className="p-2 hover:bg-white/80 rounded-xl transition-all shadow-sm backdrop-blur-sm border border-slate-100/50">
+                <MoreHorizontal className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+
+            {/* Chart Section */}
             {emissionSources.length > 0 ? (
-              <InteractiveDonutChart data={emissionSources} />
+              <div className="flex flex-col items-center">
+                {/* Enhanced Chart Container */}
+                <div className="relative mb-6">
+                  {/* Glow Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-400/20 to-purple-400/20 rounded-full blur-2xl scale-110 opacity-50" />
+
+                  {/* Chart */}
+                  <div className="relative">
+                    <InteractiveDonutChart data={emissionSources} />
+                  </div>
+                </div>
+
+                {/* Top 3 Sources - Card Style */}
+                <div className="w-full space-y-2">
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      Nguồn phát thải chính
+                    </p>
+                    {emissionSources.length > 3 && (
+                      <Link
+                        to="/emissions"
+                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition-colors flex items-center gap-1"
+                      >
+                        Xem thêm ({emissionSources.length - 3})
+                      </Link>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    {emissionSources
+                      .sort((a, b) => b.value - a.value)
+                      .slice(0, 3)
+                      .map((source, index) => {
+                        const percentage = (
+                          (source.value / totalEmissions) *
+                          100
+                        ).toFixed(1);
+                        const isTop = index === 0;
+
+                        return (
+                          <div
+                            key={index}
+                            className={`relative p-3 rounded-xl transition-all duration-300 hover:scale-[1.02] ${
+                              isTop
+                                ? 'bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 shadow-sm'
+                                : 'bg-white/60 backdrop-blur-sm border border-slate-100/50'
+                            }`}
+                          >
+                            {isTop && (
+                              <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center shadow-lg">
+                                <span className="text-[10px] font-bold text-white">
+                                  1
+                                </span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3 flex-1 min-w-0">
+                                <div
+                                  className="w-3 h-3 rounded-full shadow-md ring-2 ring-white"
+                                  style={{ backgroundColor: source.color }}
+                                />
+                                <span
+                                  className={`text-sm font-semibold truncate ${
+                                    isTop ? 'text-indigo-900' : 'text-slate-700'
+                                  }`}
+                                >
+                                  {source.label}
+                                </span>
+                              </div>
+                              <div className="flex items-baseline gap-1.5 ml-3">
+                                <span
+                                  className={`text-lg font-bold ${
+                                    isTop ? 'text-indigo-600' : 'text-slate-900'
+                                  }`}
+                                >
+                                  {percentage}
+                                </span>
+                                <span className="text-xs font-semibold text-slate-400">
+                                  %
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Progress Bar */}
+                            <div className="mt-2 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  isTop
+                                    ? 'bg-gradient-to-r from-indigo-500 to-purple-500'
+                                    : 'bg-slate-300'
+                                }`}
+                                style={{ width: `${percentage}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
             ) : (
-              <div className="text-sm text-slate-400 text-center">
-                Chưa có dữ liệu phân bổ
+              <div className="flex flex-col items-center justify-center text-center py-12">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-br from-indigo-400/20 to-purple-400/20 rounded-full blur-xl" />
+                  <div className="relative w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-200 rounded-2xl flex items-center justify-center shadow-lg">
+                    <PieChart className="w-8 h-8 text-slate-400" />
+                  </div>
+                </div>
+                <p className="text-sm font-semibold text-slate-700 mt-4 mb-1">
+                  Chưa có dữ liệu
+                </p>
+                <p className="text-xs text-slate-400">
+                  Thêm dữ liệu để xem phân tích chi tiết
+                </p>
               </div>
             )}
           </div>
@@ -205,7 +340,20 @@ const Dashboard: React.FC = () => {
             id="chart1"
             yLabels={['6', '4.5', '3', '1.5', '0']}
             data={wastewaterMonthly}
-            xLabels={['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12']}
+            xLabels={[
+              'T1',
+              'T2',
+              'T3',
+              'T4',
+              'T5',
+              'T6',
+              'T7',
+              'T8',
+              'T9',
+              'T10',
+              'T11',
+              'T12',
+            ]}
           />
         </Card>
 
@@ -227,12 +375,23 @@ const Dashboard: React.FC = () => {
             id="chart2"
             yLabels={['50', '37.5', '25', '12.5', '0']}
             data={electricityMonthly}
-            xLabels={['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12']}
+            xLabels={[
+              'T1',
+              'T2',
+              'T3',
+              'T4',
+              'T5',
+              'T6',
+              'T7',
+              'T8',
+              'T9',
+              'T10',
+              'T11',
+              'T12',
+            ]}
           />
         </Card>
       </div>
-
-      
     </main>
   );
 };
