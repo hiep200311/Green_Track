@@ -3,10 +3,11 @@ import { Type } from 'class-transformer';
 
 export class EmissionCategoryDto {
   @IsString()
-  categoryCode: string; // 'S1_STATIONARY', 'S1_MOBILE', 'S2_ELECTRICITY', etc.
+  @IsOptional()
+  categoryCode?: string | null; // 'S1_STATIONARY', 'S1_MOBILE', 'S2_ELECTRICITY', etc. (null for SCOPE3)
 
   @IsString()
-  scope: string; // 'SCOPE1' or 'SCOPE2'
+  scope: string; // 'SCOPE1' or 'SCOPE2' or 'SCOPE3'
 
   @IsBoolean()
   @IsOptional()
@@ -70,7 +71,7 @@ export class CompanyResponseDto {
   updatedAt: Date;
   emissionCategories?: Array<{
     id: string;
-    categoryCode: string;
+    categoryCode: string | null;
     scope: string;
     isEnabled: boolean;
   }>;

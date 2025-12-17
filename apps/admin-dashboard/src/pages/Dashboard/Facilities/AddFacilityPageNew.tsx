@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { useNavigate, useSearchParams, useParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useParams, useLocation } from "react-router-dom";
 import { Save, ArrowLeft, ChevronRight } from "lucide-react";
 
 // Types & Constants
@@ -23,10 +23,14 @@ import { emissionCategoryHelper } from "../../../services/emission-category-help
 
 const AddFacilityPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { reportId } = useParams<{ reportId?: string }>();
   const facilityId = searchParams.get('facilityId');
   const { user } = useAuth();
+  
+  // Check if this is onboarding flow
+  const isOnboarding = location.pathname === '/onboarding/facility';
   
   const [currentTab, setCurrentTab] = useState<TabType>('general');
   const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(new Set());
@@ -525,17 +529,125 @@ const AddFacilityPage: React.FC = () => {
         setGhgReportId(result.data.ghgReport.id.toString());
       }
       
-      alert('✅ Dữ liệu đã được lưu thành công!');
-      // Set all tabs as completed and go to output tab
-      setCompletedTabs(new Set(['general', 'scope1', 'scope2', 'scope3', 'overview', 'output']));
-      setCurrentTab('output');
+      if (isOnboarding) {
+        alert('✅ Hoàn tất thiết lập! Chào mừng bạn đến với GreenTrack.');
+        // Force full page navigation to dashboard to bypass OnboardingGuard re-check
+        window.location.href = '/dashboard';
+      } else {
+        alert('✅ Dữ liệu đã được lưu thành công!');
+        // Set all tabs as completed and go to output tab
+        setCompletedTabs(new Set(['general', 'scope1', 'scope2', 'scope3', 'overview', 'output']));
+        setCurrentTab('output');
+      }
     } else {
       alert(`❌ Lỗi khi lưu dữ liệu: ${result.error}`);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-20 font-sans text-slate-800">
+    <div className={isOnboarding 
+      ? "min-h-screen bg-gradient-to-br from-green-50 via-white to-blue-50 flex items-start justify-center py-6 px-4"
+      : "min-h-screen bg-slate-50/50 pb-20 font-sans text-slate-800"
+    }>
+      {isOnboarding && (
+        <div className="max-w-5xl w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+          {/* Onboarding Header */}
+          <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-5 text-white">
+            <h1 className="text-2xl font-bold">Thêm Cơ sở đầu tiên</h1>
+            <p className="text-blue-100 text-sm mt-1">Bước 2/2: Tạo cơ sở và kiểm kê khí nhà kính năm đầu tiên</p>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="px-6 py-3 bg-slate-50 border-b border-slate-200">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center">
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <span className="font-medium text-slate-500 text-sm">Thông tin công ty</span>
+              </div>
+              <div className="flex-1 h-0.5 bg-blue-600"></div>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm">2</div>
+                <span className="font-medium text-slate-900 text-sm">Cơ sở đầu tiên</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="px-6 pt-4">
+            <TabNavigation
+              currentTab={currentTab}
+              setCurrentTab={setCurrentTab}
+              completedTabs={completedTabs}
+              scope3Enabled={scope3Enabled}
+            />
+          </div>
+
+          {/* Content */}
+          <div className="px-6 pb-6">
+            {renderTab()}
+
+            {/* Navigation Buttons */}
+            <div className="flex justify-between items-center pt-6 border-t border-slate-200 mt-6">
+              <button 
+                type="button" 
+                onClick={() => {
+                  if (currentTab === 'general') {
+                    navigate("/onboarding/company");
+                  } else {
+                    const tabs: TabType[] = scope3Enabled 
+                      ? ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output']
+                      : ['general', 'scope1', 'scope2', 'overview', 'output'];
+                    const currentIndex = tabs.indexOf(currentTab);
+                    if (currentIndex > 0) {
+                      setCurrentTab(tabs[currentIndex - 1]);
+                    }
+                  }
+                }}
+                className="px-6 py-3 bg-white border-2 border-slate-200 rounded-lg font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                {currentTab === 'general' ? 'Quay lại công ty' : 'Quay lại'}
+              </button>
+
+              {currentTab !== 'output' && currentTab !== 'overview' && (
+                <button 
+                  type="button" 
+                  onClick={handleNext}
+                  className="px-6 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-lg flex items-center gap-2 transition-all"
+                >
+                  Tiếp theo <ChevronRight size={18}/>
+                </button>
+              )}
+
+              {currentTab === 'overview' && !isViewingOutput && (
+                <button 
+                  type="button" 
+                  onClick={handleSave}
+                  className="px-8 py-3 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 shadow-lg flex items-center gap-2 transition-all"
+                >
+                  <Save size={18}/> Hoàn tất thiết lập
+                </button>
+              )}
+              
+              {currentTab === 'output' && !isViewingOutput && (
+                <button 
+                  type="button" 
+                  onClick={handleNext}
+                  className="px-6 py-3 bg-slate-600 text-white rounded-lg font-bold hover:bg-slate-700 shadow-lg flex items-center gap-2 transition-all"
+                >
+                  Xem kết quả <ChevronRight size={18}/>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!isOnboarding && (
+        <>
       {/* Header */}
       <div className="bg-white border-b border-slate-200 shadow-sm">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4">
@@ -586,13 +698,14 @@ const AddFacilityPage: React.FC = () => {
             type="button" 
             onClick={() => {
               if (currentTab === 'general') {
-                navigate("/facilities");
+                // If onboarding, go back to company setup, else to facilities list
+                navigate(isOnboarding ? "/onboarding/company" : "/facilities");
               } else if (currentTab === 'output' && isViewingOutput) {
-                // When viewing output, navigate back to facilities list
-                navigate("/facilities");
+                // When viewing output, navigate appropriately
+                navigate(isOnboarding ? "/dashboard" : "/facilities");
               } else if (currentTab === 'output' && !isViewingOutput) {
-                // After saving, also navigate back to facilities list
-                navigate("/facilities");
+                // After saving, navigate appropriately
+                navigate(isOnboarding ? "/dashboard" : "/facilities");
               } else {
                 // Navigate back to previous tab
                 const tabs: TabType[] = scope3Enabled 
@@ -642,6 +755,8 @@ const AddFacilityPage: React.FC = () => {
           </div>
         </div>
       </main>
+        </>
+      )}
     </div>
   );
 };

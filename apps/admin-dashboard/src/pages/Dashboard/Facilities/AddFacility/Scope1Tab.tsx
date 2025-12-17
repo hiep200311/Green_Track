@@ -84,7 +84,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                     <tr key={idx} className="hover:bg-slate-50">
                       <td className="p-3">
                         <select
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={item.fuelType}
                           onChange={(e) => {
                             const fuel = FIXED_FUELS.find(f => f.name === e.target.value);
@@ -98,14 +98,14 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                         </select>
                       </td>
                       <td className="p-3">
-                        <input disabled className="w-full bg-slate-100 border border-slate-200 rounded p-2 text-center text-xs" value={item.unit} />
+                        <input disabled className="w-full bg-slate-100 border text-black border-slate-200 rounded p-2 text-center text-xs" value={item.unit} />
                       </td>
                       <td className="p-3">
                         <input
                           type="number"
                           min="0"
                           step="0.01"
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           placeholder="0.00"
                           value={item.activityData}
                           onChange={(e) => {
@@ -116,7 +116,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                       </td>
                       <td className="p-3">
                         <select
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={item.dataSource}
                           onChange={(e) => onDeepChange('fixedCombustion', idx, 'dataSource', e.target.value)}
                         >
@@ -171,7 +171,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                     <tr key={idx} className="hover:bg-slate-50">
                       <td className="p-3">
                         <select
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={item.fuelType}
                           onChange={(e) => {
                             const fuel = MOBILE_FUELS.find(f => f.name === e.target.value);
@@ -185,14 +185,14 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                         </select>
                       </td>
                       <td className="p-3">
-                        <input disabled className="w-full bg-slate-100 border border-slate-200 rounded p-2 text-center text-xs" value={item.unit} />
+                        <input disabled className="w-full bg-slate-100 border border-slate-200 text-black rounded p-2 text-center text-xs" value={item.unit} />
                       </td>
                       <td className="p-3">
                         <input
                           type="number"
                           min="0"
                           step="0.01"
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           placeholder="0.00"
                           value={item.activityData}
                           onChange={(e) => {
@@ -203,7 +203,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                       </td>
                       <td className="p-3">
                         <select
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={item.dataSource}
                           onChange={(e) => onDeepChange('mobileCombustion', idx, 'dataSource', e.target.value)}
                         >
@@ -259,7 +259,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                     <tr key={idx} className="hover:bg-slate-50">
                       <td className="p-3">
                         <input
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           placeholder="VD: Máy lạnh văn phòng..."
                           value={item.sourceName}
                           onChange={(e) => onDeepChange('fugitiveEmissions', idx, 'sourceName', e.target.value)}
@@ -267,7 +267,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                       </td>
                       <td className="p-3">
                         <select
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={item.refrigerant}
                           onChange={(e) => {
                             const gas = REFRIGERANTS.find(g => g.name === e.target.value);
@@ -285,7 +285,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                           type="number"
                           min="0"
                           step="0.01"
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           placeholder="0.00"
                           value={item.topUpAmount}
                           onChange={(e) => {
@@ -299,7 +299,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                           type="number"
                           min="0"
                           step="1"
-                          className="w-full border border-slate-200 rounded p-2 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={item.quantity}
                           onChange={(e) => {
                             const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value)).toString();
@@ -309,7 +309,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                       </td>
                       <td className="p-3">
                         <select
-                          className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={item.dataSource}
                           onChange={(e) => onDeepChange('fugitiveEmissions', idx, 'dataSource', e.target.value)}
                         >
@@ -344,7 +344,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
               <div className="flex items-center gap-2">
                 <label className="text-xs font-medium text-slate-600">Nguồn dữ liệu:</label>
                 <select
-                  className="text-xs border border-slate-200 rounded px-3 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                  className="text-xs border border-slate-200 rounded text-black px-3 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                   value={wastewaterDataSource}
                   onChange={(e) => handleWastewaterDataSourceChange(e.target.value)}
                 >
@@ -363,14 +363,14 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   <tr>
-                    <td className="p-3 text-left font-medium">Số ngày làm việc</td>
+                    <td className="p-3 text-left font-medium text-black">Số ngày làm việc</td>
                     {form.wastewater.map((m, idx) => (
                       <td key={idx} className="p-2">
                         <input
                           type="number"
                           min="0"
                           step="1"
-                          className="w-full text-center border border-slate-200 rounded p-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full text-center border text-black border-slate-200 rounded p-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={m.val1}
                           onChange={(e) => {
                             const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value)).toString();
@@ -381,14 +381,14 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({ form, onDeepChange, onAddRow, onR
                     ))}
                   </tr>
                   <tr>
-                    <td className="p-3 text-left font-medium">Số lượng nhân viên</td>
+                    <td className="p-3 text-left font-medium text-black">Số lượng nhân viên</td>
                     {form.wastewater.map((m, idx) => (
                       <td key={idx} className="p-2">
                         <input
                           type="number"
                           min="0"
                           step="1"
-                          className="w-full text-center border border-slate-200 rounded p-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                          className="w-full text-center border text-black border-slate-200 rounded p-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                           value={m.val2}
                           onChange={(e) => {
                             const value = e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value)).toString();

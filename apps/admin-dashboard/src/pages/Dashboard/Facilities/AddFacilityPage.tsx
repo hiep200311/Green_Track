@@ -365,12 +365,12 @@ const AddFacilityPage: React.FC = () => {
                      <label className="block text-sm font-bold text-slate-700 mb-2">Ranh giới tổ chức</label>
                      <div className="flex gap-4 mt-2">
                         <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
-                            <input type="radio" name="method" checked={form.boundaryMethod === 'control'} onChange={() => handleChange('boundaryMethod', 'control')} className="text-emerald-600 focus:ring-emerald-500"/>
-                            <span className="text-sm">Kiểm soát vận hành</span>
+                            <input type="radio" name="method" checked={form.boundaryMethod === 'control'} onChange={() => handleChange('boundaryMethod', 'control')} className="text-emerald-600 focus:ring-emerald-500 "/>
+                            <span className="text-sm text-black">Kiểm soát vận hành</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
                             <input type="radio" name="method" checked={form.boundaryMethod === 'financial'} onChange={() => handleChange('boundaryMethod', 'financial')} className="text-emerald-600 focus:ring-emerald-500"/>
-                            <span className="text-sm">Kiểm soát tài chính</span>
+                            <span className="text-sm text-black">Kiểm soát tài chính</span>
                         </label>
                      </div>
                 </div>

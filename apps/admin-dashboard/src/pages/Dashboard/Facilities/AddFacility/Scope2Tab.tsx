@@ -72,14 +72,14 @@ const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange, enabledCatego
                           onDeepChange('electricity', idx, 'val1', String(numVal));
                         }} 
                         placeholder="0"
-                        className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        className="w-full border border-slate-200 text-black rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                         decimals={0}
                         min={0}
                       />
                     </td>
                     <td className="p-3">
                       <select 
-                        className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
+                        className="w-full border border-slate-200 text-black rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
                         value={item.dataSource} 
                         onChange={(e) => onDeepChange('electricity', idx, 'dataSource', e.target.value)}
                       >
