@@ -6,6 +6,7 @@ interface TabNavigationProps {
   currentTab: TabType;
   onTabChange: (tab: TabType) => void;
   completedTabs: Set<TabType>;
+  scope3Enabled?: boolean; // Control Scope 3 visibility
 }
 
 const tabs = [
@@ -17,15 +18,18 @@ const tabs = [
   { id: 'output' as TabType, label: 'Kết quả', order: 6 },
 ];
 
-const TabNavigation: React.FC<TabNavigationProps> = ({ currentTab, onTabChange, completedTabs }) => {
+const TabNavigation: React.FC<TabNavigationProps> = ({ currentTab, onTabChange, completedTabs, scope3Enabled = true }) => {
+  // Filter tabs based on scope3Enabled
+  const visibleTabs = tabs.filter(tab => scope3Enabled || tab.id !== 'scope3');
+
   return (
     <div className="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex items-center gap-2 overflow-x-auto py-4">
-          {tabs.map((tab, index) => {
+          {visibleTabs.map((tab, index) => {
             const isActive = currentTab === tab.id;
             const isCompleted = completedTabs.has(tab.id);
-            const isAccessible = index === 0 || completedTabs.has(tabs[index - 1].id);
+            const isAccessible = index === 0 || completedTabs.has(visibleTabs[index - 1].id);
 
             return (
               <React.Fragment key={tab.id}>
@@ -53,7 +57,7 @@ const TabNavigation: React.FC<TabNavigationProps> = ({ currentTab, onTabChange, 
                     <span>{tab.order}. {tab.label}</span>
                   </div>
                 </button>
-                {index < tabs.length - 1 && (
+                {index < visibleTabs.length - 1 && (
                   <div className={`h-0.5 w-8 ${isCompleted ? 'bg-emerald-300' : 'bg-slate-200'}`} />
                 )}
               </React.Fragment>

@@ -211,7 +211,7 @@ export class AuthService {
       { categoryCode: 'S1_FUGITIVE', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S1_WASTEWATER', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S2_ELECTRICITY', scope: 'SCOPE2', isEnabled: true },
-      { categoryCode: 'S3_INDIRECT', scope: 'SCOPE3', isEnabled: true },
+      { categoryCode: null, scope: 'SCOPE3', isEnabled: true }, // Scope 3 has no categoryCode
     ];
 
     await this.prismaService.companyEmissionCategory.createMany({

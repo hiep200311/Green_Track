@@ -56,16 +56,42 @@ export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
     }
   }, [filteredReports, selectedReport, setSelectedReport]);
 
-  // Get facility options cho filter
+  // Get facility options cho filter (không có 'all')
   const facilityOptions = useMemo(() => {
-    return [
-      { value: 'all', label: 'Toàn bộ doanh nghiệp' },
-      ...facilities.map(f => ({
-        value: f.id.toString(),
-        label: f.name
-      }))
-    ];
+    return facilities.map(f => ({
+      value: f.id.toString(),
+      label: f.name
+    }));
   }, [facilities]);
+
+  // Auto-select first facility if not selected
+  React.useEffect(() => {
+    if (!selectedFacility && facilityOptions.length > 0) {
+      setSelectedFacility(facilityOptions[0].value);
+    }
+  }, [facilityOptions, selectedFacility, setSelectedFacility]);
+
+  // Get available years từ filtered reports
+  const availableYears = useMemo(() => {
+    const years = new Set<string>();
+    facilityFilteredReports.forEach(report => {
+      years.add(report.reportYear.toString());
+    });
+    // Sort descending
+    return Array.from(years)
+      .sort((a, b) => parseInt(b) - parseInt(a))
+      .map(year => ({
+        value: year,
+        label: `Năm ${year}`
+      }));
+  }, [facilityFilteredReports]);
+
+  // Auto-select first available year if current year not available
+  React.useEffect(() => {
+    if (availableYears.length > 0 && !availableYears.find(y => y.value === selectedYear)) {
+      setSelectedYear(availableYears[0].value);
+    }
+  }, [availableYears, selectedYear, setSelectedYear]);
 
   // Get current report
   const currentReport = useMemo(() => {
@@ -87,6 +113,7 @@ export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
         selectedFacility={selectedFacility}
         setSelectedFacility={setSelectedFacility}
         facilityOptions={facilityOptions}
+        yearOptions={availableYears}
         onDownload={onDownload}
         isExporting={isExporting}
         hasExistingUrl={!!currentReport?.googleDocsUrl}
@@ -99,7 +126,7 @@ export const CompanyReportView: React.FC<CompanyReportViewProps> = ({
       ) : filteredReports.length === 0 ? (
         <Card className="p-8">
           <div className="text-center text-muted-foreground">
-            Không có báo cáo nào cho {selectedFacility === 'all' ? 'toàn doanh nghiệp' : facilities.find(f => f.id.toString() === selectedFacility)?.name} năm {selectedYear}
+            Không có báo cáo nào cho {facilities.find(f => f.id.toString() === selectedFacility)?.name} năm {selectedYear}
           </div>
         </Card>
       ) : (

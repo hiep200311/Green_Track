@@ -19,6 +19,7 @@ import OutputTab from "./AddFacility/OutputTab";
 import { saveCompleteFacility, getEnabledCategories } from "../../../services/facility.service";
 import { api } from "../../../services/api";
 import { useAuth } from "../../../contexts/AuthContext";
+import { emissionCategoryHelper } from "../../../services/emission-category-helper";
 
 const AddFacilityPage: React.FC = () => {
   const navigate = useNavigate();
@@ -34,6 +35,7 @@ const AddFacilityPage: React.FC = () => {
   const [isLoadingFacility, setIsLoadingFacility] = useState(false);
   const [isViewingOutput, setIsViewingOutput] = useState(false);
   const [enabledCategories, setEnabledCategories] = useState<string[]>([]);
+  const [scope3Enabled, setScope3Enabled] = useState(true);
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
@@ -99,6 +101,12 @@ const AddFacilityPage: React.FC = () => {
         // Load enabled categories
         const categories = await getEnabledCategories(facilityId);
         setEnabledCategories(categories);
+
+        // Check if Scope 3 is enabled
+        if (user?.companyId) {
+          const isEnabled = await emissionCategoryHelper.isScope3Enabled(parseInt(user.companyId));
+          setScope3Enabled(isEnabled);
+        }
 
         const response = await api.get(`/facilities/${facilityId}`);
         const facilityData = response.data;
@@ -400,7 +408,9 @@ const AddFacilityPage: React.FC = () => {
     if (validateTab(currentTab)) {
       setCompletedTabs(prev => new Set([...prev, currentTab]));
       
-      const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
+      const tabs: TabType[] = scope3Enabled 
+        ? ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output']
+        : ['general', 'scope1', 'scope2', 'overview', 'output'];
       const currentIndex = tabs.indexOf(currentTab);
       if (currentIndex < tabs.length - 1) {
         setCurrentTab(tabs[currentIndex + 1]);
@@ -448,6 +458,7 @@ const AddFacilityPage: React.FC = () => {
             onDeepChange={handleDeepChange}
             onAddRow={addRow}
             onRemoveRow={removeRow}
+            isEditingReport={!!reportId}
           />
         );
       case 'scope1':
@@ -470,6 +481,10 @@ const AddFacilityPage: React.FC = () => {
           />
         );
       case 'scope3':
+        if (!scope3Enabled) {
+          // Skip to next tab if scope3 is disabled
+          return null;
+        }
         return (
           <Scope3Tab 
             form={form} 
@@ -523,7 +538,7 @@ const AddFacilityPage: React.FC = () => {
     <div className="min-h-screen bg-slate-50/50 pb-20 font-sans text-slate-800">
       {/* Header */}
       <div className="bg-white border-b border-slate-200 shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <button 
@@ -533,10 +548,10 @@ const AddFacilityPage: React.FC = () => {
                 <ArrowLeft size={20} className="text-slate-600" />
               </button>
               <div>
-                <h1 className="text-2xl font-bold text-slate-800">
+                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-800">
                   {isViewingOutput ? 'Kết quả kiểm kê khí nhà kính' : (facilityId ? 'Thêm Báo cáo mới' : 'Thêm Cơ sở mới')}
                 </h1>
-                <p className="text-sm text-slate-500 mt-0.5">
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                   {facilityId 
                     ? `Kiểm kê khí nhà kính cho cơ sở: ${form.facilityName || 'Đang tải...'}`
                     : 'Kiểm kê khí nhà kính theo ISO 14064-1:2018'
@@ -558,14 +573,15 @@ const AddFacilityPage: React.FC = () => {
         currentTab={currentTab} 
         onTabChange={handleTabChange} 
         completedTabs={completedTabs}
+        scope3Enabled={scope3Enabled}
       />
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+      <main className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
         {renderTab()}
 
         {/* Navigation Buttons */}
-        <div className="flex justify-between items-center pt-6 border-t border-slate-200">
+        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-0 pt-4 sm:pt-6 border-t border-slate-200">
           <button 
             type="button" 
             onClick={() => {
@@ -579,14 +595,16 @@ const AddFacilityPage: React.FC = () => {
                 navigate("/facilities");
               } else {
                 // Navigate back to previous tab
-                const tabs: TabType[] = ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output'];
+                const tabs: TabType[] = scope3Enabled 
+                  ? ['general', 'scope1', 'scope2', 'scope3', 'overview', 'output']
+                  : ['general', 'scope1', 'scope2', 'overview', 'output'];
                 const currentIndex = tabs.indexOf(currentTab);
                 if (currentIndex > 0) {
                   setCurrentTab(tabs[currentIndex - 1]);
                 }
               }
             }}
-            className="px-6 py-3 bg-white border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
+            className="px-4 sm:px-6 py-2.5 sm:py-3 bg-white border border-slate-300 rounded-lg font-medium text-sm sm:text-base text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
           >
             {currentTab === 'general' ? 'Hủy bỏ' : (currentTab === 'output' ? 'Quay lại danh sách' : 'Quay lại')}
           </button>
@@ -596,7 +614,7 @@ const AddFacilityPage: React.FC = () => {
               <button 
                 type="button" 
                 onClick={handleNext}
-                className="px-6 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center gap-2 transition-all"
+                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-emerald-600 text-white rounded-lg text-sm sm:text-base font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all"
               >
                 Tiếp theo <ChevronRight size={18}/>
               </button>
@@ -606,7 +624,7 @@ const AddFacilityPage: React.FC = () => {
               <button 
                 type="button" 
                 onClick={handleSave}
-                className="px-8 py-3 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center gap-2 transition-all"
+                className="px-4 sm:px-6 md:px-8 py-2.5 sm:py-3 bg-emerald-600 text-white rounded-lg text-sm sm:text-base font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all"
               >
                 <Save size={18}/> Lưu & Hoàn thành
               </button>
@@ -616,7 +634,7 @@ const AddFacilityPage: React.FC = () => {
               <button 
                 type="button" 
                 onClick={handleNext}
-                className="px-6 py-3 bg-slate-600 text-white rounded-lg font-bold hover:bg-slate-700 shadow-lg flex items-center gap-2 transition-all"
+                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-slate-600 text-white rounded-lg text-sm sm:text-base font-bold hover:bg-slate-700 shadow-lg flex items-center justify-center gap-2 transition-all"
               >
                 Xem kết quả <ChevronRight size={18}/>
               </button>

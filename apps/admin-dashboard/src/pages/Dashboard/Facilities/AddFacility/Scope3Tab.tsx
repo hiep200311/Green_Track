@@ -155,11 +155,15 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
                     <td className="p-3" style={{ width: '25%' }}>
                       <input 
                         type="number" 
+                        min="0"
                         step="0.0001"
                         className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20" 
                         placeholder="0.0000" 
                         value={item.emissionValue} 
-                        onChange={(e) => onDeepChange('scope3Emissions', idx, 'emissionValue', e.target.value)} 
+                        onChange={(e) => {
+                          const value = e.target.value === '' ? '' : parseFloat(e.target.value).toString();
+                          onDeepChange('scope3Emissions', idx, 'emissionValue', value);
+                        }} 
                       />
                     </td>
                     <td className="p-3" style={{ width: '25%' }}>

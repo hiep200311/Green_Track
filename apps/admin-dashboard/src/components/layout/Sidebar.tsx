@@ -31,13 +31,30 @@ import { useCompany } from '@/contexts/CompanyContext';
 
 const Sidebar = () => {
   const { isOpen, toggle } = useSidebar();
-  const { companyName, logo, userName, userRole, userAvatar } = useCompany();
+  const { companyName, logo } = useCompany();
 
   return (
-    <aside
+    <>
+    
+      {/* Mobile Overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={toggle}
+          aria-hidden="true"
+        />
+      )}
+      
+       <aside
       className={cn(
-        'fixed left-0 top-0 flex h-screen flex-col border-r bg-white transition-all duration-300 ease-in-out z-40',
-        isOpen ? 'w-[280px]' : 'w-[80px]',
+        'fixed left-0 top-0 flex h-screen flex-col border-r bg-white transition-all duration-300 ease-in-out',
+        // Mobile: overlay behavior - hidden when closed, shown when open
+        'z-50 lg:z-40',
+        'w-[280px]',
+        isOpen ? 'translate-x-0' : '-translate-x-full',
+        // Desktop: always visible with width change
+        'lg:translate-x-0',
+        isOpen ? 'lg:w-[280px]' : 'lg:w-[80px]',
       )}
     >
       {/* Logo Header */}
@@ -92,14 +109,14 @@ const Sidebar = () => {
         )}
       </div>
 
-      {/* Collapsed toggle button */}
+      {/* Collapsed toggle button - Hidden on mobile */}
       {!isOpen && (
         <TooltipProvider delayDuration={0}>
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 onClick={toggle}
-                className="mx-auto mt-3 p-2 rounded-lg hover:bg-green-50 transition-colors group"
+                className="hidden lg:flex mx-auto mt-3 p-2 rounded-lg hover:bg-green-50 transition-colors group"
                 aria-label="Expand sidebar"
               >
                 <ChevronLeft className="h-5 w-5 text-gray-600 rotate-180 group-hover:text-green-600 transition-colors" />
@@ -182,6 +199,7 @@ const Sidebar = () => {
         </TooltipProvider>
       </nav>
     </aside>
+    </>
   );
 };
 

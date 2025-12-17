@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   Filter,
@@ -10,7 +10,6 @@ import {
   Warehouse,
   AlertCircle,
   CheckCircle2,
-  Download,
   Edit,
   FilePlus,
   FileBarChart,
@@ -182,9 +181,19 @@ const FacilityIcon = ({ type }: { type: string }) => {
 const FacilitiesPage = () => {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedYear, setSelectedYear] = useState<string>('all');
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Extract unique years from all facilities' reports
+  const availableYears = Array.from(
+    new Set(
+      facilities
+        .flatMap((f) => f.ghgReports?.map((r) => r.reportYear) || [])
+        .sort((a, b) => b - a)
+    )
+  );
 
   // Fetch facilities từ API - CHỈ LẤY CƠ SỞ CỦA CÔNG TY HIỆN TẠI
   useEffect(() => {
@@ -230,37 +239,45 @@ const FacilitiesPage = () => {
     }
   };
 
-  // Filter data
-  const filteredData = facilities.filter(
-    (item) =>
+  // Filter data by search term and year
+  const filteredData = facilities.filter((item) => {
+    // Filter by search term
+    const matchesSearch =
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.address.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+      item.address.toLowerCase().includes(searchTerm.toLowerCase());
+
+    // Filter by year
+    const matchesYear =
+      selectedYear === 'all' ||
+      item.ghgReports?.some((r) => r.reportYear.toString() === selectedYear);
+
+    return matchesSearch && matchesYear;
+  });
 
   return (
-    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <main className="flex-1 space-y-4 p-3 sm:p-4 md:p-6 lg:p-8">
       {/* --- HEADER --- */}
       <PageHeader
-        title="Danh sách Cơ sở & Địa điểm"
+        title="Danh sách Cơ sở"
         description="Quản lý thông tin các cơ sở và địa điểm hoạt động."
         icon={Building2}
         iconClassName="bg-blue-600 shadow-blue-600/20"
       >
-        <Button variant="outline" className="bg-white shadow-sm gap-2">
+        {/* <Button variant="outline" className="hidden sm:flex bg-white shadow-sm gap-2">
           <Filter className="h-4 w-4 text-slate-500" />
-          <span>Bộ lọc</span>
+          <span className="hidden md:inline">Bộ lọc</span>
         </Button>
         <Button
           variant="outline"
-          className="bg-white shadow-sm gap-2 text-green-700 border-green-200 hover:bg-green-50"
+          className="hidden md:flex bg-white shadow-sm gap-2 text-green-700 border-green-200 hover:bg-green-50"
         >
           <Download className="h-4 w-4" />
           <span>Xuất Excel</span>
-        </Button>
+        </Button> */}
       </PageHeader>
 
       {/* --- STATS SUMMARY --- */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
           <div className="p-3 bg-blue-50 text-blue-600 rounded-full">
             <Building2 className="h-6 w-6" />
@@ -297,26 +314,36 @@ const FacilitiesPage = () => {
       </div>
 
       {/* --- TOOLBAR --- */}
-      <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="relative w-full md:w-96">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div className="relative w-full sm:flex-1 sm:max-w-md">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
-            placeholder="Tìm kiếm theo tên, mã hoặc địa chỉ..."
+            placeholder="Tìm kiếm cơ sở..."
             className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 cursor-pointer hover:bg-slate-100">
-            <Filter className="h-4 w-4" /> Lọc: Tất cả
-          </div>
-          <select className="px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 cursor-pointer hover:bg-slate-100 outline-none">
-            <option>Sắp xếp: Mới nhất</option>
-            <option>Phát thải: Cao - Thấp</option>
-            <option>Tên: A - Z</option>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Year Filter */}
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            className="px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-100 outline-none flex-1 sm:flex-none"
+          >
+            <option value="all">Tất cả năm</option>
+            {availableYears.map((year) => (
+              <option key={year} value={year.toString()}>
+                Năm {year}
+              </option>
+            ))}
           </select>
+          
+          <button className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-100 flex-1 sm:flex-none">
+            <Filter className="h-4 w-4" /> 
+            <span className="hidden sm:inline">Lọc</span>
+          </button>
         </div>
       </div>
 
@@ -345,147 +372,217 @@ const FacilitiesPage = () => {
         </div>
       )}
 
-      {/* --- TABLE LIST --- */}
+      {/* --- TABLE/CARD LIST --- */}
       {!loading && !error && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Cơ sở
-                  </th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Địa điểm
-                  </th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Tổng phát thải
-                  </th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Báo cáo
-                  </th>
-                  <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">
-                    Hành động
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredData.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-6 py-12 text-center text-slate-500"
-                    >
-                      <Factory className="h-12 w-12 mx-auto mb-3 text-slate-300" />
-                      <p className="font-medium">Không tìm thấy cơ sở nào</p>
-                      <p className="text-sm mt-1">
-                        Thử tìm kiếm với từ khóa khác hoặc thêm cơ sở mới
+        <>
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-3">
+            {filteredData.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-12 text-center">
+                <Factory className="h-12 w-12 mx-auto mb-3 text-slate-300" />
+                <p className="font-medium text-slate-900">Không tìm thấy cơ sở nào</p>
+                <p className="text-sm mt-1 text-slate-500">
+                  Thử tìm kiếm với từ khóa khác hoặc thêm cơ sở mới
+                </p>
+              </div>
+            ) : (
+              filteredData.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"
+                >
+                  {/* Header */}
+                  <div className="flex items-start gap-3">
+                    <FacilityIcon type="Factory" />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-slate-900 truncate">
+                        {item.name}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        ID: {item.id}
                       </p>
-                    </td>
+                    </div>
+                  </div>
+
+                  {/* Location */}
+                  <div className="flex items-start gap-2 text-sm text-slate-600">
+                    <MapPin className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
+                    <span className="line-clamp-2">{item.address}</span>
+                  </div>
+
+                  {/* Stats */}
+                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+                    <div>
+                      <div className="text-xs text-slate-500 mb-1">Tổng phát thải</div>
+                      <div className="text-sm font-bold text-green-700">
+                        {item.totalCo2e !== undefined && item.totalCo2e > 0
+                          ? `${item.totalCo2e.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tCO₂e`
+                          : 'Chưa có'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-slate-500 mb-1">Báo cáo</div>
+                      <div className="text-sm font-semibold text-slate-900">
+                        {item.ghgReports && item.ghgReports.length > 0
+                          ? `${item.ghgReports.length} báo cáo`
+                          : 'Chưa có'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="pt-3 border-t border-slate-100">
+                    <FacilityActions
+                      facility={item}
+                      onDelete={handleDeleteFacility}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      Cơ sở
+                    </th>
+                    <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      Địa điểm
+                    </th>
+                    <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      Tổng phát thải
+                    </th>
+                    <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      Báo cáo
+                    </th>
+                    <th className="px-6 py-4 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">
+                      Hành động
+                    </th>
                   </tr>
-                ) : (
-                  filteredData.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="hover:bg-slate-50 transition-colors group"
-                    >
-                      {/* Name Column */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-4">
-                          <FacilityIcon type="Factory" />
-                          <div>
-                            <div className="font-semibold text-slate-900">
-                              {item.name}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              ID: {item.id} • Quản lý:{' '}
-                              {item.legalRepresentatives?.[0]?.fullName ||
-                                'Chưa có'}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Location Column */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 text-sm text-slate-600">
-                          <MapPin className="h-4 w-4 text-slate-400" />
-                          <span className="max-w-xs truncate">
-                            {item.address}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Total CO2e Column */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-bold text-green-700">
-                          {item.totalCo2e !== undefined && item.totalCo2e > 0
-                            ? `${item.totalCo2e.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tCO₂e`
-                            : 'Chưa có dữ liệu'}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          Tổng phát thải
-                        </div>
-                      </td>
-
-                      {/* Reports Column */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {item.ghgReports && item.ghgReports.length > 0 ? (
-                          <div>
-                            <div className="text-sm font-semibold text-slate-900">
-                              {item.ghgReports.length} báo cáo
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              Năm gần nhất: {item.ghgReports[0].reportYear}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="text-sm text-slate-400 italic">
-                            Chưa có báo cáo
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Actions Column */}
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <FacilityActions
-                          facility={item}
-                          onDelete={handleDeleteFacility}
-                        />
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredData.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-6 py-12 text-center text-slate-500"
+                      >
+                        <Factory className="h-12 w-12 mx-auto mb-3 text-slate-300" />
+                        <p className="font-medium">Không tìm thấy cơ sở nào</p>
+                        <p className="text-sm mt-1">
+                          Thử tìm kiếm với từ khóa khác hoặc thêm cơ sở mới
+                        </p>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    filteredData.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="hover:bg-slate-50 transition-colors group"
+                      >
+                        {/* Name Column */}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-4">
+                            <FacilityIcon type="Factory" />
+                            <div>
+                              <div className="font-semibold text-slate-900">
+                                {item.name}
+                              </div>
+                              <div className="text-xs text-slate-500">
+                                ID: {item.id} • Quản lý:{' '}
+                                {item.legalRepresentatives?.[0]?.fullName ||
+                                  'Chưa có'}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
 
-          {/* Pagination */}
-          <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between bg-slate-50/50">
-            <div className="text-sm text-slate-500">
-              Hiển thị {filteredData.length > 0 ? 1 : 0}-{filteredData.length}{' '}
-              trên tổng số {facilities.length}
+                        {/* Location Column */}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2 text-sm text-slate-600">
+                            <MapPin className="h-4 w-4 text-slate-400" />
+                            <span className="max-w-xs truncate">
+                              {item.address}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Total CO2e Column */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-bold text-green-700">
+                            {item.totalCo2e !== undefined && item.totalCo2e > 0
+                              ? `${item.totalCo2e.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tCO₂e`
+                              : 'Chưa có dữ liệu'}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            Tổng phát thải
+                          </div>
+                        </td>
+
+                        {/* Reports Column */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          {item.ghgReports && item.ghgReports.length > 0 ? (
+                            <div>
+                              <div className="text-sm font-semibold text-slate-900">
+                                {item.ghgReports.length} báo cáo
+                              </div>
+                              <div className="text-xs text-slate-500">
+                                Năm gần nhất: {item.ghgReports[0].reportYear}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-sm text-slate-400 italic">
+                              Chưa có báo cáo
+                            </div>
+                          )}
+                        </td>
+
+                        {/* Actions Column */}
+                        <td className="px-6 py-4 whitespace-nowrap text-right">
+                          <FacilityActions
+                            facility={item}
+                            onDelete={handleDeleteFacility}
+                          />
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-white disabled:opacity-50"
-                disabled
-              >
-                Trước
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-white disabled:opacity-50"
-                disabled
-              >
-                Sau
-              </Button>
+
+            {/* Pagination */}
+            <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between bg-slate-50/50">
+              <div className="text-sm text-slate-500">
+                Hiển thị {filteredData.length > 0 ? 1 : 0}-{filteredData.length}{' '}
+                trên tổng số {facilities.length}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-white disabled:opacity-50"
+                  disabled
+                >
+                  Trước
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-white disabled:opacity-50"
+                  disabled
+                >
+                  Sau
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </main>
   );

@@ -19,7 +19,6 @@ const BasicInfoTab = () => {
   const [loading, setLoading] = useState(true);
   const [company, setCompany] = useState<Company | null>(null);
   
-  // Form fields - only use fields that exist in Company table
   const [name, setName] = useState('');
   const [sector, setSector] = useState('');
   const [country, setCountry] = useState('');
@@ -27,10 +26,8 @@ const BasicInfoTab = () => {
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
   const [postalCode, setPostalCode] = useState('');
-
   const [errors, setErrors] = useState<FormErrors>({});
 
-  // Load company data on mount
   useEffect(() => {
     if (user?.companyId) {
       loadCompanyData();
@@ -58,7 +55,6 @@ const BasicInfoTab = () => {
     }
   };
 
-  // Refs for auto-scrolling
   const fieldRefs = {
     address: useRef<HTMLInputElement>(null),
     sector: useRef<HTMLInputElement>(null),
@@ -103,9 +99,7 @@ const BasicInfoTab = () => {
         setLoading(false);
       }
     } else {
-      const firstErrorKey = Object.keys(
-        validationErrors,
-      )[0] as keyof typeof fieldRefs;
+      const firstErrorKey = Object.keys(validationErrors)[0] as keyof typeof fieldRefs;
       if (firstErrorKey && fieldRefs[firstErrorKey]) {
         fieldRefs[firstErrorKey]?.current?.scrollIntoView({
           behavior: 'smooth',
@@ -153,17 +147,17 @@ const BasicInfoTab = () => {
 
   return (
     <Card className="border-none shadow-none">
-      <CardContent className="space-y-8 p-0">
-        <div className="text-sm text-muted-foreground mb-4">
+      <CardContent className="space-y-6 md:space-y-8 p-0">
+        <div className="text-sm text-muted-foreground">
           Quản lý thông tin cơ bản của công ty.
         </div>
 
-        <div className="border-t pt-8">
-          <h3 className="text-lg font-bold text-slate-900 mb-6">
+        <div className="border-t pt-6 md:pt-8">
+          <h3 className="text-base md:text-lg font-bold text-slate-900 mb-4 md:mb-6">
             Thông tin công ty
           </h3>
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* Company Name - Read Only */}
+          <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2">
+            {/* Company Name */}
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="name" className="text-sm font-semibold text-slate-500">
                 Tên công ty
@@ -286,17 +280,17 @@ const BasicInfoTab = () => {
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-6 border-t">
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 md:pt-6 border-t">
           <Button
             variant="outline"
-            className="h-10 px-6"
+            className="h-10 px-6 w-full sm:w-auto"
             onClick={handleCancel}
             disabled={!hasChanges}
           >
             Hủy
           </Button>
           <Button
-            className="bg-blue-600 hover:bg-blue-700 h-10 px-6"
+            className="bg-blue-600 hover:bg-blue-700 h-10 px-6 w-full sm:w-auto"
             onClick={handleUpdate}
             disabled={!hasChanges}
           >

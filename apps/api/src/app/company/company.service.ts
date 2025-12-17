@@ -114,11 +114,13 @@ export class CompanyService {
   }
 
   async updateEmissionCategory(companyId: string, categoryCode: string, isEnabled: boolean) {
+    // Handle Scope 3 (no categoryCode)
+    const whereClause = categoryCode === '' 
+      ? { companyId: BigInt(companyId), scope: 'SCOPE3', categoryCode: null }
+      : { companyId: BigInt(companyId), categoryCode };
+
     const category = await this.prisma.companyEmissionCategory.findFirst({
-      where: {
-        companyId: BigInt(companyId),
-        categoryCode,
-      },
+      where: whereClause,
     });
 
     if (!category) {
@@ -166,7 +168,7 @@ export class CompanyService {
       { categoryCode: 'S1_FUGITIVE', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S1_WASTEWATER', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S2_ELECTRICITY', scope: 'SCOPE2', isEnabled: true },
-      { categoryCode: 'S3_INDIRECT', scope: 'SCOPE3', isEnabled: true },
+      { categoryCode: null, scope: 'SCOPE3', isEnabled: true }, // Scope 3 has no categoryCode
     ];
 
     await this.prisma.companyEmissionCategory.createMany({

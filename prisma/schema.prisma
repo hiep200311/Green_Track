@@ -71,8 +71,8 @@ model Company {
 model CompanyEmissionCategory {
   id           BigInt   @id @default(autoincrement())
   companyId    BigInt   @map("company_id")
-  categoryCode String   @map("category_code") @db.VarChar(50)  // 'S1_STATIONARY', 'S1_MOBILE', 'S2_ELECTRICITY',...
-  scope        String   @db.VarChar(10)  // 'SCOPE1' or 'SCOPE2'
+  categoryCode String?  @map("category_code") @db.VarChar(50)  // 'S1_STATIONARY', 'S1_MOBILE', 'S2_ELECTRICITY',... (nullable for SCOPE3)
+  scope        String   @db.VarChar(10)  // 'SCOPE1' or 'SCOPE2' or 'SCOPE3'
   isEnabled    Boolean  @default(true) @map("is_enabled")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")

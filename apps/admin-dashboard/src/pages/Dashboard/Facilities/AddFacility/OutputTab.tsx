@@ -480,17 +480,7 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
           </div>
         </div>
 
-        {/* Info Box */}
-        <div className="mt-8 p-5 bg-blue-50 border border-blue-200 rounded-lg">
-          <p className="text-sm font-bold text-blue-800 mb-2">📊 Thông tin kiểm kê</p>
-          <ul className="text-xs text-slate-700 space-y-1">
-            <li>• Phương pháp kiểm kê: Theo hướng dẫn TCVN ISO 14064-1:2018</li>
-            <li>• Hệ số phát thải: Áp dụng hệ số quốc gia (MONRE) và IPCC 2006</li>
-            <li>• Năm báo cáo: {outputData?.reportYear || new Date().getFullYear()}</li>
-            <li>• Đơn vị: tấn CO₂ tương đương (tCO₂e)</li>
-            <li>• Cơ sở: {outputData?.facilityName || 'N/A'}</li>
-          </ul>
-        </div>
+    
 
       </SectionCard>
     </div>

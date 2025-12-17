@@ -295,7 +295,7 @@ const ReportPage = () => {
   };
 
   return (
-    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <main className="flex-1 space-y-3 sm:space-y-4 p-3 sm:p-4 md:p-6 lg:p-8">
       <PageHeader
         title="Báo cáo & Kiểm kê"
         description="Quản lý, xem lại và xuất các báo cáo kiểm kê khí thải."

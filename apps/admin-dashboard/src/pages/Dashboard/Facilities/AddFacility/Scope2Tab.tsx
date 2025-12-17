@@ -67,10 +67,14 @@ const Scope2Tab: React.FC<Scope2TabProps> = ({ form, onDeepChange, enabledCatego
                     <td className="p-3">
                       <NumberInput 
                         value={item.val1} 
-                        onChange={(val) => onDeepChange('electricity', idx, 'val1', String(val))} 
+                        onChange={(val) => {
+                          const numVal = val < 0 ? 0 : val;
+                          onDeepChange('electricity', idx, 'val1', String(numVal));
+                        }} 
                         placeholder="0"
                         className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                         decimals={0}
+                        min={0}
                       />
                     </td>
                     <td className="p-3">

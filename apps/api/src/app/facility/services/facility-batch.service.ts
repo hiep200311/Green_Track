@@ -8,6 +8,7 @@ import { Decimal, Value } from '@prisma/client/runtime/library';
 
 export interface CompleteFacilityDto {
   // Facility
+  facilityId?: number; // Optional: if provided, reuse existing facility
   companyId: number;
   facilityName: string;
   capacity: string;
@@ -184,18 +185,46 @@ export class FacilityBatchService {
 
   async createCompleteFacility(dto: CompleteFacilityDto) {
     return await this.prisma.$transaction(async (tx) => {
-      // 1. Create Facility
-      const facility = await tx.facility.create({
-        data: {
-          companyId: BigInt(dto.companyId),
-          name: dto.facilityName,
-          capacity: dto.capacity,
-          address: dto.address,
-          businessLicense: dto.businessLicense,
-        },
-      });
+      // 1. Get or Create Facility
+      let facility;
+      if (dto.facilityId) {
+        // Reuse existing facility
+        facility = await tx.facility.findUnique({
+          where: { id: BigInt(dto.facilityId) },
+        });
+        if (!facility) {
+          throw new Error(`Facility with ID ${dto.facilityId} not found`);
+        }
+        // Optionally update facility info
+        facility = await tx.facility.update({
+          where: { id: BigInt(dto.facilityId) },
+          data: {
+            name: dto.facilityName,
+            capacity: dto.capacity,
+            address: dto.address,
+            businessLicense: dto.businessLicense,
+          },
+        });
+      } else {
+        // Create new facility
+        facility = await tx.facility.create({
+          data: {
+            companyId: BigInt(dto.companyId),
+            name: dto.facilityName,
+            capacity: dto.capacity,
+            address: dto.address,
+            businessLicense: dto.businessLicense,
+          },
+        });
+      }
 
-      // 2. Create Legal Representative
+      // 2. Upsert Legal Representative (update if facility exists, create if new)
+      if (dto.facilityId) {
+        // For existing facility: delete old legal rep and create new one (simpler than update)
+        await tx.legalRepresentative.deleteMany({
+          where: { facilityId: facility.id },
+        });
+      }
       await tx.legalRepresentative.create({
         data: {
           facilityId: facility.id,
@@ -211,7 +240,12 @@ export class FacilityBatchService {
         },
       });
 
-      // 3. Create Equipment
+      // 3. Upsert Equipment (replace all for existing facility)
+      if (dto.facilityId) {
+        await tx.equipment.deleteMany({
+          where: { facilityId: facility.id },
+        });
+      }
       if (dto.equipments && dto.equipments.length > 0) {
         await tx.equipment.createMany({
           data: dto.equipments.map((eq) => ({
@@ -226,7 +260,12 @@ export class FacilityBatchService {
         });
       }
 
-      // 4. Create Production Processes (multiple)
+      // 4. Upsert Production Processes (replace all for existing facility)
+      if (dto.facilityId) {
+        await tx.productionProcess.deleteMany({
+          where: { facilityId: facility.id },
+        });
+      }
       if (dto.productionProcesses && dto.productionProcesses.length > 0) {
         await tx.productionProcess.createMany({
           data: dto.productionProcesses.map((process) => ({
@@ -237,7 +276,12 @@ export class FacilityBatchService {
         });
       }
 
-      // 5. Create Wastewater Treatment Processes (multiple)
+      // 5. Upsert Wastewater Treatment Processes (replace all for existing facility)
+      if (dto.facilityId) {
+        await tx.wastewaterTreatmentProcess.deleteMany({
+          where: { facilityId: facility.id },
+        });
+      }
       if (dto.wastewaterProcesses && dto.wastewaterProcesses.length > 0) {
         await tx.wastewaterTreatmentProcess.createMany({
           data: dto.wastewaterProcesses.map((process) => ({

@@ -53,6 +53,7 @@ const getRefrigerantFactorId = async (refrigerantType: string): Promise<number> 
 };
 
 export interface CompleteFacilityPayload {
+  facilityId?: number; // Optional: if provided, reuse existing facility instead of creating new one
   companyId: number;
   facilityName: string;
   capacity: string;
@@ -222,6 +223,7 @@ export const transformFormToPayload = async (form: FacilityFormData, companyId: 
   );
 
   return {
+    facilityId: form.selectedFacilityId ? parseInt(form.selectedFacilityId) : undefined,
     companyId,
     facilityName: form.facilityName,
     capacity: form.capacity,

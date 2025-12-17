@@ -19,7 +19,8 @@ import CompanySetupPage from '../pages/Onboarding/CompanySetupPage';
 
 // --- DASHBOARD PAGES ---
 import Dashboard from '../pages/Dashboard/Dashboard';
-import FacilitiesPage from '../pages/Dashboard/Facilities/FacilitiesPage';
+import FacilitiesPage from '../pages/Dashboard/Facilities/FacilitiesPageNew';
+import EditFacilityPage from '../pages/Dashboard/Facilities/EditFacilityPage';
 import AddFacilityPage from '../pages/Dashboard/Facilities/AddFacilityPageNew';
 import EditReportPage from '../pages/Dashboard/Facilities/EditReportPage';
 import AddCompany from '../pages/Dashboard/addcompany/CreateCompanyPage';
@@ -67,6 +68,7 @@ const AppRoutes = () => {
         {/* Facilities Management */}
         <Route path="/facilities" element={<FacilitiesPage />} />
         <Route path="/facilities/new" element={<AddFacilityPage />} />
+        <Route path="/facilities/edit-info/:facilityId" element={<EditFacilityPage />} />
         <Route path="/facilities/view/:reportId" element={<AddFacilityPage />} />
         <Route path="/facilities/edit/:facilityId/report/:reportId" element={<EditReportPage />} />
         {/* Add Company - Only SYSTEM_ADMIN can access */}

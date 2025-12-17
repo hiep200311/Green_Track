@@ -174,14 +174,14 @@ const Header: React.FC = () => {
   };
 
   return (
-    <header className="h-16 border-b bg-white/80 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-30 w-full transition-all duration-200 shadow-sm relative">
+    <header className="h-16 border-b bg-white/80 backdrop-blur-md px-3 sm:px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 w-full transition-all duration-200 shadow-sm">
       {/* Left Side: Toggle & Breadcrumbs */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 min-w-0">
         <Button
           variant="ghost"
           size="icon"
           onClick={toggle}
-          className="lg:hidden hover:bg-slate-100 text-slate-600"
+          className="flex-shrink-0 hover:bg-slate-100 text-slate-600 h-9 w-9"
         >
           <Menu className="h-5 w-5" />
         </Button>
@@ -189,9 +189,9 @@ const Header: React.FC = () => {
         {getBreadcrumbs()}
       </div>
 
-      {/* Center: Search (Hidden on mobile) - Centered in available space */}
-      <div className="hidden md:flex flex-1 items-center justify-center px-4 min-w-0">
-        <div className="w-full max-w-md relative group">
+      {/* Center: Search (Hidden on mobile, shown on md+) */}
+      <div className="hidden md:flex flex-1 items-center justify-center px-4 min-w-0 max-w-2xl">
+        <div className="w-full relative group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-green-600 transition-colors" />
           <Input
             ref={searchInputRef}
@@ -272,10 +272,10 @@ const Header: React.FC = () => {
           <DropdownMenuTrigger asChild>
             <Button
               size="sm"
-              className="hidden sm:flex gap-2 bg-slate-900 hover:bg-slate-800 text-white shadow-md hover:shadow-lg transition-all rounded-md px-4"
+              className="flex gap-2 bg-slate-900 hover:bg-slate-800 text-white shadow-md hover:shadow-lg transition-all rounded-md px-3 sm:px-4"
             >
               <Plus className="h-4 w-4" />
-              <span className="hidden lg:inline font-medium">Tạo mới</span>
+              <span className="hidden sm:inline font-medium">Tạo mới</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

@@ -185,7 +185,7 @@ const EmissionsPage = () => {
   }
 
   return (
-    <main className="flex-1 space-y-4 p-4 md:p-8 pt-6 animate-in fade-in duration-500">
+    <main className="flex-1 space-y-3 sm:space-y-4 p-3 sm:p-4 md:p-6 lg:p-8 animate-in fade-in duration-500">
       {/* Page Header */}
       <PageHeader
         title="Khí thải"
@@ -194,13 +194,13 @@ const EmissionsPage = () => {
         iconClassName="bg-emerald-600 shadow-emerald-600/20"
       >
         {/* Year Filter */}
-        <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-md text-slate-600 border border-slate-100">
+        <div className="flex items-center gap-1 sm:gap-2 bg-white p-1 rounded-lg border border-slate-200 shadow-sm w-full sm:w-auto">
+          <div className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-slate-50 rounded-md text-slate-600 border border-slate-100">
             <Calendar className="h-4 w-4" />
-            <span className="text-sm font-medium whitespace-nowrap">Năm:</span>
+            <span className="text-xs sm:text-sm font-medium whitespace-nowrap">Năm:</span>
           </div>
           <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-[120px] border-0 focus:ring-0 shadow-none pl-2 font-medium text-slate-700 h-9">
+            <SelectTrigger className="w-[100px] sm:w-[120px] border-0 focus:ring-0 shadow-none pl-2 font-medium text-slate-700 h-9 text-xs sm:text-sm">
               <SelectValue placeholder="Chọn năm" />
             </SelectTrigger>
             <SelectContent align="end">
@@ -221,10 +221,10 @@ const EmissionsPage = () => {
         </div>
 
         {/* Facility Filter */}
-        <div className="flex items-center gap-2 bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-md text-slate-600 border border-slate-100">
+        <div className="flex items-center gap-1 sm:gap-2 bg-white p-1 rounded-lg border border-slate-200 shadow-sm w-full sm:w-auto">
+          <div className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-slate-50 rounded-md text-slate-600 border border-slate-100">
             <Filter className="h-4 w-4" />
-            <span className="text-sm font-medium whitespace-nowrap">
+            <span className="text-xs sm:text-sm font-medium whitespace-nowrap">
               Cơ sở:
             </span>
           </div>
@@ -235,7 +235,7 @@ const EmissionsPage = () => {
               setSelectedFacility(facility || null);
             }}
           >
-            <SelectTrigger className="w-[280px] border-0 focus:ring-0 shadow-none pl-2 font-medium text-slate-700 h-9">
+            <SelectTrigger className="w-[200px] sm:w-[240px] md:w-[280px] border-0 focus:ring-0 shadow-none pl-2 font-medium text-slate-700 h-9 text-xs sm:text-sm">
               <SelectValue placeholder="Chọn cơ sở" />
             </SelectTrigger>
             <SelectContent align="end" className="min-w-[280px]">
@@ -294,15 +294,15 @@ const EmissionsPage = () => {
 
       {/* Scopes Render - Only show scopes with data */}
       {!loading && !error && emissionData && emissionData.scopes.length > 0 && (
-        <div className="space-y-10">
+        <div className="space-y-6 sm:space-y-8 md:space-y-10">
           {emissionData.scopes.map((scope) => {
             const displayScope = mapScopeToDisplay(scope);
 
             return (
-              <div key={scope.scopeId} className="space-y-5">
-                <div className="flex items-center gap-3">
+              <div key={scope.scopeId} className="space-y-3 sm:space-y-4 md:space-y-5">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <h2
-                    className={`text-xl font-bold ${
+                    className={`text-base sm:text-lg md:text-xl font-bold ${
                       scope.scopeId === 'scope-1'
                         ? 'text-red-600'
                         : scope.scopeId === 'scope-2'
@@ -315,12 +315,12 @@ const EmissionsPage = () => {
                     {scope.scopeName}
                   </h2>
                   <div className="h-px flex-1 bg-slate-100"></div>
-                  <span className="text-sm text-slate-500 font-medium">
+                  <span className="text-xs sm:text-sm text-slate-500 font-medium whitespace-nowrap">
                     Tổng: {scope.totalEmissionCo2e.toFixed(2)} tCO₂e
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
                   {displayScope.categories.map((category) => (
                     <EmissionCard
                       key={category.id}

@@ -50,11 +50,17 @@ const OrganizationBoundariesTab = () => {
 
   const toggleCategory = (categoryCode: string) => {
     setCategories(
-      categories.map((cat) =>
-        cat.categoryCode === categoryCode
-          ? { ...cat, isEnabled: !cat.isEnabled }
-          : cat
-      )
+      categories.map((cat) => {
+        // For Scope 3 (no categoryCode), toggle by scope only
+        if (categoryCode === '' && cat.scope === 'SCOPE3' && !cat.categoryCode) {
+          return { ...cat, isEnabled: !cat.isEnabled };
+        }
+        // For Scope 1 and 2, toggle by categoryCode
+        if (cat.categoryCode === categoryCode) {
+          return { ...cat, isEnabled: !cat.isEnabled };
+        }
+        return cat;
+      })
     );
   };
 
@@ -64,14 +70,20 @@ const OrganizationBoundariesTab = () => {
     try {
       setLoading(true);
       const changedCategories = categories.filter((cat) => {
-        const original = originalCategories.find((o) => o.categoryCode === cat.categoryCode);
+        const original = originalCategories.find((o) => {
+          // Match by categoryCode if it exists, otherwise by scope (for SCOPE3)
+          if (cat.categoryCode) {
+            return o.categoryCode === cat.categoryCode;
+          }
+          return o.scope === cat.scope && !o.categoryCode;
+        });
         return original && cat.isEnabled !== original.isEnabled;
       });
 
       const promises = changedCategories.map((cat) =>
         companyEmissionCategoryService.updateCompanyCategory(
           parseInt(user.companyId!),
-          cat.categoryCode,
+          cat.categoryCode || '', // Empty string for Scope 3
           cat.isEnabled
         )
       );
@@ -97,9 +109,9 @@ const OrganizationBoundariesTab = () => {
 
   const scope1Categories = categories.filter((c) => c.scope === 'SCOPE1');
   const scope2Categories = categories.filter((c) => c.scope === 'SCOPE2');
-  const scope3Categories = categories.filter((c) => c.scope === 'SCOPE3');
+  const scope3Category = categories.find((c) => c.scope === 'SCOPE3');
 
-  const getCategoryLabel = (code: string): { title: string; description: string } => {
+  const getCategoryLabel = (code: string | null): { title: string; description: string } => {
     const labels: Record<string, { title: string; description: string }> = {
       S1_STATIONARY: {
         title: 'Đốt cháy cố định',
@@ -110,6 +122,10 @@ const OrganizationBoundariesTab = () => {
         description: 'Phát thải từ phương tiện vận tải do doanh nghiệp sở hữu hoặc kiểm soát',
       },
       S1_FUGITIVE: {
+        title: 'Rò rỉ môi chất lạnh',
+        description: 'Phát thải phát tán từ rò rỉ môi chất làm lạnh trong hệ thống điều hòa không khí',
+      },
+      S1_REFRIGERANT: {
         title: 'Rò rỉ môi chất lạnh',
         description: 'Phát thải phát tán từ rò rỉ môi chất làm lạnh trong hệ thống điều hòa không khí',
       },
@@ -132,29 +148,30 @@ const OrganizationBoundariesTab = () => {
   const hasChanges = JSON.stringify(categories) !== JSON.stringify(originalCategories);
 
   return (
-    <div className="space-y-6">
-      <div className="text-sm text-muted-foreground mb-4">
+    <div className="space-y-4 md:space-y-6">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         Lựa chọn các nguồn phát thải liên quan đến hoạt động của doanh nghiệp.
         Các nguồn bị tắt sẽ không hiển thị trong form nhập liệu cơ sở.
       </div>
 
       {/* Scope 1 */}
       <Card>
-        <CardContent className="p-6 space-y-6">
-          <h3 className="text-orange-500 font-medium">Phạm vi 1 - Phát thải trực tiếp</h3>
+        <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
+          <h3 className="text-orange-500 font-medium text-sm md:text-base">Phạm vi 1 - Phát thải trực tiếp</h3>
 
-          <div className="space-y-6">
+          <div className="space-y-4 md:space-y-6">
             {scope1Categories.map((cat) => {
               const label = getCategoryLabel(cat.categoryCode);
               return (
-                <div key={cat.id} className="flex items-center justify-between">
+                <div key={cat.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="space-y-1 flex-1">
-                    <Label className="text-base font-medium">{label.title}</Label>
-                    <p className="text-sm text-muted-foreground">{label.description}</p>
+                    <Label className="text-sm md:text-base font-medium">{label.title}</Label>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{label.description}</p>
                   </div>
                   <Switch
                     checked={cat.isEnabled}
-                    onCheckedChange={() => toggleCategory(cat.categoryCode)}
+                    onCheckedChange={() => toggleCategory(cat.categoryCode ?? '')}
+                    className="self-start sm:self-center"
                   />
                 </div>
               );
@@ -165,21 +182,22 @@ const OrganizationBoundariesTab = () => {
 
       {/* Scope 2 */}
       <Card>
-        <CardContent className="p-6 space-y-6">
-          <h3 className="text-purple-500 font-medium">Phạm vi 2 - Phát thải gián tiếp từ điện</h3>
+        <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
+          <h3 className="text-purple-500 font-medium text-sm md:text-base">Phạm vi 2 - Phát thải gián tiếp từ điện</h3>
 
-          <div className="space-y-6">
+          <div className="space-y-4 md:space-y-6">
             {scope2Categories.map((cat) => {
               const label = getCategoryLabel(cat.categoryCode);
               return (
-                <div key={cat.id} className="flex items-center justify-between">
+                <div key={cat.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="space-y-1 flex-1">
-                    <Label className="text-base font-medium">{label.title}</Label>
-                    <p className="text-sm text-muted-foreground">{label.description}</p>
+                    <Label className="text-sm md:text-base font-medium">{label.title}</Label>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{label.description}</p>
                   </div>
                   <Switch
                     checked={cat.isEnabled}
-                    onCheckedChange={() => toggleCategory(cat.categoryCode)}
+                    onCheckedChange={() => toggleCategory(cat.categoryCode ?? '')}
+                    className="self-start sm:self-center"
                   />
                 </div>
               );
@@ -190,40 +208,40 @@ const OrganizationBoundariesTab = () => {
 
       {/* Scope 3 */}
       <Card>
-        <CardContent className="p-6 space-y-6">
-          <h3 className="text-purple-600 font-medium">Phạm vi 3 - Phát thải gián tiếp khác</h3>
-          <div className="space-y-6">
-            {scope3Categories.map((cat) => {
-              const label = getCategoryLabel(cat.categoryCode);
-              return (
-                <div key={cat.id} className="flex items-center justify-between">
-                  <div className="space-y-1 flex-1">
-                    <Label className="text-base font-medium">{label.title}</Label>
-                    <p className="text-sm text-muted-foreground">{label.description}</p>
-                  </div>
-                  <Switch
-                    checked={cat.isEnabled}
-                    onCheckedChange={() => toggleCategory(cat.categoryCode)}
-                  />
+        <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
+          <h3 className="text-purple-600 font-medium text-sm md:text-base">Phạm vi 3 - Phát thải gián tiếp khác</h3>
+          <div className="space-y-4 md:space-y-6">
+            {scope3Category && (
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="space-y-1 flex-1">
+                  <Label className="text-sm md:text-base font-medium">Phát thải gián tiếp khác</Label>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Các phát thải gián tiếp khác không thuộc Scope 1 và Scope 2 (vận tải, nguyên vật liệu...)
+                  </p>
                 </div>
-              );
-            })}
+                <Switch
+                  checked={scope3Category.isEnabled}
+                  onCheckedChange={() => toggleCategory('')}
+                  className="self-start sm:self-center"
+                />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* Action Buttons */}
-      <div className="flex justify-end gap-4 pt-4">
+      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4">
         <Button
           variant="ghost"
           onClick={handleCancel}
           disabled={!hasChanges}
-          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+          className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 w-full sm:w-auto"
         >
           Hủy
         </Button>
         <Button
-          className="bg-blue-600 hover:bg-blue-700"
+          className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
           onClick={handleUpdate}
           disabled={!hasChanges}
         >

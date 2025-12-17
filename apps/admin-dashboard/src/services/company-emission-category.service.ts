@@ -3,7 +3,7 @@ import {api} from './api';
 export interface CompanyEmissionCategory {
   id: number;
   companyId: number;
-  categoryCode: string;
+  categoryCode: string | null; // null for SCOPE3
   scope: string;
   isEnabled: boolean;
   createdAt: string;

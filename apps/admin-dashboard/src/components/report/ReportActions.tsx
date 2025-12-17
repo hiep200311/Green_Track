@@ -8,6 +8,7 @@ interface ReportActionsProps {
   selectedFacility?: string;
   setSelectedFacility?: (facility: string) => void;
   facilityOptions?: Array<{ value: string; label: string }>;
+  yearOptions?: Array<{ value: string; label: string }>;
   onDownload: () => void;
   isExporting?: boolean;
   hasExistingUrl?: boolean;
@@ -19,6 +20,7 @@ export const ReportActions = ({
   selectedFacility,
   setSelectedFacility,
   facilityOptions = [],
+  yearOptions,
   onDownload,
   isExporting = false,
   hasExistingUrl = false,
@@ -44,7 +46,7 @@ export const ReportActions = ({
             defaultValue={selectedYear}
             onValueChange={setSelectedYear}
             placeholder="Chọn năm"
-            options={[
+            options={yearOptions || [
               { value: '2025', label: 'Năm 2025' },
               { value: '2024', label: 'Năm 2024' },
               { value: '2023', label: 'Năm 2023' },

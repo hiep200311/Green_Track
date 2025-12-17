@@ -18,6 +18,7 @@ interface GeneralInfoTabProps {
   onDeepChange: (list: keyof FacilityFormData, index: number, field: string, value: any) => void;
   onAddRow: (list: keyof FacilityFormData, template: any) => void;
   onRemoveRow: (list: keyof FacilityFormData, index: number) => void;
+  isEditingReport?: boolean;
 }
 
 const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; children: React.ReactNode }> = ({ title, subtitle, icon: Icon, children }) => (
@@ -35,9 +36,14 @@ const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; child
   </div>
 );
 
-const InputField: React.FC<any> = ({ label, className = "", ...props }) => (
+const InputField: React.FC<any> = ({ label, required = false, className = "", ...props }) => (
   <div className={`w-full ${className}`}>
-    {label && <label className="block text-sm font-semibold text-slate-700 mb-1.5">{label}</label>}
+    {label && (
+      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+        {label}
+        {required && <span className="text-red-600 ml-1">*</span>}
+      </label>
+    )}
     <input
       className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100"
       {...props}
@@ -45,8 +51,58 @@ const InputField: React.FC<any> = ({ label, className = "", ...props }) => (
   </div>
 );
 
-const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepChange, onAddRow, onRemoveRow }) => {
+const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepChange, onAddRow, onRemoveRow, isEditingReport = false }) => {
   const [uploadingIndex, setUploadingIndex] = useState<{ type: 'production' | 'wastewater' | 'orgChart'; index?: number } | null>(null);
+
+  // Validation function
+  const validateForm = (): boolean => {
+    const errors: string[] = [];
+
+    // Section 1: General Info
+    if (!form.facilityName?.trim()) errors.push('❌ Tên cơ sở là bắt buộc');
+    if (!form.capacity?.toString().trim()) errors.push('❌ Công suất là bắt buộc');
+    if (!form.address?.trim()) errors.push('❌ Địa chỉ là bắt buộc');
+    if (!form.businessLicense?.toString().trim()) errors.push('❌ Giấy phép kinh doanh là bắt buộc');
+
+    // Section 1.2: Legal Representative
+    if (!form.repName?.trim()) errors.push('❌ Họ tên đại diện pháp luật là bắt buộc');
+    if (!form.repDob?.trim()) errors.push('❌ Ngày sinh đại diện pháp luật là bắt buộc');
+    if (!form.repNationality?.trim()) errors.push('❌ Quốc tịch đại diện pháp luật là bắt buộc');
+    if (!form.repTitle?.trim()) errors.push('❌ Chức danh đại diện pháp luật là bắt buộc');
+    if (!form.repContactAddress?.trim()) errors.push('❌ Địa chỉ liên lạc đại diện pháp luật là bắt buộc');
+    if (!form.repName || !form.repDob || !form.repNationality) errors.push('❌ Vui lòng điền đầy đủ thông tin đại diện pháp luật');
+
+    // Section 2.1: Machines
+    if (!form.machineList || form.machineList.length === 0) errors.push('❌ Cần ít nhất 1 thiết bị');
+
+    // Section 3: Geographic Boundary
+    if (!form.boundaryEast?.trim()) errors.push('❌ Ranh giới phía Đông là bắt buộc');
+    if (!form.boundaryWest?.trim()) errors.push('❌ Ranh giới phía Tây là bắt buộc');
+    if (!form.boundarySouth?.trim()) errors.push('❌ Ranh giới phía Nam là bắt buộc');
+    if (!form.boundaryNorth?.trim()) errors.push('❌ Ranh giới phía Bắc là bắt buộc');
+
+    // Section 4: Scale
+    if (!form.landArea?.toString().trim()) errors.push('❌ Diện tích cơ sở là bắt buộc');
+    if (!form.designCapacity?.toString().trim()) errors.push('❌ Công suất thiết kế là bắt buộc');
+    if (!form.initialCapital?.toString().trim()) errors.push('❌ Vốn điều lệ ban đầu là bắt buộc');
+    if (!form.workerCount?.toString().trim()) errors.push('❌ Số lượng lao động là bắt buộc');
+    if (!form.projectLocation?.trim()) errors.push('❌ Vị trí thực hiện dự án là bắt buộc');
+    if (!form.workHoursPerShift?.toString().trim()) errors.push('❌ Số giờ làm việc/ca là bắt buộc');
+    if (!form.shiftsPerDay?.toString().trim()) errors.push('❌ Số ca/ngày là bắt buộc');
+    if (!form.workingDaysPerMonth?.toString().trim()) errors.push('❌ Số ngày hoạt động/tháng là bắt buộc');
+    if (!form.boundaryMethod) errors.push('❌ Phương pháp Ranh giới tổ chức là bắt buộc');
+
+    if (errors.length > 0) {
+      alert(errors.join('\n'));
+      return false;
+    }
+    return true;
+  };
+
+  // Export validation function through window for parent to use
+  React.useEffect(() => {
+    (window as any).validateGeneralInfoTab = validateForm;
+  }, [form]);
 
   // Handle production process image upload
   const handleProductionImageUpload = async (index: number, e: ChangeEvent<HTMLInputElement>) => {
@@ -55,7 +111,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
       const newProcesses = [...form.productionProcesses];
       newProcesses[index] = { ...newProcesses[index], image: file };
       onChange('productionProcesses', newProcesses);
-      
+
       // Upload immediately
       setUploadingIndex({ type: 'production', index });
       try {
@@ -79,7 +135,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
       const newProcesses = [...form.wastewaterProcesses];
       newProcesses[index] = { ...newProcesses[index], image: file };
       onChange('wastewaterProcesses', newProcesses);
-      
+
       // Upload immediately
       setUploadingIndex({ type: 'wastewater', index });
       try {
@@ -101,7 +157,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       onChange('orgChartImage', file);
-      
+
       setUploadingIndex({ type: 'orgChart' });
       try {
         const result = await uploadProcessImage(file);
@@ -161,11 +217,14 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
           {/* Facility Selection */}
           <div className="w-full">
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">Cơ sở</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              Cơ sở
+              {isEditingReport && <span className="text-xs text-slate-500 ml-2">(Không cho phép thay đổi)</span>}
+            </label>
             <select
               className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
               value={form.selectedFacilityId || ''}
-              disabled={!!form.selectedFacilityId} // Disable if facilityId from URL
+              disabled={!!form.selectedFacilityId || isEditingReport} // Disable if facilityId from URL or editing report
               onChange={(e) => {
                 const facilityId = e.target.value;
                 onChange('selectedFacilityId', facilityId || undefined);
@@ -180,7 +239,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
             </select>
             {form.selectedFacilityId && (
               <p className="text-xs text-blue-600 mt-1">
-                ℹ️ Thêm báo cáo mới cho cơ sở đã chọn
+                ℹ️ {isEditingReport ? 'Cơ sở này được khóa khi chỉnh sửa báo cáo' : 'Thêm báo cáo mới cho cơ sở đã chọn'}
               </p>
             )}
           </div>
@@ -214,15 +273,18 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
             type="date"
             label="Ngày bắt đầu kỳ kiểm kê"
             value={form.reportPeriodStart}
+            max={form.reportPeriodEnd || undefined}
             onChange={(e: any) => onChange('reportPeriodStart', e.target.value)}
           />
+
           <InputField
             type="date"
             label="Ngày kết thúc kỳ kiểm kê"
             value={form.reportPeriodEnd}
+            min={form.reportPeriodStart || undefined}
             onChange={(e: any) => onChange('reportPeriodEnd', e.target.value)}
           />
-          <div className="w-full">
+          {/* <div className="w-full">
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">Phương pháp Kiểm soát</label>
             <select
               className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
@@ -232,7 +294,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <option value="control">Kiểm soát hoạt động</option>
               <option value="operation">Vận hành</option>
             </select>
-          </div>
+          </div> */}
         </div>
 
         <div className="mt-4">
@@ -250,24 +312,97 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
       {/* 1. THÔNG TIN CƠ SỞ */}
       <SectionCard title="1. Thông tin chung & Pháp lý" icon={Building2}>
         <div className="mb-6">
-          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">1.1 Thông tin Cơ sở</h4>
+          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">
+            1.1 Thông tin Cơ sở 
+            {isEditingReport && <span className="text-xs text-slate-500 ml-2 font-normal">(Chỉ xem, không chỉnh sửa)</span>}
+          </h4>
+          {isEditingReport && (
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-xs text-blue-900">ℹ️ Khi chỉnh sửa báo cáo, thông tin cơ sở được khóa để tránh thay đổi nhầm. Để cập nhật cơ sở, vui lòng quay lại danh sách và bấm "Chỉnh sửa Cơ sở".</p>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <InputField label="Tên cơ sở" value={form.facilityName} onChange={(e: any) => onChange("facilityName", e.target.value)} placeholder="Nhập tên cơ sở..." />
-            <InputField label="Công suất" value={form.capacity} onChange={(e: any) => onChange("capacity", e.target.value)} placeholder="VD: 1,000 SP/năm" />
-            <div className="md:col-span-2"><InputField label="Địa chỉ" value={form.address} onChange={(e: any) => onChange("address", e.target.value)} /></div>
-            <InputField label="Giấy phép kinh doanh" value={form.businessLicense} onChange={(e: any) => onChange("businessLicense", e.target.value)} />
+            <InputField 
+              label="Tên cơ sở" 
+              required 
+              disabled={isEditingReport} 
+              value={form.facilityName} 
+              onChange={(e: any) => !isEditingReport && onChange("facilityName", e.target.value)} 
+              placeholder="Nhập tên cơ sở..." 
+            />
+            <InputField 
+              type="number" 
+              label="Công suất" 
+              required 
+              disabled={isEditingReport} 
+              value={form.capacity} 
+              onChange={(e: any) => !isEditingReport && onChange("capacity", e.target.value)} 
+              placeholder="VD: 1000" 
+            />
+            <div className="md:col-span-2">
+              <InputField 
+                label="Địa chỉ" 
+                required 
+                disabled={isEditingReport} 
+                value={form.address} 
+                onChange={(e: any) => !isEditingReport && onChange("address", e.target.value)} 
+              />
+            </div>
+            <InputField 
+              label="Giấy phép kinh doanh" 
+              required 
+              disabled={isEditingReport} 
+              value={form.businessLicense} 
+              onChange={(e: any) => !isEditingReport && onChange("businessLicense", e.target.value)} 
+            />
           </div>
         </div>
 
         {/* 1.2 Đại diện pháp luật */}
         <div className="mb-6">
-          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">1.2 Đại diện pháp luật</h4>
+          <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">
+            1.2 Đại diện pháp luật 
+            {isEditingReport && <span className="text-xs text-slate-500 ml-2 font-normal">(Chỉ xem, không chỉnh sửa)</span>}
+          </h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <InputField label="Họ và tên" value={form.repName} onChange={(e: any) => onChange("repName", e.target.value)} />
-            <InputField type="date" label="Ngày sinh" value={form.repDob} onChange={(e: any) => onChange("repDob", e.target.value)} />
-            <InputField label="Quốc tịch" value={form.repNationality} onChange={(e: any) => onChange("repNationality", e.target.value)} />
-            <InputField label="Chức danh" value={form.repTitle} onChange={(e: any) => onChange("repTitle", e.target.value)} />
-            <div className="md:col-span-2"><InputField label="Địa chỉ liên lạc" value={form.repContactAddress} onChange={(e: any) => onChange("repContactAddress", e.target.value)} /></div>
+            <InputField 
+              label="Họ và tên" 
+              required 
+              disabled={isEditingReport} 
+              value={form.repName} 
+              onChange={(e: any) => !isEditingReport && onChange("repName", e.target.value)} 
+            />
+            <InputField 
+              type="date" 
+              label="Ngày sinh" 
+              required 
+              disabled={isEditingReport} 
+              value={form.repDob} 
+              onChange={(e: any) => !isEditingReport && onChange("repDob", e.target.value)} 
+            />
+            <InputField 
+              label="Quốc tịch" 
+              required 
+              disabled={isEditingReport} 
+              value={form.repNationality} 
+              onChange={(e: any) => !isEditingReport && onChange("repNationality", e.target.value)} 
+            />
+            <InputField 
+              label="Chức danh" 
+              required 
+              disabled={isEditingReport} 
+              value={form.repTitle} 
+              onChange={(e: any) => !isEditingReport && onChange("repTitle", e.target.value)} 
+            />
+            <div className="md:col-span-2">
+              <InputField 
+                label="Địa chỉ liên lạc" 
+                required 
+                disabled={isEditingReport} 
+                value={form.repContactAddress} 
+                onChange={(e: any) => !isEditingReport && onChange("repContactAddress", e.target.value)} 
+              />
+            </div>
           </div>
         </div>
       </SectionCard>
@@ -278,15 +413,15 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
         <div className="mb-8">
           <div className="flex justify-between items-center mb-3">
             <h4 className="text-sm font-bold text-slate-900 uppercase">2.1 Danh mục máy móc thiết bị</h4>
-            <button 
-              type="button" 
-              onClick={() => onAddRow('machineList', { name: "", capacity: "", brand: "", fuelType: "", quantity: "" })} 
+            <button
+              type="button"
+              onClick={() => onAddRow('machineList', { name: "", capacity: "", brand: "", fuelType: "", quantity: "" })}
               className="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm"
             >
               <Plus size={14} /> Thêm thiết bị
             </button>
           </div>
-          
+
           <div className="overflow-x-auto border rounded-lg">
             <table className="w-full text-sm text-left min-w-[600px]">
               <thead className="bg-slate-50 font-semibold text-slate-600">
@@ -305,52 +440,55 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                   <tr key={idx} className="hover:bg-slate-50">
                     <td className="p-3 text-center font-medium text-slate-500">{idx + 1}</td>
                     <td className="p-3">
-                      <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
-                        placeholder="Tên thiết bị..." 
-                        value={item.name} 
-                        onChange={(e) => onDeepChange('machineList', idx, 'name', e.target.value)} 
+                      <input
+                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        placeholder="Tên thiết bị..."
+                        value={item.name}
+                        onChange={(e) => onDeepChange('machineList', idx, 'name', e.target.value)}
                       />
                     </td>
                     <td className="p-3">
-                      <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
-                        placeholder="VD: 50kW" 
-                        value={item.capacity} 
-                        onChange={(e) => onDeepChange('machineList', idx, 'capacity', e.target.value)} 
+                      <input
+                        type="number"
+                        min={0}
+                        step={1}
+                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        placeholder="VD: 50kW"
+                        value={item.capacity}
+                        onChange={(e) => onDeepChange('machineList', idx, 'capacity', e.target.value)}
                       />
                     </td>
                     <td className="p-3">
-                      <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
-                        placeholder="Nhãn hiệu..." 
-                        value={item.brand} 
-                        onChange={(e) => onDeepChange('machineList', idx, 'brand', e.target.value)} 
+                      <input
+                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        placeholder="Nhãn hiệu..."
+                        value={item.brand}
+                        onChange={(e) => onDeepChange('machineList', idx, 'brand', e.target.value)}
                       />
                     </td>
                     <td className="p-3">
-                      <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
-                        placeholder="VD: Điện, Dầu DO..." 
-                        value={item.fuelType} 
-                        onChange={(e) => onDeepChange('machineList', idx, 'fuelType', e.target.value)} 
+                      <input
+                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        placeholder="VD: Điện, Dầu DO..."
+                        value={item.fuelType}
+                        onChange={(e) => onDeepChange('machineList', idx, 'fuelType', e.target.value)}
                       />
                     </td>
                     <td className="p-3">
-                      <input 
-                        type="number" 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
-                        placeholder="1" 
-                        value={item.quantity} 
-                        onChange={(e) => onDeepChange('machineList', idx, 'quantity', e.target.value)} 
+                      <input
+                        type="number"
+                        className="w-full border border-slate-200 rounded px-2 py-1.5 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        placeholder="1"
+                        value={item.quantity}
+                        onChange={(e) => onDeepChange('machineList', idx, 'quantity', e.target.value)}
                       />
                     </td>
                     <td className="p-3 text-center">
-                      <button 
-                        onClick={() => onRemoveRow('machineList', idx)} 
+                      <button
+                        onClick={() => onRemoveRow('machineList', idx)}
                         className="text-slate-400 hover:text-red-600 transition-colors"
                       >
-                        <Trash2 size={16}/>
+                        <Trash2 size={16} />
                       </button>
                     </td>
                   </tr>
@@ -374,8 +512,8 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <h4 className="text-sm font-bold text-slate-900 uppercase">2.2 Quy trình sản xuất</h4>
               <p className="text-xs text-slate-500 mt-1">Có thể thêm nhiều quy trình sản xuất, mỗi quy trình bao gồm sơ đồ và thuyết minh</p>
             </div>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={addProductionProcess}
               className="px-3 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm"
             >
@@ -395,14 +533,14 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 <div key={index} className="border border-slate-200 rounded-lg p-4 bg-slate-50/50">
                   <div className="flex justify-between items-center mb-4">
                     <h5 className="text-sm font-semibold text-slate-700">Quy trình {index + 1}</h5>
-                    <button 
+                    <button
                       onClick={() => removeProductionProcess(index)}
                       className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"
                     >
                       <Trash2 size={14} /> Xóa
                     </button>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {/* Image Upload */}
                     <div>
@@ -414,10 +552,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             <p className="text-xs font-medium">Đang upload...</p>
                           </div>
                         ) : process.imageUrl || process.image ? (
-                          <img 
-                            src={process.image ? URL.createObjectURL(process.image) : (process.imageUrl?.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)} 
-                            className="h-full object-contain" 
-                            alt={`Production process ${index + 1}`} 
+                          <img
+                            src={process.image ? URL.createObjectURL(process.image) : (process.imageUrl?.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)}
+                            className="h-full object-contain"
+                            alt={`Production process ${index + 1}`}
                           />
                         ) : (
                           <div className="text-center text-slate-400">
@@ -426,21 +564,21 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             <p className="text-xs mt-1">PNG, JPG (tối đa 5MB)</p>
                           </div>
                         )}
-                        <input 
-                          type="file" 
-                          className="absolute inset-0 opacity-0 cursor-pointer" 
-                          onChange={(e) => handleProductionImageUpload(index, e)} 
+                        <input
+                          type="file"
+                          className="absolute inset-0 opacity-0 cursor-pointer"
+                          onChange={(e) => handleProductionImageUpload(index, e)}
                           accept="image/*"
                           disabled={uploadingIndex !== null}
                         />
                       </div>
                       {(process.imageUrl || process.image) && uploadingIndex?.index !== index && (
-                        <button 
+                        <button
                           onClick={() => {
                             const newProcesses = [...form.productionProcesses];
                             newProcesses[index] = { ...newProcesses[index], image: null, imageUrl: undefined };
                             onChange('productionProcesses', newProcesses);
-                          }} 
+                          }}
                           className="mt-2 text-xs text-red-600 hover:underline"
                         >
                           Xóa ảnh
@@ -451,10 +589,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     {/* Description */}
                     <div>
                       <label className="text-sm font-medium text-slate-700 mb-2 block">Thuyết minh quy trình</label>
-                      <textarea 
-                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm" 
+                      <textarea
+                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm"
                         placeholder="Mô tả chi tiết quy trình sản xuất..."
-                        value={process.description} 
+                        value={process.description}
                         onChange={(e) => {
                           const newProcesses = [...form.productionProcesses];
                           newProcesses[index] = { ...newProcesses[index], description: e.target.value };
@@ -476,8 +614,8 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <h4 className="text-sm font-bold text-slate-900 uppercase">2.3 Công trình xử lý</h4>
               <p className="text-xs text-slate-500 mt-1">Xử lý nước thải, khí thải, chất thải rắn hoặc loại công trình khác</p>
             </div>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={addWastewaterProcess}
               className="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 flex items-center gap-1.5 shadow-sm"
             >
@@ -497,7 +635,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 <div key={index} className="border border-slate-200 rounded-lg p-4 bg-blue-50/30">
                   <div className="flex justify-between items-center mb-4">
                     <h5 className="text-sm font-semibold text-slate-700">Công trình {index + 1}</h5>
-                    <button 
+                    <button
                       onClick={() => removeWastewaterProcess(index)}
                       className="text-red-500 hover:text-red-700 text-xs flex items-center gap-1"
                     >
@@ -510,16 +648,15 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     <label className="text-sm font-medium text-slate-700 mb-2 block">Loại công trình xử lý</label>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                       {TREATMENT_TYPE_OPTIONS.map((option) => (
-                        <label 
+                        <label
                           key={option.value}
-                          className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded-lg border transition-all ${
-                            process.treatmentType === option.value 
-                              ? 'bg-blue-100 border-blue-500 text-blue-700' 
-                              : 'bg-white border-slate-200 hover:border-blue-300'
-                          }`}
+                          className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded-lg border transition-all ${process.treatmentType === option.value
+                            ? 'bg-blue-100 border-blue-500 text-blue-700'
+                            : 'bg-white border-slate-200 hover:border-blue-300'
+                            }`}
                         >
-                          <input 
-                            type="radio" 
+                          <input
+                            type="radio"
                             name={`treatmentType-${index}`}
                             checked={process.treatmentType === option.value}
                             onChange={() => updateWastewaterProcess(index, 'treatmentType', option.value)}
@@ -529,7 +666,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         </label>
                       ))}
                     </div>
-                    
+
                     {/* Custom input when "Khác" is selected */}
                     {process.treatmentType === 'OTHER' && (
                       <div className="mt-2">
@@ -543,7 +680,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {/* Image Upload */}
                     <div>
@@ -555,10 +692,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             <p className="text-xs font-medium">Đang upload...</p>
                           </div>
                         ) : process.imageUrl || process.image ? (
-                          <img 
-                            src={process.image ? URL.createObjectURL(process.image) : (process.imageUrl?.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)} 
-                            className="h-full object-contain" 
-                            alt={`Treatment process ${index + 1}`} 
+                          <img
+                            src={process.image ? URL.createObjectURL(process.image) : (process.imageUrl?.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)}
+                            className="h-full object-contain"
+                            alt={`Treatment process ${index + 1}`}
                           />
                         ) : (
                           <div className="text-center text-slate-400">
@@ -567,16 +704,16 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             <p className="text-xs mt-1">PNG, JPG (tối đa 5MB)</p>
                           </div>
                         )}
-                        <input 
-                          type="file" 
-                          className="absolute inset-0 opacity-0 cursor-pointer" 
-                          onChange={(e) => handleWastewaterImageUpload(index, e)} 
+                        <input
+                          type="file"
+                          className="absolute inset-0 opacity-0 cursor-pointer"
+                          onChange={(e) => handleWastewaterImageUpload(index, e)}
                           accept="image/*"
                           disabled={uploadingIndex !== null}
                         />
                       </div>
                       {(process.imageUrl || process.image) && uploadingIndex?.index !== index && (
-                        <button 
+                        <button
                           onClick={() => updateWastewaterProcess(index, 'image', null)}
                           className="mt-2 text-xs text-red-600 hover:underline"
                         >
@@ -588,10 +725,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     {/* Description */}
                     <div>
                       <label className="text-sm font-medium text-slate-700 mb-2 block">Thuyết minh quy trình xử lý</label>
-                      <textarea 
-                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none shadow-sm" 
+                      <textarea
+                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none shadow-sm"
                         placeholder="Mô tả công nghệ xử lý, công suất, hiệu quả..."
-                        value={process.description} 
+                        value={process.description}
                         onChange={(e) => updateWastewaterProcess(index, 'description', e.target.value)}
                       />
                     </div>
@@ -608,10 +745,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
         <div className="mb-6">
           <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">3.1 Ranh giới địa lý của cơ sở</h4>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-            <InputField label="Phía Đông giáp" value={form.boundaryEast} onChange={(e: any) => onChange("boundaryEast", e.target.value)} />
-            <InputField label="Phía Tây giáp" value={form.boundaryWest} onChange={(e: any) => onChange("boundaryWest", e.target.value)} />
-            <InputField label="Phía Nam giáp" value={form.boundarySouth} onChange={(e: any) => onChange("boundarySouth", e.target.value)} />
-            <InputField label="Phía Bắc giáp" value={form.boundaryNorth} onChange={(e: any) => onChange("boundaryNorth", e.target.value)} />
+            <InputField label="Phía Đông giáp" required value={form.boundaryEast} onChange={(e: any) => onChange("boundaryEast", e.target.value)} />
+            <InputField label="Phía Tây giáp" required value={form.boundaryWest} onChange={(e: any) => onChange("boundaryWest", e.target.value)} />
+            <InputField label="Phía Nam giáp" required value={form.boundarySouth} onChange={(e: any) => onChange("boundarySouth", e.target.value)} />
+            <InputField label="Phía Bắc giáp" required value={form.boundaryNorth} onChange={(e: any) => onChange("boundaryNorth", e.target.value)} />
           </div>
         </div>
 
@@ -632,9 +769,22 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 {form.infrastructureList.map((item, idx) => (
                   <tr key={idx}>
                     <td className="p-2 text-center">{idx + 1}</td>
-                    <td className="p-2"><input className="w-full bg-transparent outline-none border border-slate-200 rounded px-2 py-1" placeholder="Tên hạng mục..." value={item.name} onChange={(e) => onDeepChange('infrastructureList', idx, 'name', e.target.value)}/></td>
-                    <td className="p-2"><input className="w-full bg-transparent outline-none border border-slate-200 rounded px-2 py-1" placeholder="0" value={item.area} onChange={(e) => onDeepChange('infrastructureList', idx, 'area', e.target.value)}/></td>
-                    <td className="p-2"><button onClick={() => onRemoveRow('infrastructureList', idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14}/></button></td>
+                    <td className="p-2"><input className="w-full bg-transparent outline-none border border-slate-200 rounded px-2 py-1" placeholder="Tên hạng mục..." value={item.name} onChange={(e) => onDeepChange('infrastructureList', idx, 'name', e.target.value)} /></td>
+                    <td className="p-2">
+                      <input
+                        type="number"
+                        min={0}
+                        step={1}
+                        className="w-full bg-transparent outline-none border border-slate-200 rounded px-2 py-1"
+                        placeholder="0"
+                        value={item.area ?? ""}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          const onlyDigits = v.replace(/\D/g, "");
+                          onDeepChange("infrastructureList", idx, "area", onlyDigits);
+                        }}
+                      />
+                    </td>                    <td className="p-2"><button onClick={() => onRemoveRow('infrastructureList', idx)} className="text-red-400 hover:text-red-600"><Trash2 size={14} /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -646,37 +796,40 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
       {/* 4. QUY MÔ */}
       <SectionCard title="4. Quy Mô" icon={Scale}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <InputField label="Diện tích cơ sở thực hiện (m²)" value={form.landArea} onChange={(e: any) => onChange("landArea", e.target.value)} placeholder="VD: 5,000" />
-          <InputField label="Công suất thiết kế" value={form.designCapacity} onChange={(e: any) => onChange("designCapacity", e.target.value)} />
-          <InputField label="Tổng vốn điều lệ ban đầu (VNĐ)" value={form.initialCapital} onChange={(e: any) => onChange("initialCapital", e.target.value)} />
-          <InputField label="Số lượng lao động" value={form.workerCount} onChange={(e: any) => onChange("workerCount", e.target.value)} />
-          <div className="md:col-span-2"><InputField label="Vị trí thực hiện dự án" value={form.projectLocation} onChange={(e: any) => onChange("projectLocation", e.target.value)} /></div>
+          <InputField type="number" label="Diện tích cơ sở thực hiện (m²)" required value={form.landArea} onChange={(e: any) => onChange("landArea", e.target.value)} placeholder="VD: 5000" />
+          <InputField type="number" label="Công suất thiết kế" required value={form.designCapacity} onChange={(e: any) => onChange("designCapacity", e.target.value)} />
+          <InputField type="number" label="Tổng vốn điều lệ ban đầu (VNĐ)" required value={form.initialCapital} onChange={(e: any) => onChange("initialCapital", e.target.value)} />
+          <InputField type="number" label="Số lượng lao động" required value={form.workerCount} onChange={(e: any) => onChange("workerCount", e.target.value)} />
+          <div className="md:col-span-2"><InputField label="Vị trí thực hiện dự án" required value={form.projectLocation} onChange={(e: any) => onChange("projectLocation", e.target.value)} /></div>
         </div>
 
         {/* Thông tin thời gian làm việc */}
         <div className="mb-6">
           <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">4.1 Thông tin thời gian làm việc</h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <InputField 
-              type="number" 
-              label="Số giờ làm việc/ca" 
-              value={form.workHoursPerShift} 
-              onChange={(e: any) => onChange("workHoursPerShift", e.target.value)} 
-              placeholder="VD: 8" 
+            <InputField
+              type="number"
+              label="Số giờ làm việc/ca"
+              required
+              value={form.workHoursPerShift}
+              onChange={(e: any) => onChange("workHoursPerShift", e.target.value)}
+              placeholder="VD: 8"
             />
-            <InputField 
-              type="number" 
-              label="Số ca/ngày" 
-              value={form.shiftsPerDay} 
-              onChange={(e: any) => onChange("shiftsPerDay", e.target.value)} 
-              placeholder="VD: 3" 
+            <InputField
+              type="number"
+              label="Số ca/ngày"
+              required
+              value={form.shiftsPerDay}
+              onChange={(e: any) => onChange("shiftsPerDay", e.target.value)}
+              placeholder="VD: 3"
             />
-            <InputField 
-              type="number" 
-              label="Số ngày hoạt động/tháng" 
-              value={form.workingDaysPerMonth} 
-              onChange={(e: any) => onChange("workingDaysPerMonth", e.target.value)} 
-              placeholder="VD: 26" 
+            <InputField
+              type="number"
+              label="Số ngày hoạt động/tháng"
+              required
+              value={form.workingDaysPerMonth}
+              onChange={(e: any) => onChange("workingDaysPerMonth", e.target.value)}
+              placeholder="VD: 26"
             />
           </div>
         </div>
@@ -691,10 +844,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 <p className="text-sm font-medium">Đang upload sơ đồ tổ chức...</p>
               </div>
             ) : form.orgChartImageUrl || form.orgChartImage ? (
-              <img 
-                src={form.orgChartImage ? URL.createObjectURL(form.orgChartImage) : (form.orgChartImageUrl?.startsWith('http') ? form.orgChartImageUrl : `http://localhost:3000${form.orgChartImageUrl}`)} 
-                className="h-full object-contain" 
-                alt="Org chart" 
+              <img
+                src={form.orgChartImage ? URL.createObjectURL(form.orgChartImage) : (form.orgChartImageUrl?.startsWith('http') ? form.orgChartImageUrl : `http://localhost:3000${form.orgChartImageUrl}`)}
+                className="h-full object-contain"
+                alt="Org chart"
               />
             ) : (
               <div className="text-center text-slate-400">
@@ -703,20 +856,20 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 <p className="text-xs mt-1">PNG, JPG, JPEG (tối đa 5MB)</p>
               </div>
             )}
-            <input 
-              type="file" 
-              className="absolute inset-0 opacity-0 cursor-pointer" 
+            <input
+              type="file"
+              className="absolute inset-0 opacity-0 cursor-pointer"
               onChange={handleOrgChartUpload}
               accept="image/*"
               disabled={uploadingIndex !== null}
             />
           </div>
           {(form.orgChartImageUrl || form.orgChartImage) && uploadingIndex?.type !== 'orgChart' && (
-            <button 
-              onClick={() => { 
+            <button
+              onClick={() => {
                 onChange('orgChartImage', null);
                 onChange('orgChartImageUrl', undefined);
-              }} 
+              }}
               className="mt-2 text-xs text-red-600 hover:underline"
             >
               Xóa sơ đồ
@@ -731,8 +884,8 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <h4 className="text-sm font-bold text-slate-900 uppercase mb-1 tracking-wide">4.3 Sản phẩm/Sản lượng</h4>
               <p className="text-xs text-slate-500">Danh sách các sản phẩm và sản lượng của cơ sở trong kỳ báo cáo</p>
             </div>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => {
                 const newItem: ProductOutputItem = {
                   sortOrder: form.productOutputs.length + 1,
@@ -741,13 +894,13 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                   outputAmount: ''
                 };
                 onChange('productOutputs', [...form.productOutputs, newItem]);
-              }} 
+              }}
               className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
               <Plus size={16} /> Thêm sản phẩm
             </button>
           </div>
-          
+
           <div className="overflow-x-auto border rounded-lg">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-50 font-bold text-slate-700 border-b border-slate-200">
@@ -764,7 +917,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                   <tr key={idx} className="hover:bg-slate-50">
                     <td className="p-3 text-center font-semibold text-slate-600">{idx + 1}</td>
                     <td className="p-3">
-                      <input 
+                      <input
                         className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                         placeholder="Tên sản phẩm..."
                         value={item.productName}
@@ -776,7 +929,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       />
                     </td>
                     <td className="p-3">
-                      <input 
+                      <input
                         className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                         placeholder="tấn/năm"
                         value={item.unit}
@@ -788,7 +941,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       />
                     </td>
                     <td className="p-3">
-                      <input 
+                      <input
                         type="number"
                         className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                         placeholder="0"
@@ -801,14 +954,14 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       />
                     </td>
                     <td className="p-3 text-center">
-                      <button 
+                      <button
                         onClick={() => {
                           const updated = form.productOutputs.filter((_, i) => i !== idx);
                           onChange('productOutputs', updated);
-                        }} 
+                        }}
                         className="text-slate-400 hover:text-red-600 transition-colors inline-flex items-center justify-center"
                       >
-                        <Trash2 size={16}/>
+                        <Trash2 size={16} />
                       </button>
                     </td>
                   </tr>
@@ -837,22 +990,23 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 <p className="text-xs text-slate-500">Các bể hấp thụ CO₂ trong phạm vi hoạt động của cơ sở (Công thức: Hấp thụ = Diện tích × Hệ số hấp thụ)</p>
               </div>
             </div>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => {
                 const newItem: CarbonSinkItem = {
                   areaHa: '',
                   absorptionFactor: 2.0,
-                  isDisplayed: true
+                  isDisplayed: true,
+                  sinkType: ""
                 };
                 onChange('carbonSinks', [...form.carbonSinks, newItem]);
-              }} 
+              }}
               className="px-4 py-2 bg-green-600 text-white text-xs font-bold rounded-lg hover:bg-green-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
               <Plus size={16} /> Thêm bể hấp thụ
             </button>
           </div>
-          
+
           <div className="overflow-x-auto border rounded-lg border-green-200">
             <table className="w-full text-xs text-left">
               <thead className="bg-green-50 font-bold text-slate-700 border-b border-green-200">
@@ -868,14 +1022,14 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <tbody className="divide-y divide-green-100">
                 {form.carbonSinks.map((item, idx) => {
                   const absorptionValue = item.areaHa && item.absorptionFactor
-                    ? (parseFloat(item.areaHa) * item.absorptionFactor).toFixed(2) 
+                    ? (parseFloat(item.areaHa) * item.absorptionFactor).toFixed(2)
                     : '-';
-                  
+
                   return (
                     <tr key={idx} className="hover:bg-green-50/50">
                       <td className="p-3 text-center font-semibold text-slate-600">{idx + 1}</td>
                       <td className="p-3">
-                        <input 
+                        <input
                           type="number"
                           step="0.01"
                           className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
@@ -889,7 +1043,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         />
                       </td>
                       <td className="p-3">
-                        <input 
+                        <input
                           type="number"
                           step="0.01"
                           className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
@@ -907,7 +1061,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       </td>
                       <td className="p-3 text-center">
                         <label className="inline-flex items-center cursor-pointer">
-                          <input 
+                          <input
                             type="checkbox"
                             checked={item.isDisplayed}
                             onChange={(e) => {
@@ -921,14 +1075,14 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         </label>
                       </td>
                       <td className="p-3 text-center">
-                        <button 
+                        <button
                           onClick={() => {
                             const updated = form.carbonSinks.filter((_, i) => i !== idx);
                             onChange('carbonSinks', updated);
-                          }} 
+                          }}
                           className="text-slate-400 hover:text-red-600 transition-colors inline-flex items-center justify-center"
                         >
-                          <Trash2 size={16}/>
+                          <Trash2 size={16} />
                         </button>
                       </td>
                     </tr>
@@ -960,14 +1114,14 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Ranh giới tổ chức</label>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Ranh giới tổ chức <span className="text-red-600">*</span></label>
             <div className="flex gap-4 mt-2">
               <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
-                <input type="radio" name="method" checked={form.boundaryMethod === 'OPERATIONAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'OPERATIONAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500"/>
+                <input type="radio" name="method" checked={form.boundaryMethod === 'OPERATIONAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'OPERATIONAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500" />
                 <span className="text-sm">Kiểm soát vận hành</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
-                <input type="radio" name="method" checked={form.boundaryMethod === 'FINANCIAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'FINANCIAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500"/>
+                <input type="radio" name="method" checked={form.boundaryMethod === 'FINANCIAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'FINANCIAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500" />
                 <span className="text-sm">Kiểm soát tài chính</span>
               </label>
             </div>
@@ -981,15 +1135,15 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               <h4 className="text-sm font-bold text-slate-900 uppercase mb-1 tracking-wide">Phạm vi nhận diện nguồn phát thải khí nhà kính</h4>
               <p className="text-xs text-slate-500">Bảng này giúp nhận diện các nguồn phát thải khí nhà kính trong phạm vi hoạt động của cơ sở</p>
             </div>
-            <button 
-              type="button" 
-              onClick={() => onAddRow('emissionSources', { scope: 'scope1', category: '', source: '', activity: '', ghg: '' })} 
+            <button
+              type="button"
+              onClick={() => onAddRow('emissionSources', { scope: 'scope1', category: '', source: '', activity: '', ghg: '' })}
               className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
               <Plus size={16} /> Thêm nguồn
             </button>
           </div>
-          
+
           <div className="overflow-x-auto border rounded-lg">
             <table className="w-full text-xs text-left min-w-[1000px]">
               <thead className="bg-slate-50 font-bold text-slate-700 border-b border-slate-200">
@@ -1013,7 +1167,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                   return (
                     <tr key={idx} className="hover:bg-slate-50">
                       <td className="p-3 w-24">
-                        <select 
+                        <select
                           className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                           value={item.scope}
                           onChange={(e) => {
@@ -1029,22 +1183,22 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         </select>
                       </td>
                       <td className="p-3 w-32">
-                        <select 
+                        <select
                           className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                           value={item.category}
                           onChange={(e) => {
                             const newCategory = e.target.value;
                             const newCategoryConfig = (categories as any)[newCategory];
                             const newItems = [...form.emissionSources];
-                            
+
                             // For scope1 & scope2: auto-set GHG from first source
                             // For scope3: user must select GHG manually
                             if (item.scope !== 'scope3' && !newCategoryConfig?.hasSourceName && newCategoryConfig?.sources[0]) {
-                              newItems[idx] = { 
-                                ...newItems[idx], 
-                                category: newCategory, 
-                                source: '', 
-                                ghg: newCategoryConfig.sources[0].ghg 
+                              newItems[idx] = {
+                                ...newItems[idx],
+                                category: newCategory,
+                                source: '',
+                                ghg: newCategoryConfig.sources[0].ghg
                               };
                             } else {
                               newItems[idx] = { ...newItems[idx], category: newCategory, source: '', ghg: '' };
@@ -1060,19 +1214,19 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       </td>
                       <td className="p-3 w-32">
                         {hasSourceName ? (
-                          <select 
+                          <select
                             className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                             value={item.source}
                             onChange={(e) => {
                               const selectedSource = sources.find((s: any) => s.value === e.target.value);
                               const newItems = [...form.emissionSources];
-                              
+
                               // For scope1 & scope2: auto-set GHG from selected source
                               // For scope3: reset GHG, user must select manually
                               const ghgValue = item.scope !== 'scope3' ? (selectedSource?.ghg || '') : '';
-                              
-                              newItems[idx] = { 
-                                ...newItems[idx], 
+
+                              newItems[idx] = {
+                                ...newItems[idx],
                                 source: e.target.value,
                                 ghg: ghgValue
                               };
@@ -1086,7 +1240,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             ))}
                           </select>
                         ) : (
-                          <input 
+                          <input
                             className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                             placeholder="Nhập loại (nếu có)..."
                             value={item.source}
@@ -1095,7 +1249,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         )}
                       </td>
                       <td className="p-3 flex-1">
-                        <input 
+                        <input
                           className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                           placeholder="Nhập hoạt động/thiết bị..."
                           value={item.activity}
@@ -1116,7 +1270,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                             ))}
                           </select>
                         ) : (
-                          <input 
+                          <input
                             disabled
                             className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center font-semibold text-slate-700"
                             value={item.ghg}
@@ -1124,11 +1278,11 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         )}
                       </td>
                       <td className="p-3 w-12 text-center">
-                        <button 
-                          onClick={() => onRemoveRow('emissionSources', idx)} 
+                        <button
+                          onClick={() => onRemoveRow('emissionSources', idx)}
                           className="text-slate-400 hover:text-red-600 transition-colors inline-flex items-center justify-center"
                         >
-                          <Trash2 size={16}/>
+                          <Trash2 size={16} />
                         </button>
                       </td>
                     </tr>

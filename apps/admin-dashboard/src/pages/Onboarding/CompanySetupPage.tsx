@@ -20,6 +20,7 @@ const EMISSION_CATEGORIES = [
   { code: 'S1_FUGITIVE', label: 'Rò rỉ môi chất lạnh', scope: 'SCOPE1' },
   { code: 'S1_WASTEWATER', label: 'Xử lý nước thải', scope: 'SCOPE1' },
   { code: 'S2_ELECTRICITY', label: 'Tiêu thụ điện năng', scope: 'SCOPE2' },
+  { code: null, label: 'Phát thải gián tiếp khác', scope: 'SCOPE3' },
 ];
 
 const CompanySetupPage: React.FC = () => {

@@ -138,24 +138,6 @@ const RegisterPage = () => {
               </div>
             </div>
 
-            {/* Company Name */}
-            <div className="space-y-2">
-              <label htmlFor="companyName" className="text-sm font-medium">Tên doanh nghiệp</label>
-              <div className="relative">
-                <Building2 className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  id="companyName"
-                  name="companyName"
-                  type="text"
-                  placeholder="Công ty Cổ phần ABC"
-                  required
-                  value={formData.companyName}
-                  onChange={handleChange}
-                  className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent"
-                />
-              </div>
-            </div>
-
             {/* Email */}
             <div className="space-y-2">
               <label htmlFor="email" className="text-sm font-medium">Email công việc</label>

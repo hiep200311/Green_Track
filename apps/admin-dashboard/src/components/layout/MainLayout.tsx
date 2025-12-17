@@ -15,13 +15,16 @@ const MainLayoutContent: React.FC<MainLayoutProps> = () => {
       <Sidebar />
       <div
         className={cn(
-          'transition-all duration-300 ease-in-out flex flex-col flex-1 min-w-0',
-          isOpen ? 'ml-[280px]' : 'ml-[80px]',
+          "transition-all duration-300 ease-in-out flex flex-col flex-1 min-w-0",
+          // Mobile (<lg): luôn 0
+          "ml-0",
+          // Desktop (lg+): chừa chỗ theo sidebar
+          isOpen ? "lg:ml-[280px]" : "lg:ml-[60px]",
         )}
       >
         <Header />
         <main
-          className="p-6 overflow-y-scroll"
+          className="p-3 sm:p-4 md:p-6 overflow-y-auto"
           style={{ height: 'calc(100vh - 64px)' }}
         >
           <Outlet />
