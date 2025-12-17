@@ -134,7 +134,7 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
                   <tr key={idx} className="hover:bg-slate-50">
                     <td className="p-3" style={{ width: '40%' }}>
                       <select 
-                        className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-sm" 
+                        className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-sm" 
                         value={item.category} 
                         onChange={(e) => {
                           const newItems = [...form.scope3Emissions];
@@ -157,7 +157,7 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
                         type="number" 
                         min="0"
                         step="0.0001"
-                        className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20" 
+                        className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20" 
                         placeholder="0.0000" 
                         value={item.emissionValue} 
                         onChange={(e) => {
@@ -168,7 +168,7 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onR
                     </td>
                     <td className="p-3" style={{ width: '25%' }}>
                       <select 
-                        className="w-full border border-slate-200 rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-sm" 
+                        className="w-full border border-slate-200 text-black rounded p-2 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-sm" 
                         value={item.dataSource || ''} 
                         onChange={(e) => onDeepChange('scope3Emissions', idx, 'dataSource', e.target.value)}
                       >

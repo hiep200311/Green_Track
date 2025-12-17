@@ -45,7 +45,7 @@ const InputField: React.FC<any> = ({ label, required = false, className = "", ..
       </label>
     )}
     <input
-      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100"
+      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-black shadow-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100"
       {...props}
     />
   </div>
@@ -222,7 +222,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
               {isEditingReport && <span className="text-xs text-slate-500 ml-2">(Không cho phép thay đổi)</span>}
             </label>
             <select
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-black shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
               value={form.selectedFacilityId || ''}
               disabled={!!form.selectedFacilityId || isEditingReport} // Disable if facilityId from URL or editing report
               onChange={(e) => {
@@ -248,7 +248,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
           <div className="w-full">
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">Năm Báo cáo</label>
             <select
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-black shadow-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
               value={form.reportYear}
               onChange={(e) => {
                 const year = parseInt(e.target.value);
@@ -300,7 +300,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
         <div className="mt-4">
           <label className="block text-sm font-semibold text-slate-700 mb-1.5">Mô tả Báo cáo</label>
           <textarea
-            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm shadow-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-black shadow-sm placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
             rows={3}
             value={form.reportDescription}
             onChange={(e) => onChange('reportDescription', e.target.value)}
@@ -313,7 +313,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
       <SectionCard title="1. Thông tin chung & Pháp lý" icon={Building2}>
         <div className="mb-6">
           <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">
-            1.1 Thông tin Cơ sở 
+            1.1 Thông tin Cơ sở
             {isEditingReport && <span className="text-xs text-slate-500 ml-2 font-normal">(Chỉ xem, không chỉnh sửa)</span>}
           </h4>
           {isEditingReport && (
@@ -322,38 +322,38 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
             </div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <InputField 
-              label="Tên cơ sở" 
-              required 
-              disabled={isEditingReport} 
-              value={form.facilityName} 
-              onChange={(e: any) => !isEditingReport && onChange("facilityName", e.target.value)} 
-              placeholder="Nhập tên cơ sở..." 
+            <InputField
+              label="Tên cơ sở"
+              required
+              disabled={isEditingReport}
+              value={form.facilityName}
+              onChange={(e: any) => !isEditingReport && onChange("facilityName", e.target.value)}
+              placeholder="Nhập tên cơ sở..."
             />
-            <InputField 
-              type="number" 
-              label="Công suất" 
-              required 
-              disabled={isEditingReport} 
-              value={form.capacity} 
-              onChange={(e: any) => !isEditingReport && onChange("capacity", e.target.value)} 
-              placeholder="VD: 1000" 
+            <InputField
+              type="number"
+              label="Công suất"
+              required
+              disabled={isEditingReport}
+              value={form.capacity}
+              onChange={(e: any) => !isEditingReport && onChange("capacity", e.target.value)}
+              placeholder="VD: 1000"
             />
             <div className="md:col-span-2">
-              <InputField 
-                label="Địa chỉ" 
-                required 
-                disabled={isEditingReport} 
-                value={form.address} 
-                onChange={(e: any) => !isEditingReport && onChange("address", e.target.value)} 
+              <InputField
+                label="Địa chỉ"
+                required
+                disabled={isEditingReport}
+                value={form.address}
+                onChange={(e: any) => !isEditingReport && onChange("address", e.target.value)}
               />
             </div>
-            <InputField 
-              label="Giấy phép kinh doanh" 
-              required 
-              disabled={isEditingReport} 
-              value={form.businessLicense} 
-              onChange={(e: any) => !isEditingReport && onChange("businessLicense", e.target.value)} 
+            <InputField
+              label="Giấy phép kinh doanh"
+              required
+              disabled={isEditingReport}
+              value={form.businessLicense}
+              onChange={(e: any) => !isEditingReport && onChange("businessLicense", e.target.value)}
             />
           </div>
         </div>
@@ -361,46 +361,46 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
         {/* 1.2 Đại diện pháp luật */}
         <div className="mb-6">
           <h4 className="text-sm font-bold text-slate-900 uppercase mb-4 border-b border-slate-100 pb-2">
-            1.2 Đại diện pháp luật 
+            1.2 Đại diện pháp luật
             {isEditingReport && <span className="text-xs text-slate-500 ml-2 font-normal">(Chỉ xem, không chỉnh sửa)</span>}
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <InputField 
-              label="Họ và tên" 
-              required 
-              disabled={isEditingReport} 
-              value={form.repName} 
-              onChange={(e: any) => !isEditingReport && onChange("repName", e.target.value)} 
+            <InputField
+              label="Họ và tên"
+              required
+              disabled={isEditingReport}
+              value={form.repName}
+              onChange={(e: any) => !isEditingReport && onChange("repName", e.target.value)}
             />
-            <InputField 
-              type="date" 
-              label="Ngày sinh" 
-              required 
-              disabled={isEditingReport} 
-              value={form.repDob} 
-              onChange={(e: any) => !isEditingReport && onChange("repDob", e.target.value)} 
+            <InputField
+              type="date"
+              label="Ngày sinh"
+              required
+              disabled={isEditingReport}
+              value={form.repDob}
+              onChange={(e: any) => !isEditingReport && onChange("repDob", e.target.value)}
             />
-            <InputField 
-              label="Quốc tịch" 
-              required 
-              disabled={isEditingReport} 
-              value={form.repNationality} 
-              onChange={(e: any) => !isEditingReport && onChange("repNationality", e.target.value)} 
+            <InputField
+              label="Quốc tịch"
+              required
+              disabled={isEditingReport}
+              value={form.repNationality}
+              onChange={(e: any) => !isEditingReport && onChange("repNationality", e.target.value)}
             />
-            <InputField 
-              label="Chức danh" 
-              required 
-              disabled={isEditingReport} 
-              value={form.repTitle} 
-              onChange={(e: any) => !isEditingReport && onChange("repTitle", e.target.value)} 
+            <InputField
+              label="Chức danh"
+              required
+              disabled={isEditingReport}
+              value={form.repTitle}
+              onChange={(e: any) => !isEditingReport && onChange("repTitle", e.target.value)}
             />
             <div className="md:col-span-2">
-              <InputField 
-                label="Địa chỉ liên lạc" 
-                required 
-                disabled={isEditingReport} 
-                value={form.repContactAddress} 
-                onChange={(e: any) => !isEditingReport && onChange("repContactAddress", e.target.value)} 
+              <InputField
+                label="Địa chỉ liên lạc"
+                required
+                disabled={isEditingReport}
+                value={form.repContactAddress}
+                onChange={(e: any) => !isEditingReport && onChange("repContactAddress", e.target.value)}
               />
             </div>
           </div>
@@ -441,7 +441,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     <td className="p-3 text-center font-medium text-slate-500">{idx + 1}</td>
                     <td className="p-3">
                       <input
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                         placeholder="Tên thiết bị..."
                         value={item.name}
                         onChange={(e) => onDeepChange('machineList', idx, 'name', e.target.value)}
@@ -452,7 +452,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         type="number"
                         min={0}
                         step={1}
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                         placeholder="VD: 50kW"
                         value={item.capacity}
                         onChange={(e) => onDeepChange('machineList', idx, 'capacity', e.target.value)}
@@ -460,7 +460,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     </td>
                     <td className="p-3">
                       <input
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                         placeholder="Nhãn hiệu..."
                         value={item.brand}
                         onChange={(e) => onDeepChange('machineList', idx, 'brand', e.target.value)}
@@ -468,7 +468,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     </td>
                     <td className="p-3">
                       <input
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                         placeholder="VD: Điện, Dầu DO..."
                         value={item.fuelType}
                         onChange={(e) => onDeepChange('machineList', idx, 'fuelType', e.target.value)}
@@ -477,7 +477,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     <td className="p-3">
                       <input
                         type="number"
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
                         placeholder="1"
                         value={item.quantity}
                         onChange={(e) => onDeepChange('machineList', idx, 'quantity', e.target.value)}
@@ -590,7 +590,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     <div>
                       <label className="text-sm font-medium text-slate-700 mb-2 block">Thuyết minh quy trình</label>
                       <textarea
-                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm"
+                        className="w-full h-48 p-3 border border-slate-300 rounded-lg text-sm text-black focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm"
                         placeholder="Mô tả chi tiết quy trình sản xuất..."
                         value={process.description}
                         onChange={(e) => {
@@ -769,13 +769,13 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 {form.infrastructureList.map((item, idx) => (
                   <tr key={idx}>
                     <td className="p-2 text-center">{idx + 1}</td>
-                    <td className="p-2"><input className="w-full bg-transparent outline-none border border-slate-200 rounded px-2 py-1" placeholder="Tên hạng mục..." value={item.name} onChange={(e) => onDeepChange('infrastructureList', idx, 'name', e.target.value)} /></td>
+                    <td className="p-2"><input className="w-full bg-transparent outline-none border border-slate-200 rounded px-2 py-1 text-black" placeholder="Tên hạng mục..." value={item.name} onChange={(e) => onDeepChange('infrastructureList', idx, 'name', e.target.value)} /></td>
                     <td className="p-2">
                       <input
                         type="number"
                         min={0}
                         step={1}
-                        className="w-full bg-transparent outline-none border border-slate-200 rounded px-2 py-1"
+                        className="w-full bg-transparent outline-none border text-black border-slate-200 rounded px-2 py-1"
                         placeholder="0"
                         value={item.area ?? ""}
                         onChange={(e) => {
@@ -895,7 +895,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                 };
                 onChange('productOutputs', [...form.productOutputs, newItem]);
               }}
-              className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+              className="px-4 py-2 bg-emerald-600 text-xs font-bold rounded-lg hover:bg-emerald-700 flex items-center gap-1.5 shadow-sm whitespace-nowrap"
             >
               <Plus size={16} /> Thêm sản phẩm
             </button>
@@ -918,7 +918,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     <td className="p-3 text-center font-semibold text-slate-600">{idx + 1}</td>
                     <td className="p-3">
                       <input
-                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                        className="w-full border border-slate-300 text-black rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                         placeholder="Tên sản phẩm..."
                         value={item.productName}
                         onChange={(e) => {
@@ -930,7 +930,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     </td>
                     <td className="p-3">
                       <input
-                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                        className="w-full border border-slate-300 text-black rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                         placeholder="tấn/năm"
                         value={item.unit}
                         onChange={(e) => {
@@ -943,7 +943,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     <td className="p-3">
                       <input
                         type="number"
-                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                        className="w-full border border-slate-300 rounded text-black px-2 py-1.5 text-xs text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                         placeholder="0"
                         value={item.outputAmount}
                         onChange={(e) => {
@@ -1032,7 +1032,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         <input
                           type="number"
                           step="0.01"
-                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
+                          className="w-full border border-slate-300 text-black rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
                           placeholder="0.00"
                           value={item.areaHa}
                           onChange={(e) => {
@@ -1046,7 +1046,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                         <input
                           type="number"
                           step="0.01"
-                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
+                          className="w-full border border-slate-300 text-black rounded px-2 py-1.5 text-xs text-right focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500/20 shadow-sm"
                           placeholder="2.0"
                           value={item.absorptionFactor}
                           onChange={(e) => {
@@ -1118,11 +1118,11 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
             <div className="flex gap-4 mt-2">
               <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
                 <input type="radio" name="method" checked={form.boundaryMethod === 'OPERATIONAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'OPERATIONAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500" />
-                <span className="text-sm">Kiểm soát vận hành</span>
+                <span className="text-sm text-black">Kiểm soát vận hành</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 rounded border border-slate-200 shadow-sm hover:border-emerald-500">
                 <input type="radio" name="method" checked={form.boundaryMethod === 'FINANCIAL_CONTROL'} onChange={() => onChange('boundaryMethod', 'FINANCIAL_CONTROL')} className="text-emerald-600 focus:ring-emerald-500" />
-                <span className="text-sm">Kiểm soát tài chính</span>
+                <span className="text-sm text-black">Kiểm soát tài chính</span>
               </label>
             </div>
           </div>
@@ -1168,7 +1168,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                     <tr key={idx} className="hover:bg-slate-50">
                       <td className="p-3 w-24">
                         <select
-                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                           value={item.scope}
                           onChange={(e) => {
                             const newScope = e.target.value as 'scope1' | 'scope2' | 'scope3';
@@ -1184,7 +1184,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       </td>
                       <td className="p-3 w-32">
                         <select
-                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                           value={item.category}
                           onChange={(e) => {
                             const newCategory = e.target.value;
@@ -1215,7 +1215,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       <td className="p-3 w-32">
                         {hasSourceName ? (
                           <select
-                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
+                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                             value={item.source}
                             onChange={(e) => {
                               const selectedSource = sources.find((s: any) => s.value === e.target.value);
@@ -1241,7 +1241,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                           </select>
                         ) : (
                           <input
-                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                             placeholder="Nhập loại (nếu có)..."
                             value={item.source}
                             onChange={(e) => onDeepChange('emissionSources', idx, 'source', e.target.value)}
@@ -1250,7 +1250,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       </td>
                       <td className="p-3 flex-1">
                         <input
-                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 shadow-sm"
                           placeholder="Nhập hoạt động/thiết bị..."
                           value={item.activity}
                           onChange={(e) => onDeepChange('emissionSources', idx, 'activity', e.target.value)}
@@ -1259,7 +1259,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ form, onChange, onDeepC
                       <td className="p-3 w-40">
                         {item.scope === 'scope3' ? (
                           <select
-                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
+                            className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white shadow-sm"
                             value={item.ghg}
                             onChange={(e) => onDeepChange('emissionSources', idx, 'ghg', e.target.value)}
                             disabled={!item.source && hasSourceName}

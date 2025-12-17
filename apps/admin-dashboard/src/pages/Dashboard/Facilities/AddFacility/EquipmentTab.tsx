@@ -74,7 +74,7 @@ const EquipmentTab: React.FC<EquipmentTabProps> = ({ form, onChange, onDeepChang
                     <td className="p-3 text-center font-medium text-slate-500">{idx + 1}</td>
                     <td className="p-3">
                       <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
                         placeholder="Tên thiết bị..." 
                         value={item.name} 
                         onChange={(e) => onDeepChange('machineList', idx, 'name', e.target.value)} 
@@ -82,7 +82,7 @@ const EquipmentTab: React.FC<EquipmentTabProps> = ({ form, onChange, onDeepChang
                     </td>
                     <td className="p-3">
                       <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
                         placeholder="VD: 50kW" 
                         value={item.capacity} 
                         onChange={(e) => onDeepChange('machineList', idx, 'capacity', e.target.value)} 
@@ -90,7 +90,7 @@ const EquipmentTab: React.FC<EquipmentTabProps> = ({ form, onChange, onDeepChang
                     </td>
                     <td className="p-3">
                       <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
                         placeholder="Nhãn hiệu..." 
                         value={item.brand} 
                         onChange={(e) => onDeepChange('machineList', idx, 'brand', e.target.value)} 
@@ -98,7 +98,7 @@ const EquipmentTab: React.FC<EquipmentTabProps> = ({ form, onChange, onDeepChang
                     </td>
                     <td className="p-3">
                       <input 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
                         placeholder="VD: Điện, Dầu DO..." 
                         value={item.fuelType} 
                         onChange={(e) => onDeepChange('machineList', idx, 'fuelType', e.target.value)} 
@@ -107,7 +107,7 @@ const EquipmentTab: React.FC<EquipmentTabProps> = ({ form, onChange, onDeepChang
                     <td className="p-3">
                       <input 
                         type="number" 
-                        className="w-full border border-slate-200 rounded px-2 py-1.5 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 text-center focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20" 
                         placeholder="1" 
                         value={item.quantity} 
                         onChange={(e) => onDeepChange('machineList', idx, 'quantity', e.target.value)} 
@@ -169,7 +169,7 @@ const EquipmentTab: React.FC<EquipmentTabProps> = ({ form, onChange, onDeepChang
 
           {/* Thuyết minh quy trình */}
           <div>
-            <label className="text-sm font-bold text-slate-700 mb-2 block">Thuyết minh quy trình công nghệ</label>
+            <label className="text-sm font-bold text-slate-700  mb-2 block">Thuyết minh quy trình công nghệ</label>
             <textarea 
               className="w-full h-64 p-3 border border-slate-300 rounded-lg text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none resize-none shadow-sm" 
               placeholder="Mô tả chi tiết quy trình sản xuất, công nghệ áp dụng, các bước xử lý..."

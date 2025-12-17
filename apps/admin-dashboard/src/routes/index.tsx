@@ -56,6 +56,17 @@ const AppRoutes = () => {
         }
       />
 
+      <Route
+        path="/onboarding/facility"
+        element={
+          <ProtectedRoute>
+            <OnboardingGuard>
+              <AddFacilityPage />
+            </OnboardingGuard>
+          </ProtectedRoute>
+        }
+      />
+
       {/* ==================================================== */}
       {/* 2. PROTECTED ROUTES (Yêu cầu đăng nhập, Có Sidebar)  */}
       {/* ==================================================== */}

@@ -53,10 +53,9 @@ const OnboardingGuard: React.FC<OnboardingGuardProps> = ({ children }) => {
 
   // If onboarding is not complete, redirect to appropriate step
   if (status && !status.isComplete) {
-    // Allow access to onboarding pages and /facilities/new
+    // Allow access to onboarding pages
     if (
-      location.pathname.startsWith('/onboarding') ||
-      location.pathname === '/facilities/new'
+      location.pathname.startsWith('/onboarding')
     ) {
       // If on company page but company is already complete, redirect to add facility
       if (
@@ -64,7 +63,7 @@ const OnboardingGuard: React.FC<OnboardingGuardProps> = ({ children }) => {
         status.hasCompanyInfo &&
         !status.hasFacility
       ) {
-        return <Navigate to="/facilities/new" replace />;
+        return <Navigate to="/onboarding/facility" replace />;
       }
       return <>{children}</>;
     }
@@ -74,7 +73,7 @@ const OnboardingGuard: React.FC<OnboardingGuardProps> = ({ children }) => {
       return <Navigate to="/onboarding/company" replace />;
     }
     if (!status.hasFacility) {
-      return <Navigate to="/facilities/new" replace />;
+      return <Navigate to="/onboarding/facility" replace />;
     }
   }
 

@@ -63,7 +63,7 @@ const CompanySetupPage: React.FC = () => {
       setLoading(true);
       await api.patch(`/companies/${user.companyId}`, form);
       alert('✅ Đã lưu thông tin công ty!');
-      navigate('/facilities/new');
+      navigate('/onboarding/facility');
     } catch (error: any) {
       console.error('Error saving company:', error);
       alert('❌ Lỗi: ' + (error.response?.data?.message || error.message));
