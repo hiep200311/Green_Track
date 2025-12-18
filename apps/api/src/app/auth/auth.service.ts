@@ -3,7 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -228,26 +228,16 @@ export class AuthService {
       { categoryCode: 'S1_FUGITIVE', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S1_WASTEWATER', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S2_ELECTRICITY', scope: 'SCOPE2', isEnabled: true },
+      { categoryCode: null as string | null, scope: 'SCOPE3', isEnabled: true },
     ];
 
-    // Create categories with categoryCode
+    // Create all categories including SCOPE3
     await this.prismaService.companyEmissionCategory.createMany({
       data: defaultCategories.map((cat) => ({
         companyId,
         ...cat,
       })),
-    });
-
-    // Create SCOPE3 separately (categoryCode is nullable)
-    await this.prismaService.companyEmissionCategory.create({
-      data: {
-        company: {
-          connect: { id: companyId },
-        },
-        categoryCode: undefined,
-        scope: 'SCOPE3',
-        isEnabled: true,
-      },
+      skipDuplicates: true,
     });
   }
 
@@ -258,11 +248,11 @@ export class AuthService {
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('jwt.secret'),
         expiresIn: this.configService.get('jwt.expiresIn') || '7d',
-      } as any),
+      } as JwtSignOptions),
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('jwt.refreshSecret'),
         expiresIn: this.configService.get('jwt.refreshExpiresIn') || '30d',
-      } as any),
+      } as JwtSignOptions),
     ]);
 
     return {
