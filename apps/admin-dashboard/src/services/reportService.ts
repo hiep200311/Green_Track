@@ -55,9 +55,9 @@ export const PROGRESS_STEPS = [
   { message: 'Đang sao chép template...', duration: 6000 },
   { message: 'Đang thay thế nội dung...', duration: 12000 },
   { message: 'Đang xử lý quy trình sản xuất...', duration: 8000 },
-  { message: 'Đang chèn bảng biểu...', duration: 25000 },  // Bảng nhiều nên lâu
+  { message: 'Đang chèn bảng biểu...', duration: 25000 }, // Bảng nhiều nên lâu
   { message: 'Đang dọn dẹp placeholders...', duration: 5000 },
-  { message: 'Đang xử lý hình ảnh...', duration: 20000 },  // Upload ảnh lên Drive lâu
+  { message: 'Đang xử lý hình ảnh...', duration: 20000 }, // Upload ảnh lên Drive lâu
   { message: 'Đang cấp quyền và lưu báo cáo...', duration: 6000 },
 ];
 
@@ -68,7 +68,9 @@ export const getFacilities = async (): Promise<Facility[]> => {
 };
 
 // Lấy danh sách GHG reports theo facility
-export const getGhgReportsByFacility = async (facilityId: number): Promise<GhgReport[]> => {
+export const getGhgReportsByFacility = async (
+  facilityId: number,
+): Promise<GhgReport[]> => {
   const response = await api.get(`/ghg-reports?facilityId=${facilityId}`);
   return response.data;
 };
@@ -80,7 +82,9 @@ export const getAllGhgReports = async (): Promise<GhgReport[]> => {
 };
 
 // Lấy chi tiết GHG report
-export const getGhgReportById = async (reportId: number): Promise<GhgReport> => {
+export const getGhgReportById = async (
+  reportId: number,
+): Promise<GhgReport> => {
   const response = await api.get(`/ghg-reports/${reportId}`);
   return response.data;
 };
@@ -88,9 +92,12 @@ export const getGhgReportById = async (reportId: number): Promise<GhgReport> => 
 // Tạo Google Docs từ report
 export const generateGoogleDocs = async (
   reportId: number,
-  data: GenerateGoogleDocsRequest
+  data: GenerateGoogleDocsRequest,
 ): Promise<GenerateGoogleDocsResponse> => {
-  const response = await api.post(`/reports/${reportId}/generate-google-docs`, data);
+  const response = await api.post(
+    `/reports/${reportId}/generate-google-docs`,
+    data,
+  );
   return response.data;
 };
 
@@ -100,24 +107,50 @@ export const generateGoogleDocsWithProgress = (
   userEmail?: string,
   onProgress?: (event: ProgressEvent) => void,
   onError?: (error: Error) => void,
-  onComplete?: (data: { fileId: string; googleDocsUrl: string; editUrl: string }) => void
+  onComplete?: (data: {
+    fileId: string;
+    googleDocsUrl: string;
+    editUrl: string;
+  }) => void,
 ): EventSource => {
   // Build URL with auth token
   const token = localStorage.getItem('accessToken');
-  console.log('SSE Token:', token ? `${token.substring(0, 20)}...` : 'NO TOKEN FOUND');
-  const baseUrl = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:3000';
-  
+  console.log(
+    'SSE Token:',
+    token ? `${token.substring(0, 20)}...` : 'NO TOKEN FOUND',
+  );
+
+  // Use smart API base URL detection (same as api.ts)
+  const getApiBaseUrl = (): string => {
+    const envApiUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+    if (envApiUrl && envApiUrl !== 'http://localhost:3000') {
+      return envApiUrl;
+    }
+    const hostname = window.location.hostname;
+    if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
+      // Always use HTTP for API in development
+      let apiHostname = hostname;
+      if (hostname.includes('devtunnels.ms') || hostname.includes('-')) {
+        apiHostname = hostname.replace(/-\d+\./, '-3000.');
+      }
+      return `http://${apiHostname}:3000`;
+    }
+    return 'http://localhost:3000';
+  };
+
+  const baseUrl = getApiBaseUrl();
+
   // Create EventSource URL with token and userEmail as query params
   let url = `${baseUrl}/api/v1/reports/${reportId}/generate-google-docs-stream`;
   const params = new URLSearchParams();
-  
+
   if (token) {
     params.append('token', token);
   }
   if (userEmail) {
     params.append('userEmail', userEmail);
   }
-  
+
   if (params.toString()) {
     url += `?${params.toString()}`;
   }
@@ -131,7 +164,7 @@ export const generateGoogleDocsWithProgress = (
   eventSource.onmessage = (event) => {
     try {
       const progress: ProgressEvent = JSON.parse(event.data);
-      
+
       // Call progress callback
       if (onProgress) {
         onProgress(progress);
@@ -150,11 +183,11 @@ export const generateGoogleDocsWithProgress = (
             onComplete({
               fileId: progress.data.fileId!,
               googleDocsUrl: progress.data.googleDocsUrl!,
-              editUrl: progress.data.editUrl!
+              editUrl: progress.data.editUrl!,
             });
           }
         }
-        
+
         // Close connection
         eventSource.close();
       }
@@ -180,19 +213,27 @@ export const generateGoogleDocsWithProgress = (
 };
 
 // Lọc reports theo năm
-export const filterReportsByYear = (reports: GhgReport[], year: string): GhgReport[] => {
+export const filterReportsByYear = (
+  reports: GhgReport[],
+  year: string,
+): GhgReport[] => {
   if (!year || year === 'all') return reports;
-  return reports.filter(report => report.reportYear.toString() === year);
+  return reports.filter((report) => report.reportYear.toString() === year);
 };
 
 // Lọc reports theo facility
-export const filterReportsByFacility = (reports: GhgReport[], facilityId: string): GhgReport[] => {
+export const filterReportsByFacility = (
+  reports: GhgReport[],
+  facilityId: string,
+): GhgReport[] => {
   if (!facilityId || facilityId === 'all') return reports;
-  return reports.filter(report => report.facilityId.toString() === facilityId);
+  return reports.filter(
+    (report) => report.facilityId.toString() === facilityId,
+  );
 };
 
 // Lấy danh sách các năm duy nhất từ reports
 export const getUniqueYears = (reports: GhgReport[]): string[] => {
-  const years = reports.map(report => report.reportYear.toString());
+  const years = reports.map((report) => report.reportYear.toString());
   return Array.from(new Set(years)).sort((a, b) => parseInt(b) - parseInt(a));
 };

@@ -1,4 +1,4 @@
 @ECHO OFF
 SETLOCAL
 REM Use npx to run nx
-call npx nx %*
+call "%~dp0node_modules\.bin\nx.cmd" %*

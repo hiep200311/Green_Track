@@ -33,19 +33,37 @@ async function bootstrap() {
   const apiPrefix = configService.get<string>('app.apiPrefix') || 'api/v1';
   app.setGlobalPrefix(apiPrefix);
 
-  // CORS Configuration
-  const corsOrigins = configService.get<string[]>('cors.origin') || ['http://localhost:5173', 'http://localhost:4200'];
-  app.enableCors({
-    origin: corsOrigins,
-    credentials: configService.get<boolean>('cors.credentials') || true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  });
+  // CORS Configuration - Allow all origins in development for network sharing
+  const nodeEnv = configService.get<string>('app.nodeEnv') || 'development';
+  const corsOrigins = configService.get<string[]>('cors.origin') || [
+    'http://localhost:5173',
+    'http://localhost:4200',
+  ];
+
+  // In development, allow any origin for easier network sharing
+  const corsConfig =
+    nodeEnv === 'development'
+      ? {
+          origin: true, // Allow all origins in development
+          credentials: true,
+          methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'Authorization'],
+        }
+      : {
+          origin: corsOrigins, // Use specific origins in production
+          credentials: configService.get<boolean>('cors.credentials') || true,
+          methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'Authorization'],
+        };
+
+  app.enableCors(corsConfig);
 
   // Security headers - allow cross-origin for images
-  app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" },
-  }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
   // Global validation pipe
   app.useGlobalPipes(
@@ -56,18 +74,37 @@ async function bootstrap() {
       transformOptions: {
         enableImplicitConversion: true,
       },
-    })
+    }),
   );
 
   const port = configService.get<number>('app.port') || 3000;
-  const nodeEnv = configService.get<string>('app.nodeEnv') || 'development';
 
-  await app.listen(port);
+  // Listen on all network interfaces (0.0.0.0) to allow connections from other machines
+  await app.listen(port, '0.0.0.0');
 
-  Logger.log(`🚀 Application is running on: http://localhost:${port}/${apiPrefix}`);
+  // Get local IP address for logging
+  const os = require('os');
+  const networkInterfaces = os.networkInterfaces();
+  let localIP = 'localhost';
+
+  for (const interfaceName in networkInterfaces) {
+    const addresses = networkInterfaces[interfaceName];
+    for (const addr of addresses) {
+      if (addr.family === 'IPv4' && !addr.internal) {
+        localIP = addr.address;
+        break;
+      }
+    }
+    if (localIP !== 'localhost') break;
+  }
+
+  Logger.log(`🚀 Application is running on:`);
+  Logger.log(`   - Local:   http://localhost:${port}/${apiPrefix}`);
+  Logger.log(`   - Network: http://${localIP}:${port}/${apiPrefix}`);
   Logger.log(`📊 Environment: ${nodeEnv}`);
-  Logger.log(`🔐 CORS enabled for: ${corsOrigins.join(', ')}`);
+  Logger.log(
+    `🔐 CORS: ${nodeEnv === 'development' ? 'All origins allowed (development mode)' : `Specific origins: ${corsOrigins.join(', ')}`}`,
+  );
 }
 
 bootstrap();
-

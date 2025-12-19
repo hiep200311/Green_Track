@@ -110,18 +110,36 @@ const EmissionsPage = () => {
 
   // Map scope summary to display format
   const mapScopeToDisplay = (scope: ScopeSummary) => {
-    const colorMap: Record<string, { color: string; badgeColor: string }> = {
+    const scopeStyles: Record<
+      string,
+      {
+        accent: string;
+        bg: string;
+        text: string;
+        border: string;
+        iconBg: string;
+      }
+    > = {
       'scope-1': {
-        color: 'bg-red-500',
-        badgeColor: 'bg-red-500 hover:bg-red-600',
+        accent: 'bg-rose-500',
+        bg: 'bg-rose-50',
+        text: 'text-rose-700',
+        border: 'border-rose-100',
+        iconBg: 'bg-rose-600',
       },
       'scope-2': {
-        color: 'bg-purple-500',
-        badgeColor: 'bg-purple-500 hover:bg-purple-600',
+        accent: 'bg-violet-500',
+        bg: 'bg-violet-50',
+        text: 'text-violet-700',
+        border: 'border-violet-100',
+        iconBg: 'bg-violet-600',
       },
       'scope-3': {
-        color: 'bg-blue-600',
-        badgeColor: 'bg-blue-600 hover:bg-blue-700',
+        accent: 'bg-sky-500',
+        bg: 'bg-sky-50',
+        text: 'text-sky-700',
+        border: 'border-sky-100',
+        iconBg: 'bg-sky-600',
       },
     };
 
@@ -134,11 +152,18 @@ const EmissionsPage = () => {
       scope3_indirect: CircleDashed,
     };
 
+    const style = scopeStyles[scope.scopeId] || {
+      accent: 'bg-slate-500',
+      bg: 'bg-slate-50',
+      text: 'text-slate-700',
+      border: 'border-slate-100',
+      iconBg: 'bg-slate-600',
+    };
+
     return {
       id: scope.scopeId,
       title: scope.scopeName,
-      color: colorMap[scope.scopeId]?.color || 'bg-slate-500',
-      badgeColor: colorMap[scope.scopeId]?.badgeColor || 'bg-slate-500',
+      style,
       categories: scope.categories.map((cat) => ({
         id: cat.categoryId,
         title: cat.categoryName,
@@ -172,7 +197,7 @@ const EmissionsPage = () => {
     }
 
     return (
-      <div className="p-6 max-w-[1600px] mx-auto w-full min-w-0">
+      <div className="p-4 md:p-8 max-w-[1600px] mx-auto w-full min-h-screen bg-[#F8F9FB] animate-in fade-in duration-500">
         <DetailView
           category={selectedCategory}
           onBack={() => setSelectedCategory(null)}
@@ -185,95 +210,115 @@ const EmissionsPage = () => {
   }
 
   return (
-    <main className="flex-1 space-y-3 sm:space-y-4 p-3 sm:p-4 md:p-6 lg:p-8 animate-in fade-in duration-500">
+    <main className="flex-1 space-y-6 md:space-y-10 p-4 md:p-8 bg-[#F8F9FB] min-h-screen animate-in fade-in duration-500">
       {/* Page Header */}
       <PageHeader
-        title="Khí thải"
-        description="Theo dõi và quản lý các nguồn phát thải khí nhà kính"
+        title="Quản lý Phát thải"
+        description="Kiểm soát và phân tích các nguồn phát thải khí nhà kính đa tầng"
         icon={Factory}
-        iconClassName="bg-emerald-600 shadow-emerald-600/20"
+        iconClassName="bg-slate-900 shadow-slate-900/20"
       >
-        {/* Year Filter */}
-        <div className="flex items-center gap-1 sm:gap-2 bg-white p-1 rounded-lg border border-slate-200 shadow-sm w-full sm:w-auto">
-          <div className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-slate-50 rounded-md text-slate-600 border border-slate-100">
-            <Calendar className="h-4 w-4" />
-            <span className="text-xs sm:text-sm font-medium whitespace-nowrap">Năm:</span>
-          </div>
-          <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-[100px] sm:w-[120px] border-0 focus:ring-0 shadow-none pl-2 font-medium text-slate-700 h-9 text-xs sm:text-sm">
-              <SelectValue placeholder="Chọn năm" />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="2025" className="cursor-pointer">
-                2025
-              </SelectItem>
-              <SelectItem value="2024" className="cursor-pointer">
-                2024
-              </SelectItem>
-              <SelectItem value="2023" className="cursor-pointer">
-                2023
-              </SelectItem>
-              <SelectItem value="2022" className="cursor-pointer">
-                2022
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Facility Filter */}
-        <div className="flex items-center gap-1 sm:gap-2 bg-white p-1 rounded-lg border border-slate-200 shadow-sm w-full sm:w-auto">
-          <div className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-slate-50 rounded-md text-slate-600 border border-slate-100">
-            <Filter className="h-4 w-4" />
-            <span className="text-xs sm:text-sm font-medium whitespace-nowrap">
-              Cơ sở:
-            </span>
-          </div>
-          <Select
-            value={selectedFacility?.id || ''}
-            onValueChange={(value) => {
-              const facility = facilities.find((f) => f.id === value);
-              setSelectedFacility(facility || null);
-            }}
-          >
-            <SelectTrigger className="w-[200px] sm:w-[240px] md:w-[280px] border-0 focus:ring-0 shadow-none pl-2 font-medium text-slate-700 h-9 text-xs sm:text-sm">
-              <SelectValue placeholder="Chọn cơ sở" />
-            </SelectTrigger>
-            <SelectContent align="end" className="min-w-[280px]">
-              {loadingFacilities ? (
-                <div className="p-2 text-sm text-slate-500">Đang tải...</div>
-              ) : facilities.length === 0 ? (
-                <div className="p-2 text-sm text-slate-500">
-                  Chưa có cơ sở nào
-                </div>
-              ) : (
-                facilities.map((f) => (
+        <div className="flex flex-col sm:flex-row gap-3 items-center bg-white p-2 rounded-[2rem] border border-slate-100 shadow-sm pr-6">
+          {/* Year Filter */}
+          <div className="flex items-center gap-2 pl-4">
+            <div className="p-2 bg-slate-50 rounded-xl text-slate-400">
+              <Calendar className="h-4 w-4" />
+            </div>
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-[100px] border-0 focus:ring-0 shadow-none font-bold text-slate-700 h-9">
+                <SelectValue placeholder="Năm" />
+              </SelectTrigger>
+              <SelectContent
+                align="end"
+                className="rounded-2xl border-0 shadow-2xl"
+              >
+                {['2025', '2024', '2023', '2022'].map((year) => (
                   <SelectItem
-                    key={f.id}
-                    value={f.id}
-                    className="cursor-pointer"
+                    key={year}
+                    value={year}
+                    className="rounded-xl cursor-pointer"
                   >
-                    {f.name}
+                    {year}
                   </SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="hidden sm:block w-px h-6 bg-slate-100" />
+
+          {/* Facility Filter */}
+          <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+            <div className="p-2 bg-slate-50 rounded-xl text-slate-400">
+              <Filter className="h-4 w-4" />
+            </div>
+            <Select
+              value={selectedFacility?.id || ''}
+              onValueChange={(value) => {
+                const facility = facilities.find((f) => f.id === value);
+                setSelectedFacility(facility || null);
+              }}
+            >
+              <SelectTrigger className="flex-1 border-0 focus:ring-0 shadow-none font-bold text-slate-700 h-9 truncate">
+                <SelectValue placeholder="Chọn cơ sở vận hành" />
+              </SelectTrigger>
+              <SelectContent
+                align="end"
+                className="min-w-[280px] rounded-2xl border-0 shadow-2xl"
+              >
+                {loadingFacilities ? (
+                  <div className="p-4 text-center">
+                    <Loader2 className="h-5 w-5 animate-spin mx-auto text-slate-300" />
+                  </div>
+                ) : facilities.length === 0 ? (
+                  <div className="p-4 text-center text-sm text-slate-400 font-medium">
+                    Chưa có cơ sở nào được đăng ký
+                  </div>
+                ) : (
+                  facilities.map((f) => (
+                    <SelectItem
+                      key={f.id}
+                      value={f.id}
+                      className="rounded-xl cursor-pointer"
+                    >
+                      {f.name}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </PageHeader>
 
       {/* Loading State */}
       {loading && (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-          <span className="ml-3 text-slate-600">Đang tải dữ liệu...</span>
+        <div className="bg-white rounded-[2rem] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)] p-20 text-center">
+          <div className="w-16 h-16 border-4 border-slate-100 border-t-slate-900 rounded-full animate-spin mx-auto mb-6" />
+          <p className="text-slate-400 font-black uppercase tracking-widest text-[10px]">
+            Khởi tạo dữ liệu phát thải...
+          </p>
         </div>
       )}
 
       {/* Error State */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
-          <p className="font-medium">Lỗi tải dữ liệu</p>
-          <p className="text-sm mt-1">{error}</p>
+        <div className="bg-rose-50 border-2 border-rose-100 rounded-[2rem] p-10 flex flex-col items-center gap-4 text-center mx-auto max-w-2xl">
+          <div className="p-4 bg-white rounded-2xl shadow-sm">
+            <Filter className="h-8 w-8 text-rose-600" />
+          </div>
+          <div>
+            <h4 className="font-black text-rose-900 uppercase tracking-tight text-lg">
+              Hệ thống bận
+            </h4>
+            <p className="text-sm text-rose-700/80 font-medium mt-1">{error}</p>
+          </div>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-2 px-8 py-3 bg-rose-600 text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-rose-200 hover:bg-rose-700 transition-all active:scale-95"
+          >
+            Tải lại trang
+          </button>
         </div>
       )}
 
@@ -282,50 +327,66 @@ const EmissionsPage = () => {
         !error &&
         emissionData &&
         emissionData.scopes.length === 0 && (
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-8 text-center">
-            <p className="text-slate-600">
-              Chưa có dữ liệu phát thải cho cơ sở này
-            </p>
-            <p className="text-sm text-slate-400 mt-1">
-              Vui lòng thêm dữ liệu kiểm kê khí nhà kính
+          <div className="bg-white rounded-[2rem] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)] p-20 text-center">
+            <CircleDashed className="h-16 w-16 text-slate-100 mx-auto mb-6" />
+            <h4 className="font-black text-slate-900 uppercase tracking-tight text-lg">
+              Chưa có dữ liệu
+            </h4>
+            <p className="text-slate-400 font-medium text-sm mt-1">
+              Cơ sở này hiện chưa có bất kỳ hồ sơ phát thải nào cho năm{' '}
+              {selectedYear}.
             </p>
           </div>
         )}
 
-      {/* Scopes Render - Only show scopes with data */}
+      {/* Scopes Render */}
       {!loading && !error && emissionData && emissionData.scopes.length > 0 && (
-        <div className="space-y-6 sm:space-y-8 md:space-y-10">
+        <div className="space-y-12">
           {emissionData.scopes.map((scope) => {
             const displayScope = mapScopeToDisplay(scope);
 
             return (
-              <div key={scope.scopeId} className="space-y-3 sm:space-y-4 md:space-y-5">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <h2
-                    className={`text-base sm:text-lg md:text-xl font-bold ${
-                      scope.scopeId === 'scope-1'
-                        ? 'text-red-600'
-                        : scope.scopeId === 'scope-2'
-                          ? 'text-purple-600'
-                          : scope.scopeId === 'scope-3'
-                            ? 'text-blue-600'
-                            : 'text-slate-900'
-                    }`}
-                  >
-                    {scope.scopeName}
-                  </h2>
-                  <div className="h-px flex-1 bg-slate-100"></div>
-                  <span className="text-xs sm:text-sm text-slate-500 font-medium whitespace-nowrap">
-                    Tổng: {scope.totalEmissionCo2e.toFixed(2)} tCO₂e
-                  </span>
+              <div key={scope.scopeId} className="space-y-6">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                  <div className="flex items-center gap-4">
+                    <div
+                      className={`w-2 h-8 rounded-full ${displayScope.style.accent}`}
+                    />
+                    <div>
+                      <h2 className="text-2xl font-black text-slate-900 tracking-tight uppercase">
+                        {scope.scopeName}
+                      </h2>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-0.5">
+                        Phân loại trực tiếp & gián tiếp
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-6">
+                    <div className="text-right">
+                      <p className="text-2xl font-black text-slate-900 tabular-nums leading-none">
+                        {scope.totalEmissionCo2e.toLocaleString('vi-VN', {
+                          minimumFractionDigits: 2,
+                        })}
+                      </p>
+                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                        tCO₂e / Tổng cộng
+                      </p>
+                    </div>
+                    <div
+                      className={`p-3 rounded-2xl ${displayScope.style.bg} ${displayScope.style.text} shadow-sm border ${displayScope.style.border}`}
+                    >
+                      <Factory className="w-5 h-5" />
+                    </div>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                   {displayScope.categories.map((category) => (
                     <EmissionCard
                       key={category.id}
                       category={category as any}
-                      headerColor={displayScope.color}
+                      headerColor={displayScope.style.iconBg}
                       onClick={() => setSelectedCategory(category as any)}
                     />
                   ))}

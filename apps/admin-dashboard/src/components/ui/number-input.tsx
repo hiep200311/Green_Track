@@ -9,6 +9,7 @@ interface NumberInputProps {
   min?: number;
   max?: number;
   decimals?: number;
+  id?: string;
   disabled?: boolean;
   allowNegative?: boolean;
 }
@@ -16,9 +17,9 @@ interface NumberInputProps {
 /**
  * Input component hỗ trợ nhập số theo định dạng Việt Nam
  * Tự động format số với dấu . làm phân cách hàng nghìn
- * 
+ *
  * @example
- * <NumberInput 
+ * <NumberInput
  *   value={electricityAmount}
  *   onChange={(val) => setElectricityAmount(val)}
  *   placeholder="Nhập lượng điện"
@@ -26,6 +27,7 @@ interface NumberInputProps {
  * />
  */
 export const NumberInput: React.FC<NumberInputProps> = ({
+  id,
   value,
   onChange,
   placeholder = '0',
@@ -67,16 +69,16 @@ export const NumberInput: React.FC<NumberInputProps> = ({
     setIsFocused(false);
     // Khi blur, parse và gọi onChange
     const parsed = parseNumberVN(inputValue);
-    
+
     if (!isNaN(parsed)) {
       // Validate min/max
       let finalValue = parsed;
       if (min !== undefined && finalValue < min) finalValue = min;
       if (max !== undefined && finalValue > max) finalValue = max;
       if (!allowNegative && finalValue < 0) finalValue = 0;
-      
+
       onChange(finalValue);
-      
+
       // Format lại để hiển thị
       if (finalValue !== 0) {
         setInputValue(formatNumberVN(finalValue, decimals));
@@ -96,10 +98,10 @@ export const NumberInput: React.FC<NumberInputProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
-    
+
     // Cho phép nhập các ký tự: số, dấu . dấu , dấu - (nếu allowNegative)
     const allowedChars = allowNegative ? /^-?[\d.,]*$/ : /^[\d.,]*$/;
-    
+
     if (allowedChars.test(newValue) || newValue === '') {
       setInputValue(newValue);
     }
@@ -108,8 +110,17 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     // Cho phép: Backspace, Delete, Tab, Escape, Enter, Home, End, Arrow keys
     const allowedKeys = [
-      'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
-      'Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+      'Backspace',
+      'Delete',
+      'Tab',
+      'Escape',
+      'Enter',
+      'Home',
+      'End',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
     ];
 
     if (allowedKeys.includes(e.key)) {
@@ -134,6 +145,7 @@ export const NumberInput: React.FC<NumberInputProps> = ({
 
   return (
     <input
+      id={id}
       type="text"
       inputMode="decimal"
       value={inputValue}

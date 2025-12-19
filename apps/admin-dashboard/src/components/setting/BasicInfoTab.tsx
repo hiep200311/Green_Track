@@ -3,7 +3,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { AlertCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ShieldCheck,
+  MapPin,
+  Briefcase,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { companyService, Company } from '@/services/company.service';
@@ -18,7 +25,7 @@ const BasicInfoTab = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [company, setCompany] = useState<Company | null>(null);
-  
+
   const [name, setName] = useState('');
   const [sector, setSector] = useState('');
   const [country, setCountry] = useState('');
@@ -36,7 +43,7 @@ const BasicInfoTab = () => {
 
   const loadCompanyData = async () => {
     if (!user?.companyId) return;
-    
+
     try {
       setLoading(true);
       const data = await companyService.getCompany(user.companyId);
@@ -79,6 +86,10 @@ const BasicInfoTab = () => {
     const { isValid, errors: validationErrors } = validateForm();
 
     if (isValid) {
+      const loadingToastId = toast.loading('Đang xử lý...', {
+        description: 'Đang đồng bộ hóa thông tin tổ chức của bạn.',
+      });
+
       try {
         setLoading(true);
         await companyService.updateCompany(user.companyId, {
@@ -90,16 +101,39 @@ const BasicInfoTab = () => {
           address: address || null,
           postalCode: postalCode || null,
         });
-        alert('Cập nhật thông tin thành công!');
+
+        toast.dismiss(loadingToastId);
+        toast.success('Cập nhật thành công', {
+          description: 'Thông tin tổ chức đã được ghi nhận trên hệ thống.',
+          icon: (
+            <div className="w-11 h-11 bg-emerald-50 rounded-[1.25rem] flex items-center justify-center border border-emerald-100/30 shadow-sm shrink-0">
+              <CheckCircle2
+                className="text-emerald-600"
+                size={22}
+                strokeWidth={2.5}
+              />
+            </div>
+          ),
+        });
         await loadCompanyData();
       } catch (error) {
         console.error('Failed to update company:', error);
-        alert('Lỗi khi cập nhật thông tin!');
+        toast.dismiss(loadingToastId);
+        toast.error('Cập nhật thất bại', {
+          description: 'Không thể kết nối với máy chủ. Vui lòng thử lại sau.',
+          icon: (
+            <div className="w-10 h-10 bg-rose-50 rounded-2xl flex items-center justify-center border border-rose-100/30 shadow-sm">
+              <AlertCircle size={18} className="text-rose-500" />
+            </div>
+          ),
+        });
       } finally {
         setLoading(false);
       }
     } else {
-      const firstErrorKey = Object.keys(validationErrors)[0] as keyof typeof fieldRefs;
+      const firstErrorKey = Object.keys(
+        validationErrors,
+      )[0] as keyof typeof fieldRefs;
       if (firstErrorKey && fieldRefs[firstErrorKey]) {
         fieldRefs[firstErrorKey]?.current?.scrollIntoView({
           behavior: 'smooth',
@@ -125,118 +159,180 @@ const BasicInfoTab = () => {
 
   const getInputClass = (error?: string) =>
     cn(
-      'h-11 transition-all',
+      'h-12 bg-white border-slate-100 rounded-xl transition-all duration-300 focus:ring-0 focus:border-slate-300 shadow-sm placeholder:text-slate-300 text-sm font-medium',
       error
-        ? 'border-red-500 focus-visible:ring-red-500 bg-red-50/50 pr-10'
-        : 'focus-visible:ring-emerald-500',
+        ? 'border-rose-200 bg-rose-50/20 focus:border-rose-300 pr-10'
+        : 'hover:border-slate-200',
     );
 
   if (loading) {
     return <LoadingScreen />;
   }
 
-  const hasChanges = company && (
-    name !== (company.name || '') ||
-    sector !== (company.sector || '') ||
-    country !== (company.country || '') ||
-    state !== (company.state || '') ||
-    city !== (company.city || '') ||
-    address !== (company.address || '') ||
-    postalCode !== (company.postalCode || '')
-  );
+  const hasChanges =
+    company &&
+    (name !== (company.name || '') ||
+      sector !== (company.sector || '') ||
+      country !== (company.country || '') ||
+      state !== (company.state || '') ||
+      city !== (company.city || '') ||
+      address !== (company.address || '') ||
+      postalCode !== (company.postalCode || ''));
 
   return (
-    <Card className="border-none shadow-none">
-      <CardContent className="space-y-6 md:space-y-8 p-0">
-        <div className="text-sm text-muted-foreground">
-          Quản lý thông tin cơ bản của công ty.
+    <Card className="border-0 shadow-none bg-transparent">
+      <CardContent className="space-y-10 p-0">
+        <div className="flex items-center gap-4 p-6 bg-slate-50/50 rounded-3xl border border-slate-100/50">
+          <div className="p-3 bg-white rounded-2xl shadow-sm text-slate-400">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">
+              Cấp độ bảo mật
+            </p>
+            <p className="text-sm font-bold text-slate-900">
+              Thông tin tổ chức được mã hóa & xác thực pháp lý
+            </p>
+          </div>
         </div>
 
-        <div className="border-t pt-6 md:pt-8">
-          <h3 className="text-base md:text-lg font-bold text-slate-900 mb-4 md:mb-6">
-            Thông tin công ty
-          </h3>
-          <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-4 space-y-2">
+            <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight">
+              Hồ sơ tổ chức
+            </h3>
+            <p className="text-xs text-slate-400 font-medium leading-relaxed">
+              Các thông tin cơ bản dùng để định danh doanh nghiệp trên báo cáo
+              KNK chính thức.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8 grid gap-6 grid-cols-1 sm:grid-cols-2">
             {/* Company Name */}
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="name" className="text-sm font-semibold text-slate-500">
-                Tên công ty
+            <div className="space-y-2 sm:col-span-2">
+              <Label
+                htmlFor="name"
+                className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >
+                Tên pháp nhân chính thức
               </Label>
-              <Input
-                id="name"
-                value={name}
-                disabled
-                className="h-11 bg-slate-50 text-slate-500 border-slate-200 cursor-not-allowed"
-              />
+              <div className="relative">
+                <Input
+                  id="name"
+                  value={name}
+                  disabled
+                  className="h-12 bg-slate-50 text-slate-400 border-slate-100 rounded-xl border-dashed cursor-not-allowed font-bold"
+                />
+                <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                  <ShieldCheck className="w-4 h-4 text-slate-200" />
+                </div>
+              </div>
+              <p className="text-[9px] text-slate-300 font-medium italic ml-1">
+                * Tên pháp nhân chỉ có thể thay đổi thông qua yêu cầu hỗ trợ hệ
+                thống.
+              </p>
             </div>
 
             {/* Sector */}
             <div className="space-y-2">
-              <Label htmlFor="sector" className="text-sm font-semibold">
-                Lĩnh vực
+              <Label
+                htmlFor="sector"
+                className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >
+                Lĩnh vực kinh doanh
               </Label>
-              <Input
-                ref={fieldRefs.sector}
-                id="sector"
-                value={sector}
-                onChange={(e) => setSector(e.target.value)}
-                placeholder="Ví dụ: Năng lượng tái tạo"
-                className={getInputClass(errors.sector)}
-              />
+              <div className="relative">
+                <Input
+                  ref={fieldRefs.sector}
+                  id="sector"
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value)}
+                  placeholder="Ví dụ: Sản xuất năng lượng"
+                  className={getInputClass(errors.sector)}
+                />
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-200">
+                  <Briefcase className="w-4 h-4" />
+                </div>
+              </div>
             </div>
 
             {/* Country */}
             <div className="space-y-2">
-              <Label htmlFor="country" className="text-sm font-semibold">
-                Quốc gia
+              <Label
+                htmlFor="country"
+                className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >
+                Quốc gia cư trú
               </Label>
               <Input
                 id="country"
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 placeholder="Ví dụ: Việt Nam"
-                className="h-11"
+                className={getInputClass()}
               />
             </div>
+          </div>
+        </div>
 
+        <div className="h-px bg-slate-50" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-4 space-y-2">
+            <h3 className="text-lg font-black text-slate-900 uppercase tracking-tight">
+              Địa chỉ trụ sở
+            </h3>
+            <p className="text-xs text-slate-400 font-medium leading-relaxed">
+              Thông tin liên lạc và địa lý của trụ sở chính để xác định hệ số
+              phát thải vùng.
+            </p>
+          </div>
+
+          <div className="lg:col-span-8 grid gap-6 grid-cols-1 sm:grid-cols-2">
             {/* State/Province */}
             <div className="space-y-2">
-              <Label htmlFor="state" className="text-sm font-semibold">
-                Tỉnh/Thành phố
+              <Label
+                htmlFor="state"
+                className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >
+                Tỉnh / Thành phố
               </Label>
               <Input
                 id="state"
                 value={state}
                 onChange={(e) => setState(e.target.value)}
                 placeholder="Ví dụ: TP. Hồ Chí Minh"
-                className="h-11"
+                className={getInputClass()}
               />
             </div>
 
             {/* City/District */}
             <div className="space-y-2">
-              <Label htmlFor="city" className="text-sm font-semibold">
-                Quận/Huyện
+              <Label
+                htmlFor="city"
+                className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >
+                Quận / Huyện
               </Label>
               <Input
                 id="city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="Ví dụ: Quận 1"
-                className="h-11"
+                className={getInputClass()}
               />
             </div>
 
             {/* Address */}
-            <div className="space-y-2 md:col-span-2">
+            <div className="space-y-2 sm:col-span-2">
               <Label
                 htmlFor="address"
                 className={cn(
-                  'text-sm font-semibold',
-                  errors.address && 'text-red-500',
+                  'text-[10px] font-black uppercase tracking-widest ml-1',
+                  errors.address ? 'text-rose-500' : 'text-slate-400',
                 )}
               >
-                Địa chỉ <span className="text-red-500">*</span>
+                Địa chỉ chi tiết <span className="text-rose-500">*</span>
               </Label>
               <div className="relative">
                 <Input
@@ -248,17 +344,20 @@ const BasicInfoTab = () => {
                     if (errors.address)
                       setErrors({ ...errors, address: undefined });
                   }}
-                  placeholder="Địa chỉ chi tiết"
+                  placeholder="Số nhà, tên đường, tòa nhà..."
                   className={getInputClass(errors.address)}
                 />
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-200">
+                  <MapPin className="w-4 h-4" />
+                </div>
                 {errors.address && (
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500 pointer-events-none">
+                  <div className="absolute right-10 top-1/2 -translate-y-1/2 text-rose-500">
                     <AlertCircle className="h-4 w-4" />
                   </div>
                 )}
               </div>
               {errors.address && (
-                <p className="text-xs text-red-500 font-medium mt-1">
+                <p className="text-[10px] text-rose-500 font-bold uppercase tracking-tight mt-1 ml-1">
                   {errors.address}
                 </p>
               )}
@@ -266,35 +365,38 @@ const BasicInfoTab = () => {
 
             {/* Postal Code */}
             <div className="space-y-2">
-              <Label htmlFor="postalCode" className="text-sm font-semibold">
-                Mã bưu chính
+              <Label
+                htmlFor="postalCode"
+                className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1"
+              >
+                Mã bưu chính (Zip Code)
               </Label>
               <Input
                 id="postalCode"
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
                 placeholder="Ví dụ: 700000"
-                className="h-11"
+                className={getInputClass()}
               />
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 md:pt-6 border-t">
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-10 border-t border-slate-50">
           <Button
-            variant="outline"
-            className="h-10 px-6 w-full sm:w-auto"
+            variant="ghost"
+            className="h-12 px-8 font-black uppercase tracking-widest text-[10px] text-slate-400 hover:text-slate-900 transition-colors"
             onClick={handleCancel}
             disabled={!hasChanges}
           >
-            Hủy
+            Hủy thay đổi
           </Button>
           <Button
-            className="bg-blue-600 hover:bg-blue-700 h-10 px-6 w-full sm:w-auto"
+            className="bg-slate-900 hover:bg-black text-white h-12 px-10 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-slate-200 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-30"
             onClick={handleUpdate}
             disabled={!hasChanges}
           >
-            Cập nhật
+            Đồng bộ dữ liệu
           </Button>
         </div>
       </CardContent>
