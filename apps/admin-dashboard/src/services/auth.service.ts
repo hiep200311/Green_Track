@@ -17,12 +17,11 @@ export interface RegisterRequest {
 export interface User {
   id: string;
   companyId?: string;
-  email: string;
+  googleEmail: string;
   fullName?: string;
   phone?: string;
   role: 'COMPANY_ADMIN' | 'SYSTEM_ADMIN';
   isActive: boolean;
-  avatar?: string;
   lastLogin?: string;
   avatar?: string;
   createdAt: string;
@@ -77,6 +76,20 @@ export const authService = {
   },
 
   /**
+   * Get onboarding status for current user
+   */
+  getOnboardingStatus: async (): Promise<{
+    hasCompanyInfo: boolean;
+    hasFacility: boolean;
+    isComplete: boolean;
+    companyId?: string;
+    companyName?: string;
+  }> => {
+    const response = await api.get('/auth/me/onboarding-status');
+    return response.data;
+  },
+
+  /**
    * Logout user
    */
   logout: () => {
@@ -127,4 +140,5 @@ export const authService = {
   isCompanyAdmin: (): boolean => {
     return authService.hasRole('COMPANY_ADMIN');
   },
+  
 };

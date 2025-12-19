@@ -29,12 +29,12 @@ export class ReportGoogleDocsController {
   @Post(':id/generate-google-docs')
   async generateGoogleDocsReport(
     @Param('id') id: string,
-    @Body() body: { userEmail?: string },
+    @Body() body: { googleEmail?: string },
     @Req() req: any
   ) {
     try {
       const reportId = parseInt(id, 10);
-      const userEmail = body.userEmail || req.user?.email;
+      const googleEmail = body.googleEmail || req.user?.googleEmail;
       const userId = req.user?.id;
 
       // Check if report exists
@@ -78,7 +78,7 @@ export class ReportGoogleDocsController {
       // Add job to queue
       const job = await this.queueService.addReportJob({
         reportId,
-        userEmail,
+        googleEmail,
         userId,
         priority: 1,
       });
@@ -134,7 +134,8 @@ export class ReportGoogleDocsController {
     @Req() req: any
   ): Observable<MessageEvent> {
     const reportId = parseInt(id, 10);
-    const userEmail = req.query?.userEmail || req.user?.email;
+    const userEmail = req.query?.userEmail || req.user?.googleEmail || req.user?.email || req.user?.google_email;
+
 
     // Create progress stream
     const progressStream = this.progressService.createStream(reportId);

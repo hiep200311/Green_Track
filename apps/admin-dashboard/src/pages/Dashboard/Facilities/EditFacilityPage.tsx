@@ -11,7 +11,7 @@ interface LegalRepresentative {
   positionTitle?: string;
   contactAddress?: string;
   phone?: string;
-  email?: string;
+  googleEmail?: string;
 }
 
 interface Facility {
@@ -61,7 +61,7 @@ const EditFacilityPage: React.FC = () => {
     positionTitle: '',
     contactAddress: '',
     phone: '',
-    email: '',
+    googleEmail: '',
   });
 
   // Fetch facility data
@@ -135,7 +135,7 @@ const EditFacilityPage: React.FC = () => {
         positionTitle: legalRep.positionTitle,
         contactAddress: legalRep.contactAddress,
         phone: legalRep.phone,
-        email: legalRep.email,
+        email: legalRep.googleEmail,
       });
 
       alert('✅ Đã cập nhật thông tin cơ sở thành công!');
@@ -281,7 +281,7 @@ const EditFacilityPage: React.FC = () => {
                 onChange={(e: any) => setLegalRep({ ...legalRep, contactAddress: e.target.value })}
                 placeholder="Nhập địa chỉ liên lạc"
               />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <InputField
                   label="Điện thoại"
                   type="tel"
@@ -292,11 +292,11 @@ const EditFacilityPage: React.FC = () => {
                 <InputField
                   label="Email"
                   type="email"
-                  value={legalRep.email}
-                  onChange={(e: any) => setLegalRep({ ...legalRep, email: e.target.value })}
+                  value={legalRep.googleEmail}
+                  onChange={(e: any) => setLegalRep({ ...legalRep, googleEmail: e.target.value })}
                   placeholder="Nhập email"
                 />
-              </div>
+              </div> */}
             </div>
           </div>
 

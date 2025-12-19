@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import {
-  Bell,
   Menu,
-  Mail,
   Search,
   Settings,
   HelpCircle,
@@ -30,53 +28,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
-// Mock Data
-const mockNotifications = [
 
-  {
-    id: 2,
-    title: 'Báo cáo hoàn thành',
-    content: 'Báo cáo kiểm kê KNK năm 2024 đã được tạo thành công.',
-    time: '1 giờ trước',
-    read: false,
-    type: 'success',
-  },
-  {
-    id: 3,
-    title: 'Cập nhật hệ thống',
-    content: 'Hệ thống sẽ bảo trì vào lúc 22:00 tối nay.',
-    time: '1 ngày trước',
-    read: true,
-    type: 'info',
-  },
-];
-
-const mockMessages = [
-  {
-    id: 1,
-    sender: 'Nguyễn Văn A',
-    avatar: '',
-    content: 'Đã cập nhật số liệu điện năng tháng 10, nhờ anh kiểm tra giúp.',
-    time: '10 phút trước',
-    unread: true,
-  },
-  {
-    id: 2,
-    sender: 'Hỗ trợ kỹ thuật',
-    avatar: '',
-    content: 'Yêu cầu hỗ trợ #1234 của bạn đã được xử lý.',
-    time: '2 giờ trước',
-    unread: true,
-  },
-  {
-    id: 3,
-    sender: 'Trần Thị B',
-    avatar: '',
-    content: 'Gửi anh bản nháp báo cáo ESG quý 3.',
-    time: '1 ngày trước',
-    unread: true,
-  },
-];
 
 const Header: React.FC = () => {
   const { toggle } = useSidebar();
@@ -87,31 +39,31 @@ const Header: React.FC = () => {
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
   // --- STATE FOR NOTIFICATIONS & MESSAGES ---
-  const [notifications, setNotifications] = useState(mockNotifications);
-  const [messages, setMessages] = useState(mockMessages);
+  // const [notifications, setNotifications] = useState(mockNotifications);
+  // const [messages, setMessages] = useState(mockMessages);
 
-  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
-  const unreadMessagesCount = messages.filter((m) => m.unread).length;
+  // const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+  // const unreadMessagesCount = messages.filter((m) => m.unread).length;
 
-  const markAllNotificationsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
+  // const markAllNotificationsRead = () => {
+  //   setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  // };
 
-  const markNotificationRead = (id: number) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
-    );
-  };
+  // const markNotificationRead = (id: number) => {
+  //   setNotifications((prev) =>
+  //     prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
+  //   );
+  // };
 
-  const markAllMessagesRead = () => {
-    setMessages((prev) => prev.map((m) => ({ ...m, unread: false })));
-  };
+  // const markAllMessagesRead = () => {
+  //   setMessages((prev) => prev.map((m) => ({ ...m, unread: false })));
+  // };
 
-  const markMessageRead = (id: number) => {
-    setMessages((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, unread: false } : m)),
-    );
-  };
+  // const markMessageRead = (id: number) => {
+  //   setMessages((prev) =>
+  //     prev.map((m) => (m.id === id ? { ...m, unread: false } : m)),
+  //   );
+  // };
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -541,7 +493,7 @@ const Header: React.FC = () => {
                     {user?.fullName || 'Company Administrator'}
                   </p>
                   <p className="text-xs leading-none text-slate-500 truncate max-w-[160px]">
-                    {user?.email || 'company@greentrack.com'}
+                    {user?.googleEmail || 'company@greentrack.com'}
                   </p>
                 </div>
               </div>

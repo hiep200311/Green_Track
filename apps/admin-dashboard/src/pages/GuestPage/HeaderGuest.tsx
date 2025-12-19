@@ -79,15 +79,16 @@ const HeaderGuest: React.FC = () => {
         <div className="hidden md:flex items-center gap-4">
           <Link
             to="/login"
-            className="text-sm font-medium text-slate-600 hover:text-slate-900"
           >
-            Đăng nhập
+            <Button variant="primary" size="sm" className="gap-2">
+              Đăng nhập bằng tài khoản google<ArrowRight className="h-4 w-4" />
+            </Button>
           </Link>
-          <Link to="/register">
+          {/* <Link to="/register">
             <Button variant="primary" size="sm" className="gap-2">
               Đăng ký ngay <ArrowRight className="h-4 w-4" />
             </Button>
-          </Link>
+          </Link> */}
         </div>
 
         {/* Mobile Menu Toggle */}

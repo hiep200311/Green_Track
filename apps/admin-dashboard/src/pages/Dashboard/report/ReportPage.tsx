@@ -6,6 +6,7 @@ import {
   getFacilities, 
   getAllGhgReports, 
   generateGoogleDocsWithProgress,
+  getReportJobStatus,
   type Facility,
   type GhgReport,
 } from '@/services/reportService';
@@ -89,9 +90,10 @@ const ReportPage = () => {
   };
 
   // Reconnect SSE cho download đang chạy dở
-  const reconnectSSE = (reportId: number) => {
+  const reconnectSSE = async (reportId: number) => {
     const userStr = localStorage.getItem('user');
-    const userEmail = userStr ? JSON.parse(userStr)?.email : undefined;
+    const userObj = userStr ? JSON.parse(userStr) : null;
+    const userEmail = userObj?.googleEmail || userObj?.email || userObj?.google_email;
 
     eventSourceRef.current = generateGoogleDocsWithProgress(
       reportId,
@@ -161,6 +163,35 @@ const ReportPage = () => {
         }, 1000);
       }
     );
+
+    // Immediate job-status check on reconnect
+    try {
+      const statusResp = await getReportJobStatus(reportId);
+      console.log('[report] job-status check on reconnect', statusResp);
+      if (statusResp?.success && statusResp.data?.status === 'COMPLETED' && statusResp.data?.googleDocsUrl) {
+        setExportProgress({
+          step: 9,
+          totalSteps: 9,
+          message: 'Hoàn thành!',
+          completed: true,
+          googleDocsUrl: statusResp.data.googleDocsUrl,
+          editUrl: statusResp.data.googleDocsUrl,
+        });
+
+        setReports(prev => prev.map(r => r.id === reportId ? { ...r, googleDocsUrl: statusResp.data.googleDocsUrl } : r));
+
+        window.open(statusResp.data.googleDocsUrl, '_blank');
+        setIsExporting(false);
+        localStorage.removeItem('downloadProgress');
+
+        if (eventSourceRef.current) {
+          eventSourceRef.current.close();
+          eventSourceRef.current = null;
+        }
+      }
+    } catch (error) {
+      console.error('[report] job-status check on reconnect failed:', error);
+    }
   };
 
   const loadData = async () => {
@@ -199,7 +230,8 @@ const ReportPage = () => {
     
     // Get user email from localStorage (if available)
     const userStr = localStorage.getItem('user');
-    const userEmail = userStr ? JSON.parse(userStr)?.email : undefined;
+    const userObj = userStr ? JSON.parse(userStr) : null;
+    const userEmail = userObj?.googleEmail || userObj?.email || userObj?.google_email;
 
     // Create SSE connection for real-time progress
     eventSourceRef.current = generateGoogleDocsWithProgress(
@@ -276,6 +308,37 @@ const ReportPage = () => {
         }, 1000);
       }
     );
+
+    // --- NEW: Immediately check job status in case generation already finished (worker wrote URL but SSE missed it)
+    try {
+      const statusResp = await getReportJobStatus(selectedReport);
+      console.log('[report] immediate job-status check after starting SSE', statusResp);
+      if (statusResp?.success && statusResp.data?.status === 'COMPLETED' && statusResp.data?.googleDocsUrl) {
+        // If completed, set export progress and open URL
+        setExportProgress({
+          step: 9,
+          totalSteps: 9,
+          message: 'Hoàn thành!',
+          completed: true,
+          googleDocsUrl: statusResp.data.googleDocsUrl,
+          editUrl: statusResp.data.googleDocsUrl,
+        });
+
+        setReports(prev => prev.map(r => r.id === selectedReport ? { ...r, googleDocsUrl: statusResp.data.googleDocsUrl } : r));
+
+        window.open(statusResp.data.googleDocsUrl, '_blank');
+        setIsExporting(false);
+        localStorage.removeItem('downloadProgress');
+
+        // Close SSE if open
+        if (eventSourceRef.current) {
+          eventSourceRef.current.close();
+          eventSourceRef.current = null;
+        }
+      }
+    } catch (error) {
+      console.error('[report] job-status check failed:', error);
+    }
   };
 
   const resetProgress = () => {
@@ -288,10 +351,6 @@ const ReportPage = () => {
       eventSourceRef.current.close();
       eventSourceRef.current = null;
     }
-  };
-
-  const handleSave = () => {
-    alert('Đã lưu báo cáo thành công!');
   };
 
   return (

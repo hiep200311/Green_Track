@@ -13,6 +13,7 @@ import FeaturesPage from '../pages/GuestPage/FeaturePage';
 import AboutPage from '../pages/GuestPage/AboutPage';
 import LoginPage from '../pages/login-logout/LoginPage';
 import RegisterPage from '../pages/login-logout/RegisterPage';
+import AuthCallbackPage from '../pages/login-logout/AuthCallbackPage';
 
 // --- ONBOARDING PAGES ---
 import CompanySetupPage from '../pages/Onboarding/CompanySetupPage';
@@ -40,6 +41,7 @@ const AppRoutes = () => {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
       {/* ==================================================== */}
       {/* ONBOARDING ROUTES (Protected but not wrapped in MainLayout) */}

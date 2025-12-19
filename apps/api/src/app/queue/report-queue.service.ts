@@ -3,7 +3,7 @@ import { Queue, Job } from 'bullmq';
 
 export interface ReportJobData {
   reportId: number;
-  userEmail?: string;
+  googleEmail?: string;
   userId?: number;
   priority?: number;
 }

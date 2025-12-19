@@ -41,7 +41,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       select: {
         id: true,
         companyId: true,
-        email: true,
+        googleEmail: true,
         fullName: true,
         phone: true,
         role: true,
@@ -56,7 +56,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     return {
       userId: user.id.toString(),
       companyId: user.companyId?.toString(),
-      email: user.email,
+      googleEmail: user.googleEmail,
       fullName: user.fullName,
       role: user.role,
     };

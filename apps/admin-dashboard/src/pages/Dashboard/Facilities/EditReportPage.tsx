@@ -91,12 +91,16 @@ const EditReportPage: React.FC = () => {
         // Load enabled categories first
         if (facilityId) {
           const categories = await getEnabledCategories(facilityId);
+          console.log('[edit-report] enabled categories for facility', facilityId, categories);
           setEnabledCategories(categories);
         }
 
         // Check if Scope 3 is enabled
         if (user?.companyId) {
-          const isEnabled = await emissionCategoryHelper.isScope3Enabled(parseInt(user.companyId));
+          const parsedCompanyId = parseInt(user.companyId as any);
+          console.log('[edit-report] checking scope3 for companyId:', user.companyId, 'parsed:', parsedCompanyId);
+          const isEnabled = await emissionCategoryHelper.isScope3Enabled(parsedCompanyId);
+          console.log('[edit-report] scope3Enabled ->', isEnabled);
           setScope3Enabled(isEnabled);
         }
 

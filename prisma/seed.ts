@@ -6,57 +6,20 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting database seeding...');
 
-  // Hash strong password for test users (meets requirements: uppercase, lowercase, number, special char)
-  const hashedPassword = await bcrypt.hash('Password123!', 10);
-
-  // Create test company
-  const company = await prisma.company.create({
-    data: {
-      name: 'Green Energy Corp',
-      sector: 'Renewable Energy',
-      country: 'Vietnam',
-      state: 'Ho Chi Minh',
-      city: 'District 1',
-      address: '123 Green Street, District 1',
-      latitude: 10.762622,
-      longitude: 106.660172,
-      postalCode: '700000',
-    },
-  });
-  console.log('✅ Created company:', company.name);
-
-  
-
-  // Create system admin user (no companyId)
   const systemAdmin = await prisma.user.upsert({
-    where: { email: 'admin@greentrack.com' },
+    where: { googleId: 'some-google-id' },
     update: {},
     create: {
-      email: 'admin@greentrack.com',
-      passwordHash: hashedPassword,
+      googleId: 'some-google-id',
+      googleEmail: 'luongtranhieu@vndax.com',
       fullName: 'System Administrator',
       phone: '+84901234567',
       role: 'SYSTEM_ADMIN',
       isActive: true,
     },
   });
-  console.log('✅ Created system admin:', systemAdmin.email);
+  console.log(`✅ Upserted System Admin: ${systemAdmin.googleEmail}`);
 
-  // Create company admin user
-  const companyAdmin = await prisma.user.upsert({
-    where: { email: 'luongtranhieu2@gmail.com' },
-    update: {},
-    create: {
-      email: 'luongtranhieu2@gmail.com',
-      passwordHash: hashedPassword,
-      fullName: 'Company Administrator',
-      phone: '+84901234568',
-      companyId: company.id,
-      role: 'COMPANY_ADMIN',
-      isActive: true,
-    },
-  });
-  console.log('✅ Created company admin:', companyAdmin.email);
 
   // ==========================================
   // SEED FUEL EMISSION FACTORS

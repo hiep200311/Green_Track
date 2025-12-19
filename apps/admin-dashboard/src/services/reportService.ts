@@ -85,6 +85,12 @@ export const getGhgReportById = async (reportId: number): Promise<GhgReport> => 
   return response.data;
 };
 
+// Lấy trạng thái job/report (status, googleDocsUrl...)
+export const getReportJobStatus = async (reportId: number) => {
+  const response = await api.get(`/reports/${reportId}/job-status`);
+  return response.data;
+};
+
 // Tạo Google Docs từ report
 export const generateGoogleDocs = async (
   reportId: number,

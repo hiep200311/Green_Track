@@ -175,7 +175,10 @@ export class ReportGeneratorService {
       po_stt: idx + 1,
       po_product_name: p.productName,
       po_unit: p.unit,
-      po_quantity: this.formatNumber(p.quantity),
+      // New field name: outputAmount (former 'quantity' renamed to 'outputAmount')
+      po_output_amount: p.outputAmount ? this.formatNumber(p.outputAmount) : (p.quantity ? this.formatNumber(p.quantity) : ''),
+      // Backwards compatibility
+      po_quantity: p.quantity ? this.formatNumber(p.quantity) : ''
     }));
 
     // Danh sách tên sản phẩm ngăn cách bằng dấu phẩy

@@ -40,7 +40,13 @@ const SectionCard: React.FC<{ title: string; subtitle?: string; icon: any; child
 const Scope3Tab: React.FC<Scope3TabProps> = ({ form, onDeepChange, onAddRow, onRemoveRow, setForm, enabledCategories = [] }) => {
   // Check if category is enabled
   const isCategoryEnabled = (categoryCode: string) => {
-    return enabledCategories.length === 0 || enabledCategories.includes(categoryCode);
+    // If backend returns empty list (new facility) -> enabled
+    if (enabledCategories.length === 0) return true;
+
+    // If backend included a null categoryCode it means SCOPE3 (no specific category codes) is enabled
+    if (enabledCategories.includes(null as any)) return true;
+
+    return enabledCategories.includes(categoryCode);
   };
 
   // If Scope 3 Indirect is disabled, don't render anything

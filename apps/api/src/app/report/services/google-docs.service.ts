@@ -1255,7 +1255,7 @@ export class GoogleDocsService {
    * Grant editor permission to a user for a document
    * This allows the user to edit the Google Doc directly
    */
-  async grantEditorPermission(docId: string, userEmail: string): Promise<void> {
+  async grantEditorPermission(docId: string, userEmail: string): Promise<boolean> {
     try {
       this.logger.log(`🔑 Granting editor permission to ${userEmail} for doc ${docId}`);
       
@@ -1266,15 +1266,38 @@ export class GoogleDocsService {
           type: 'user',
           emailAddress: userEmail,
         },
-        sendNotificationEmail: false, // Không gửi email thông báo
+        sendNotificationEmail: false, // Don't notify - background process
         supportsAllDrives: true,
       });
 
       this.logger.log(`✅ Editor permission granted to ${userEmail}`);
-    } catch (error) {
-      this.logger.error(`❌ Failed to grant editor permission to ${userEmail}:`, error.message);
-      // Don't throw - continue even if permission fails
-      // The doc is still accessible via link
+      return true;
+    } catch (error: any) {
+      // Log full error for debugging
+      this.logger.warn(`❌ Failed to grant editor permission to ${userEmail}: ${error?.message || error}`);
+      this.logger.debug('Grant error details:', error);
+
+      // Fallback: make document viewable by anyone with the link (viewer)
+      try {
+        const publicEdit = (process.env.GOOGLE_DRIVE_PUBLIC_EDIT_ALLOWED || 'false').toLowerCase() === 'true';
+        this.logger.log(`🔁 Fallback: setting document ${docId} to 'anyone with link' ${publicEdit ? 'editor' : 'viewer'}`);
+        await this.drive.permissions.create({
+          fileId: docId,
+          requestBody: {
+            type: 'anyone',
+            role: publicEdit ? 'writer' : 'reader',
+            allowFileDiscovery: false,
+          },
+          supportsAllDrives: true,
+        });
+
+        this.logger.log(`✅ Fallback applied: document is ${publicEdit ? 'editable' : 'viewable'} by anyone with link`);
+        return true;
+      } catch (err: any) {
+        this.logger.error(`❌ Fallback failed for ${docId}: ${err?.message || err}`);
+        this.logger.debug('Fallback error details:', err);
+        return false;
+      }
     }
   }
 

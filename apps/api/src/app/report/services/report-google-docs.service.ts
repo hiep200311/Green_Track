@@ -106,18 +106,40 @@ export class ReportGoogleDocsService {
       await this.insertAllImages(newDocId, reportData, targetFolderId);
       this.logger.log('✅ Images inserted');
 
+      // Build URLs
+      const googleDocsUrl = `https://docs.google.com/document/d/${newDocId}/edit`;
+      const editUrl = googleDocsUrl;
+
       // 9. Grant edit permission to user and save to DB
       reportProgress(9, 'Đang cấp quyền và lưu báo cáo...');
       
       // Grant editor permission to user if email provided
+      let permissionGranted = true;
       if (userEmail) {
-        await this.googleDocsService.grantEditorPermission(newDocId, userEmail);
-        this.logger.log(`✅ Editor permission granted to: ${userEmail}`);
-      }
+        try {
+          const granted = await this.googleDocsService.grantEditorPermission(newDocId, userEmail);
+          permissionGranted = !!granted;
 
-      // Build URLs
-      const googleDocsUrl = `https://docs.google.com/document/d/${newDocId}/edit`;
-      const editUrl = googleDocsUrl;
+          if (permissionGranted) {
+            this.logger.log(`✅ Editor permission granted to: ${userEmail}`);
+          } else {
+            this.logger.warn(`⚠️ Could not grant per-user editor permission to ${userEmail}. Fallback may have been applied or permission was blocked.`);
+            // Emit progress warning for client visibility
+            if (emitProgress) {
+              this.progressService.emitProgress(ghgReportId, {
+                step: TOTAL_STEPS,
+                totalSteps: TOTAL_STEPS,
+                message: 'Báo cáo đã được tạo nhưng không thể cấp quyền cho tài khoản Google của bạn. Báo cáo có thể là chế độ xem công khai hoặc yêu cầu quyền truy cập.',
+                completed: true,
+                data: { fileId: newDocId, googleDocsUrl, editUrl }
+              });
+            }
+          }
+        } catch (err) {
+          this.logger.warn('Exception while granting permission:', err?.message || err);
+          permissionGranted = false;
+        }
+      }
 
       // Save URL to database
       await this.prisma.ghgReport.update({
@@ -129,12 +151,12 @@ export class ReportGoogleDocsService {
       this.logger.log('=== REPORT GENERATION COMPLETED ===');
       this.logger.log(`Google Docs URL: ${googleDocsUrl}`);
 
-      // Emit completion event
+      // Emit completion event (note permission warning if applicable)
       if (emitProgress) {
         this.progressService.emitProgress(ghgReportId, {
           step: TOTAL_STEPS,
           totalSteps: TOTAL_STEPS,
-          message: 'Hoàn tất tạo báo cáo',
+          message: permissionGranted ? 'Hoàn tất tạo báo cáo' : 'Hoàn tất tạo báo cáo, nhưng không thể cấp quyền truy cập cho tài khoản của bạn',
           completed: true,
           data: {
             fileId: newDocId,

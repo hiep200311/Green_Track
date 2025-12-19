@@ -76,7 +76,7 @@ export class ReportWorkerService implements OnModuleInit, OnModuleDestroy {
   private async processReportJob(
     job: Job<ReportJobData, ReportJobResult>
   ): Promise<ReportJobResult> {
-    const { reportId, userEmail } = job.data;
+    const { reportId, googleEmail } = job.data;
 
     this.logger.log(`Processing report generation for report ${reportId}`);
 
@@ -98,7 +98,7 @@ export class ReportWorkerService implements OnModuleInit, OnModuleDestroy {
       // Generate report with SSE progress enabled
       const result = await this.reportService.generateGoogleDocsReport(
         reportId,
-        userEmail,
+        googleEmail,
         true // Enable SSE progress
       );
 

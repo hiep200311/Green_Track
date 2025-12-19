@@ -27,7 +27,7 @@ const MembersTab = () => {
                 .substring(0, 2)
                 .toUpperCase()
             : 'U',
-          email: user.email,
+          email: user.googleEmail,
           avatar: user.avatar,
         }
       : null;

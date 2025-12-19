@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto, RegisterDto } from './dto/auth.dto';
+import { LoginDto, RegisterDto, GoogleAuthDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -13,111 +13,187 @@ export class AuthService {
     private configService: ConfigService
   ) {}
 
-  async register(registerDto: RegisterDto) {
-    const existingUser = await this.prismaService.user.findUnique({
-      where: { email: registerDto.email },
-    });
+  // async register(registerDto: RegisterDto) {
+  //   const existingUser = await this.prismaService.user.findUnique({
+  //     where: { googlegoogleEmail: registerDto.googleEmail },
+  //   });
 
-    if (existingUser) {
-      throw new ConflictException('Email already exists');
-    }
+  //   if (existingUser) {
+  //     throw new ConflictException('googleEmail already exists');
+  //   }
 
-    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
+  //   const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
-    let companyId = registerDto.companyId;
+  //   let companyId = registerDto.companyId;
 
-    // Auto-create company if companyId not provided
-    if (!companyId && registerDto.companyName) {
-      const newCompany = await this.prismaService.company.create({
-        data: {
-          name: registerDto.companyName,
-          // Other fields will be updated later by user
-        },
-      });
-      companyId = newCompany.id;
+  //   // Auto-create company if companyId not provided
+  //   if (!companyId && registerDto.companyName) {
+  //     const newCompany = await this.prismaService.company.create({
+  //       data: {
+  //         name: registerDto.companyName,
+  //         // Other fields will be updated later by user
+  //       },
+  //     });
+  //     companyId = newCompany.id;
 
-      // Initialize default emission categories
-      await this.initializeEmissionCategories(companyId);
-    } else if (!companyId) {
-      // If no companyId and no companyName, create a placeholder company
-      const newCompany = await this.prismaService.company.create({
-        data: {
-          name: `Company_${Date.now()}`, // Temporary name
-        },
-      });
-      companyId = newCompany.id;
+  //     // Initialize default emission categories
+  //     await this.initializeEmissionCategories(companyId);
+  //   } else if (!companyId) {
+  //     // If no companyId and no companyName, create a placeholder company
+  //     const newCompany = await this.prismaService.company.create({
+  //       data: {
+  //         name: `Company_${Date.now()}`, // Temporary name
+  //       },
+  //     });
+  //     companyId = newCompany.id;
 
-      // Initialize default emission categories
-      await this.initializeEmissionCategories(companyId);
-    }
+  //     // Initialize default emission categories
+  //     await this.initializeEmissionCategories(companyId);
+  //   }
 
-    const user = await this.prismaService.user.create({
-      data: {
-        email: registerDto.email,
-        passwordHash: hashedPassword,
-        fullName: registerDto.fullName,
-        phone: registerDto.phone,
-        companyId: companyId,
-        role: 'COMPANY_ADMIN',
-        isActive: true,
+  //   const user = await this.prismaService.user.create({
+  //     data: {
+  //       googleEmail: registerDto.googlegoogleEmail,
+  //       passwordHash: hashedPassword,
+  //       fullName: registerDto.fullName,
+  //       phone: registerDto.phone,
+  //       companyId: companyId,
+  //       role: 'COMPANY_ADMIN',
+  //       isActive: true,
+  //     },
+  //   });
+
+  //   const tokens = await this.generateTokens(user.id.toString(), user.googleEmail, user.role);
+
+  //   return {
+  //     ...tokens,
+  //     user: {
+  //       id: user.id.toString(),
+  //       companyId: user.companyId?.toString(),
+  //       googleEmail: user.googleEmail,
+  //       fullName: user.fullName,
+  //       phone: user.phone,
+  //       role: user.role,
+  //       isActive: user.isActive,
+  //       lastLogin: user.lastLogin,
+  //       createdAt: user.createdAt,
+  //       updatedAt: user.updatedAt,
+  //     },
+  //   };
+  // }
+
+  // async login(loginDto: LoginDto) {
+  //   const user = await this.prismaService.user.findUnique({
+  //     where: { googleEmail: loginDto.googleEmail },
+  //   });
+
+  //   if (!user) {
+  //     throw new UnauthorizedException('Invalid credentials');
+  //   }
+
+  //   if (!user.isActive) {
+  //     throw new UnauthorizedException('Account is inactive');
+  //   }
+
+  //   const isPasswordValid = await bcrypt.compare(loginDto.password, user.passwordHash);
+
+  //   if (!isPasswordValid) {
+  //     throw new UnauthorizedException('Invalid credentials');
+  //   }
+
+  //   // Update last login
+  //   await this.prismaService.user.update({
+  //     where: { id: user.id },
+  //     data: { lastLogin: new Date() },
+  //   });
+
+  //   const tokens = await this.generateTokens(user.id.toString(), user.googleEmail, user.role);
+
+  //   return {
+  //     ...tokens,
+  //     user: {
+  //       id: user.id.toString(),
+  //       companyId: user.companyId?.toString(),
+  //       googleEmail: user.googleEmail,
+  //       fullName: user.fullName,
+  //       phone: user.phone,
+  //       role: user.role,
+  //       isActive: user.isActive,
+  //       lastLogin: user.lastLogin,
+  //       createdAt: user.createdAt,
+  //       updatedAt: user.updatedAt,
+  //     },
+  //   };
+  // }
+
+  async googleLogin(googleAuthDto: GoogleAuthDto) {
+    // Find user by googleId or googleEmail
+    let user = await this.prismaService.user.findFirst({
+      where: {
+        OR: [
+          { googleId: googleAuthDto.googleId },
+          { googleEmail: googleAuthDto.email }
+        ]
       },
-    });
-
-    const tokens = await this.generateTokens(user.id.toString(), user.email, user.role);
-
-    return {
-      ...tokens,
-      user: {
-        id: user.id.toString(),
-        companyId: user.companyId?.toString(),
-        email: user.email,
-        fullName: user.fullName,
-        phone: user.phone,
-        role: user.role,
-        isActive: user.isActive,
-        lastLogin: user.lastLogin,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
-    };
-  }
-
-  async login(loginDto: LoginDto) {
-    const user = await this.prismaService.user.findUnique({
-      where: { email: loginDto.email },
+      include: { company: true }
     });
 
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      // New OAuth user - create company first
+      const company = await this.prismaService.company.create({
+        data: {
+          name: `Company_${Date.now()}`,
+        }
+      });
+
+      // Initialize emission categories for the new company
+      await this.initializeEmissionCategories(company.id);
+
+      // Create user with Google OAuth info
+      user = await this.prismaService.user.create({
+        data: {
+          googleId: googleAuthDto.googleId,
+          googleEmail: googleAuthDto.email,
+          fullName: googleAuthDto.fullName || 'User',
+          picture: googleAuthDto.picture,
+          companyId: company.id,
+          role: 'COMPANY_ADMIN',
+          isActive: true,
+          phone: '',
+        },
+        include: { company: true }
+      });
+    } else if (!user.googleId) {
+      // Existing googleEmail user, link with Google account
+      user = await this.prismaService.user.update({
+        where: { id: user.id },
+        data: {
+          googleId: googleAuthDto.googleId,
+          googleEmail: googleAuthDto.email,
+          picture: googleAuthDto.picture,
+          lastLogin: new Date(),
+        },
+        include: { company: true }
+      });
+    } else {
+      // Returning OAuth user, just update lastLogin
+      await this.prismaService.user.update({
+        where: { id: user.id },
+        data: { lastLogin: new Date() }
+      });
     }
 
-    if (!user.isActive) {
-      throw new UnauthorizedException('Account is inactive');
-    }
-
-    const isPasswordValid = await bcrypt.compare(loginDto.password, user.passwordHash);
-
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    // Update last login
-    await this.prismaService.user.update({
-      where: { id: user.id },
-      data: { lastLogin: new Date() },
-    });
-
-    const tokens = await this.generateTokens(user.id.toString(), user.email, user.role);
+    const tokens = await this.generateTokens(user.id.toString(), user.googleEmail, user.role);
 
     return {
       ...tokens,
       user: {
         id: user.id.toString(),
         companyId: user.companyId?.toString(),
-        email: user.email,
         fullName: user.fullName,
         phone: user.phone,
         role: user.role,
+        picture: user.picture,
         isActive: user.isActive,
         lastLogin: user.lastLogin,
         createdAt: user.createdAt,
@@ -132,7 +208,7 @@ export class AuthService {
       select: {
         id: true,
         companyId: true,
-        email: true,
+        googleEmail: true,
         fullName: true,
         phone: true,
         role: true,
@@ -150,7 +226,7 @@ export class AuthService {
     return {
       id: user.id.toString(),
       companyId: user.companyId?.toString(),
-      email: user.email,
+      googleEmail: user.googleEmail,
       fullName: user.fullName,
       phone: user.phone,
       role: user.role,
@@ -222,8 +298,8 @@ export class AuthService {
     });
   }
 
-  private async generateTokens(userId: string, email: string, role: string) {
-    const payload = { sub: userId, email, role };
+  private async generateTokens(userId: string, googleEmail: string, role: string) {
+    const payload = { sub: userId, googleEmail, role };
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {

@@ -44,3 +44,25 @@ export class RegisterDto {
   @MaxLength(200)
   companyName?: string;
 }
+
+export class GoogleAuthDto {
+  @IsString()
+  @IsNotEmpty()
+  googleId: string;
+
+  @IsEmail()
+  @IsNotEmpty()
+  email: string;
+
+  @IsString()
+  @IsOptional()
+  fullName?: string;
+
+  @IsString()
+  @IsOptional()
+  picture?: string;
+
+  @IsString()
+  @IsOptional()
+  accessToken?: string;
+}

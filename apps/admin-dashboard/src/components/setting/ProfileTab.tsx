@@ -12,7 +12,7 @@ const ProfileTab = () => {
 
   // Initialize state from global auth user
   const [name, setName] = useState(user?.fullName || '');
-  const [email, setEmail] = useState(user?.email || '');
+  const [googleEmail, setGoogleEmail] = useState(user?.googleEmail || '');
   const [avatar, setAvatar] = useState<string | null>(user?.avatar || null);
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -21,7 +21,7 @@ const ProfileTab = () => {
   useEffect(() => {
     if (user) {
       setName(user.fullName || '');
-      setEmail(user.email || '');
+      setGoogleEmail(user.googleEmail || '');
       setAvatar(user.avatar || null);
     }
   }, [user]);
@@ -31,7 +31,7 @@ const ProfileTab = () => {
     try {
       await updateProfile({
         fullName: name,
-        email: email,
+        googleEmail: googleEmail,
         avatar: avatar || undefined,
       });
       alert('Cập nhật hồ sơ thành công!');
@@ -143,8 +143,8 @@ const ProfileTab = () => {
               <Input
                 id="email"
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={googleEmail}
+                onChange={(e) => setGoogleEmail(e.target.value)}
                 className="h-11"
               />
             </div>
