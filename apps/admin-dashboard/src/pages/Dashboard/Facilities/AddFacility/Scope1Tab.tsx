@@ -21,6 +21,7 @@ interface Scope1TabProps {
   setForm: React.Dispatch<React.SetStateAction<FacilityFormData>>;
   enabledCategories?: string[];
   errors?: Record<string, string>;
+  onValidate?: (field: string) => void;
 }
 
 const SectionCard: React.FC<{
@@ -57,22 +58,16 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
   setForm,
   enabledCategories = [],
   errors = {},
+  onValidate,
 }) => {
-  // State cho nguồn dữ liệu nước thải (áp dụng cho tất cả 12 tháng)
+  // State for bulk wastewater data source selection
   const [wastewaterDataSource, setWastewaterDataSource] =
     React.useState<string>('');
 
-  // Check if category is enabled
-  const isCategoryEnabled = (categoryCode: string) => {
-    return (
-      enabledCategories.length === 0 || enabledCategories.includes(categoryCode)
-    );
-  };
-
-  // Handler thay đổi nguồn dữ liệu nước thải
+  // Handler to bulk update wastewater data source
   const handleWastewaterDataSourceChange = (value: string) => {
     setWastewaterDataSource(value);
-    // Cập nhật dataSource cho tất cả 12 tháng
+    // Update dataSource for all 12 months
     const updatedWastewater = form.wastewater.map((month) => ({
       ...month,
       dataSource: value,
@@ -111,31 +106,36 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
             </div>
             <div className="border border-slate-200 rounded-lg overflow-hidden">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 font-semibold text-slate-600 text-xs uppercase">
+                <thead className="bg-white border-b border-slate-100">
                   <tr>
-                    <th className="p-3">
-                      Loại nhiên liệu <span className="text-red-500">*</span>
+                    <th className="p-4 w-60 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Loại nhiên liệu <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3 w-24">Đơn vị</th>
-                    <th className="p-3">
-                      Số liệu hoạt động <span className="text-red-500">*</span>
+                    <th className="p-4 w-28 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Đơn vị
                     </th>
-                    <th className="p-3">
-                      Nguồn dữ liệu <span className="text-red-500">*</span>
+                    <th className="p-4 flex-1 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Số liệu hoạt động <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3 w-10"></th>
+                    <th className="p-4 w-48 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Nguồn dữ liệu <span className="text-rose-500">*</span>
+                    </th>
+                    <th className="p-4 w-12 text-center"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {form.fixedCombustion.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50">
+                    <tr
+                      key={idx}
+                      className="hover:bg-slate-50 transition-colors group/row"
+                    >
                       <td className="p-3">
                         <select
                           id={`fixedCombustion.${idx}.fuelType`}
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fixedCombustion.${idx}.fuelType`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.fuelType}
                           onChange={(e) => {
@@ -151,6 +151,9 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                             };
                             setForm({ ...form, fixedCombustion: newItems });
                           }}
+                          onBlur={() =>
+                            onValidate?.(`fixedCombustion.${idx}.fuelType`)
+                          }
                         >
                           <option value="">-- Chọn nhiên liệu --</option>
                           {FIXED_FUELS.map((f) => (
@@ -159,11 +162,16 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                             </option>
                           ))}
                         </select>
+                        {errors[`fixedCombustion.${idx}.fuelType`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`fixedCombustion.${idx}.fuelType`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3">
                         <input
                           disabled
-                          className="w-full bg-slate-100 border text-black border-slate-200 rounded p-2 text-center text-xs"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-center font-medium text-slate-600 shadow-inner"
                           value={item.unit}
                         />
                       </td>
@@ -173,18 +181,19 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                           type="number"
                           min="0"
                           step="0.01"
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fixedCombustion.${idx}.activityData`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           placeholder="0.00"
                           value={item.activityData}
                           onChange={(e) => {
-                            const value =
-                              e.target.value === ''
-                                ? ''
-                                : parseFloat(e.target.value).toString();
+                            let value = e.target.value;
+                            // Allow empty string to clear the field
+                            if (value !== '') {
+                              // Ensure only numbers (and one decimal point) are entered if type="number" isn't enough
+                            }
                             onDeepChange(
                               'fixedCombustion',
                               idx,
@@ -192,15 +201,23 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               value,
                             );
                           }}
+                          onBlur={() =>
+                            onValidate?.(`fixedCombustion.${idx}.activityData`)
+                          }
                         />
+                        {errors[`fixedCombustion.${idx}.activityData`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`fixedCombustion.${idx}.activityData`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3">
                         <select
                           id={`fixedCombustion.${idx}.dataSource`}
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fixedCombustion.${idx}.dataSource`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.dataSource}
                           onChange={(e) =>
@@ -211,6 +228,9 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               e.target.value,
                             )
                           }
+                          onBlur={() =>
+                            onValidate?.(`fixedCombustion.${idx}.dataSource`)
+                          }
                         >
                           <option value="">-- Chọn nguồn --</option>
                           {DATA_SOURCES.map((d) => (
@@ -219,11 +239,16 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                             </option>
                           ))}
                         </select>
+                        {errors[`fixedCombustion.${idx}.dataSource`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`fixedCombustion.${idx}.dataSource`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3 text-center">
                         <button
                           onClick={() => onRemoveRow('fixedCombustion', idx)}
-                          className="text-slate-400 hover:text-red-600"
+                          className="text-slate-400 hover:text-red-500 transition-colors p-2 rounded-lg hover:bg-red-50"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -270,31 +295,36 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
             </div>
             <div className="border border-slate-200 rounded-lg overflow-hidden">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 font-semibold text-slate-600 text-xs uppercase">
+                <thead className="bg-white border-b border-slate-100">
                   <tr>
-                    <th className="p-3">
-                      Loại nhiên liệu <span className="text-red-500">*</span>
+                    <th className="p-4 w-60 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Loại nhiên liệu <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3 w-24">Đơn vị</th>
-                    <th className="p-3">
-                      Số liệu hoạt động <span className="text-red-500">*</span>
+                    <th className="p-4 w-28 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Đơn vị
                     </th>
-                    <th className="p-3">
-                      Nguồn dữ liệu <span className="text-red-500">*</span>
+                    <th className="p-4 flex-1 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Số liệu hoạt động <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3 w-10"></th>
+                    <th className="p-4 w-48 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Nguồn dữ liệu <span className="text-rose-500">*</span>
+                    </th>
+                    <th className="p-4 w-12 text-center"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {form.mobileCombustion.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50">
+                    <tr
+                      key={idx}
+                      className="hover:bg-slate-50 transition-colors group/row"
+                    >
                       <td className="p-3">
                         <select
                           id={`mobileCombustion.${idx}.fuelType`}
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`mobileCombustion.${idx}.fuelType`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.fuelType}
                           onChange={(e) => {
@@ -310,6 +340,9 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                             };
                             setForm({ ...form, mobileCombustion: newItems });
                           }}
+                          onBlur={() =>
+                            onValidate?.(`mobileCombustion.${idx}.fuelType`)
+                          }
                         >
                           <option value="">-- Chọn nhiên liệu --</option>
                           {MOBILE_FUELS.map((f) => (
@@ -322,7 +355,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                       <td className="p-3">
                         <input
                           disabled
-                          className="w-full bg-slate-100 border border-slate-200 text-black rounded p-2 text-center text-xs"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-center font-medium text-slate-600 shadow-inner"
                           value={item.unit}
                         />
                       </td>
@@ -332,18 +365,15 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                           type="number"
                           min="0"
                           step="0.01"
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`mobileCombustion.${idx}.activityData`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           placeholder="0.00"
                           value={item.activityData}
                           onChange={(e) => {
-                            const value =
-                              e.target.value === ''
-                                ? ''
-                                : parseFloat(e.target.value).toString();
+                            let value = e.target.value;
                             onDeepChange(
                               'mobileCombustion',
                               idx,
@@ -351,15 +381,23 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               value,
                             );
                           }}
+                          onBlur={() =>
+                            onValidate?.(`mobileCombustion.${idx}.activityData`)
+                          }
                         />
+                        {errors[`mobileCombustion.${idx}.activityData`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`mobileCombustion.${idx}.activityData`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3">
                         <select
                           id={`mobileCombustion.${idx}.dataSource`}
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`mobileCombustion.${idx}.dataSource`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.dataSource}
                           onChange={(e) =>
@@ -369,6 +407,9 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               'dataSource',
                               e.target.value,
                             )
+                          }
+                          onBlur={() =>
+                            onValidate?.(`mobileCombustion.${idx}.dataSource`)
                           }
                         >
                           <option value="">-- Chọn nguồn --</option>
@@ -382,7 +423,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                       <td className="p-3 text-center">
                         <button
                           onClick={() => onRemoveRow('mobileCombustion', idx)}
-                          className="text-slate-400 hover:text-red-600"
+                          className="text-slate-400 hover:text-red-500 transition-colors p-2 rounded-lg hover:bg-red-50"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -430,36 +471,39 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
             </div>
             <div className="border border-slate-200 rounded-lg overflow-hidden">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 font-semibold text-slate-600 text-xs uppercase">
+                <thead className="bg-white border-b border-slate-100">
                   <tr>
-                    <th className="p-3">
-                      Nguồn phát tán <span className="text-red-500">*</span>
+                    <th className="p-4 flex-1 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Nguồn phát tán <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3">
-                      Môi chất lạnh <span className="text-red-500">*</span>
+                    <th className="p-4 w-48 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Môi chất lạnh <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3">
-                      Lượng nạp (Kg) <span className="text-red-500">*</span>
+                    <th className="p-4 w-32 text-center text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Lượng nạp (Kg) <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3">
-                      Số lượng <span className="text-red-500">*</span>
+                    <th className="p-4 w-24 text-center text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Số lượng <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3">
-                      Nguồn dữ liệu <span className="text-red-500">*</span>
+                    <th className="p-4 w-48 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Nguồn dữ liệu <span className="text-rose-500">*</span>
                     </th>
-                    <th className="p-3 w-10"></th>
+                    <th className="p-4 w-10 text-center"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {form.fugitiveEmissions.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50">
+                    <tr
+                      key={idx}
+                      className="hover:bg-slate-50 transition-colors group/row"
+                    >
                       <td className="p-3">
                         <input
                           id={`fugitiveEmissions.${idx}.sourceName`}
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fugitiveEmissions.${idx}.sourceName`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           placeholder="VD: Máy lạnh văn phòng..."
                           value={item.sourceName}
@@ -471,15 +515,23 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               e.target.value,
                             )
                           }
+                          onBlur={() =>
+                            onValidate?.(`fugitiveEmissions.${idx}.sourceName`)
+                          }
                         />
+                        {errors[`fugitiveEmissions.${idx}.sourceName`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`fugitiveEmissions.${idx}.sourceName`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3">
                         <select
                           id={`fugitiveEmissions.${idx}.refrigerant`}
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fugitiveEmissions.${idx}.refrigerant`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.refrigerant}
                           onChange={(e) => {
@@ -494,6 +546,9 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                             };
                             setForm({ ...form, fugitiveEmissions: newItems });
                           }}
+                          onBlur={() =>
+                            onValidate?.(`fugitiveEmissions.${idx}.refrigerant`)
+                          }
                         >
                           <option value="">-- Chọn môi chất --</option>
                           {REFRIGERANTS.map((r) => (
@@ -509,18 +564,15 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                           type="number"
                           min="0"
                           step="0.01"
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fugitiveEmissions.${idx}.topUpAmount`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           placeholder="0.00"
                           value={item.topUpAmount}
                           onChange={(e) => {
-                            const value =
-                              e.target.value === ''
-                                ? ''
-                                : parseFloat(e.target.value).toString();
+                            let value = e.target.value;
                             onDeepChange(
                               'fugitiveEmissions',
                               idx,
@@ -528,7 +580,15 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               value,
                             );
                           }}
+                          onBlur={() =>
+                            onValidate?.(`fugitiveEmissions.${idx}.topUpAmount`)
+                          }
                         />
+                        {errors[`fugitiveEmissions.${idx}.topUpAmount`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`fugitiveEmissions.${idx}.topUpAmount`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3">
                         <input
@@ -536,20 +596,14 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                           type="number"
                           min="0"
                           step="1"
-                          className={`w-full border rounded p-2 text-center focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-center text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fugitiveEmissions.${idx}.quantity`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 text-black focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 text-black focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.quantity}
                           onChange={(e) => {
-                            const value =
-                              e.target.value === ''
-                                ? ''
-                                : Math.max(
-                                    0,
-                                    parseInt(e.target.value),
-                                  ).toString();
+                            let value = e.target.value;
                             onDeepChange(
                               'fugitiveEmissions',
                               idx,
@@ -557,15 +611,23 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               value,
                             );
                           }}
+                          onBlur={() =>
+                            onValidate?.(`fugitiveEmissions.${idx}.quantity`)
+                          }
                         />
+                        {errors[`fugitiveEmissions.${idx}.quantity`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`fugitiveEmissions.${idx}.quantity`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3">
                         <select
                           id={`fugitiveEmissions.${idx}.dataSource`}
-                          className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`fugitiveEmissions.${idx}.dataSource`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.dataSource}
                           onChange={(e) =>
@@ -576,6 +638,9 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                               e.target.value,
                             )
                           }
+                          onBlur={() =>
+                            onValidate?.(`fugitiveEmissions.${idx}.dataSource`)
+                          }
                         >
                           <option value="">-- Chọn nguồn --</option>
                           {DATA_SOURCES.map((d) => (
@@ -584,11 +649,16 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                             </option>
                           ))}
                         </select>
+                        {errors[`fugitiveEmissions.${idx}.dataSource`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`fugitiveEmissions.${idx}.dataSource`]}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3 text-center">
                         <button
                           onClick={() => onRemoveRow('fugitiveEmissions', idx)}
-                          className="text-slate-400 hover:text-red-600"
+                          className="text-slate-400 hover:text-red-500 transition-colors p-2 rounded-lg hover:bg-red-50"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -612,6 +682,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
         )}
 
         {/* XỬ LÝ NƯỚC THẢI */}
+        {/* XỬ LÝ NƯỚC THẢI */}
         {isCategoryEnabled('S1_WASTEWATER') && (
           <div>
             <div className="flex justify-between items-center mb-3">
@@ -620,16 +691,11 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                 Xử lý nước thải sinh hoạt (Theo tháng)
               </h5>
               <div className="flex items-center gap-2">
-                <label className="text-xs font-medium text-slate-600">
-                  Nguồn dữ liệu:
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Thiết lập nguồn chung:
                 </label>
                 <select
-                  id="wastewaterDataSource"
-                  className={`text-xs border rounded text-black px-3 py-1.5 focus:outline-none focus:ring-1 ${
-                    errors.wastewaterDataSource
-                      ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                      : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
-                  }`}
+                  className="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
                   value={wastewaterDataSource}
                   onChange={(e) =>
                     handleWastewaterDataSourceChange(e.target.value)
@@ -644,81 +710,121 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
                 </select>
               </div>
             </div>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-sm text-center">
-                <thead className="bg-slate-50 font-semibold text-slate-600 text-xs">
+            <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-white border-b border-slate-100">
                   <tr>
-                    <th className="p-3 text-left min-w-[150px]">Chỉ số</th>
-                    {form.wastewater.map((m) => (
-                      <th key={m.month} className="p-2 min-w-[70px]">
-                        T{m.month}
-                      </th>
-                    ))}
+                    <th className="p-4 w-32 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Tháng
+                    </th>
+                    <th className="p-4 flex-1 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Số ngày làm việc <span className="text-rose-500">*</span>
+                    </th>
+                    <th className="p-4 flex-1 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Số lượng nhân viên{' '}
+                      <span className="text-rose-500">*</span>
+                    </th>
+                    <th className="p-4 flex-1 text-slate-500 font-bold uppercase tracking-wider whitespace-nowrap">
+                      Nguồn dữ liệu <span className="text-rose-500">*</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  <tr>
-                    <td className="p-3 text-left font-medium text-black">
-                      Số ngày làm việc
-                    </td>
-                    {form.wastewater.map((m, idx) => (
-                      <td key={idx} className="p-2">
+                  {form.wastewater.map((m, idx) => (
+                    <tr
+                      key={idx}
+                      className="hover:bg-slate-50 transition-colors group/row"
+                    >
+                      <td className="p-4 font-bold text-slate-700">
+                        Tháng {m.month}
+                      </td>
+                      <td className="p-4">
                         <input
                           id={`wastewater.${idx}.val1`}
                           type="number"
                           min="0"
                           step="1"
-                          className={`w-full text-center border rounded p-1.5 text-xs text-black focus:outline-none focus:ring-1 ${
+                          placeholder="Nhập số ngày"
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`wastewater.${idx}.val1`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={m.val1}
                           onChange={(e) => {
-                            const value =
-                              e.target.value === ''
-                                ? ''
-                                : Math.max(
-                                    0,
-                                    parseInt(e.target.value),
-                                  ).toString();
+                            let value = e.target.value;
                             onDeepChange('wastewater', idx, 'val1', value);
                           }}
+                          onBlur={() => onValidate?.(`wastewater.${idx}.val1`)}
                         />
+                        {errors[`wastewater.${idx}.val1`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`wastewater.${idx}.val1`]}
+                          </div>
+                        )}
                       </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <td className="p-3 text-left font-medium text-black">
-                      Số lượng nhân viên
-                    </td>
-                    {form.wastewater.map((m, idx) => (
-                      <td key={idx} className="p-2">
+                      <td className="p-4">
                         <input
                           id={`wastewater.${idx}.val2`}
                           type="number"
                           min="0"
                           step="1"
-                          className={`w-full text-center border rounded p-1.5 text-xs text-black focus:outline-none focus:ring-1 ${
+                          placeholder="Nhập số nhân viên"
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`wastewater.${idx}.val2`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={m.val2}
                           onChange={(e) => {
-                            const value =
-                              e.target.value === ''
-                                ? ''
-                                : Math.max(
-                                    0,
-                                    parseInt(e.target.value),
-                                  ).toString();
+                            let value = e.target.value;
                             onDeepChange('wastewater', idx, 'val2', value);
                           }}
+                          onBlur={() => onValidate?.(`wastewater.${idx}.val2`)}
                         />
+                        {errors[`wastewater.${idx}.val2`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`wastewater.${idx}.val2`]}
+                          </div>
+                        )}
                       </td>
-                    ))}
-                  </tr>
+                      <td className="p-4">
+                        <select
+                          id={`wastewater.${idx}.dataSource`}
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
+                            errors[`wastewater.${idx}.dataSource`]
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
+                          }`}
+                          value={m.dataSource || ''}
+                          onChange={(e) => {
+                            let value = e.target.value;
+                            onDeepChange(
+                              'wastewater',
+                              idx,
+                              'dataSource',
+                              value,
+                            );
+                          }}
+                          onBlur={() =>
+                            onValidate?.(`wastewater.${idx}.dataSource`)
+                          }
+                        >
+                          <option value="">-- Chọn nguồn --</option>
+                          {DATA_SOURCES.map((d) => (
+                            <option key={d.code} value={d.code}>
+                              {d.label}
+                            </option>
+                          ))}
+                        </select>
+                        {errors[`wastewater.${idx}.dataSource`] && (
+                          <div className="text-red-500 text-[10px] mt-1 ml-1 font-medium">
+                            {errors[`wastewater.${idx}.dataSource`]}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

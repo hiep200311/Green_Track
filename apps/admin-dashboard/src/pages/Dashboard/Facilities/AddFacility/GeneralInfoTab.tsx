@@ -47,6 +47,7 @@ interface GeneralInfoTabProps {
   errors?: Record<string, string>;
   provinces?: any[];
   districts?: any[];
+  onBlur?: (field: keyof FacilityFormData) => void;
 }
 
 const ActionButton: React.FC<{
@@ -149,6 +150,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
   errors = {},
   provinces = [],
   districts = [],
+  onBlur,
 }) => {
   const [uploadingIndex, setUploadingIndex] = useState<{
     type: 'production' | 'wastewater' | 'orgChart';
@@ -318,6 +320,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                 const facilityId = e.target.value;
                 onChange('selectedFacilityId', facilityId || undefined);
               }}
+              onBlur={() => onBlur?.('selectedFacilityId')}
             >
               <option value="">➕ Tạo cơ sở mới</option>
               {form.selectedFacilityId && (
@@ -352,6 +355,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                 // TODO: Check if report exists for this facility + year
                 // TODO: If exists, warn user or load existing report data
               }}
+              onBlur={() => onBlur?.('reportYear')}
             >
               {[...Array(5)].map((_, i) => {
                 const year = new Date().getFullYear() - i;
@@ -376,6 +380,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               onChange={(e: any) =>
                 onChange('reportPeriodStart', e.target.value)
               }
+              onBlur={() => onBlur?.('reportPeriodStart')}
               error={errors.reportPeriodStart}
             />
           </div>
@@ -387,6 +392,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               value={form.reportPeriodEnd}
               min={form.reportPeriodStart || undefined}
               onChange={(e: any) => onChange('reportPeriodEnd', e.target.value)}
+              onBlur={() => onBlur?.('reportPeriodEnd')}
               error={errors.reportPeriodEnd}
             />
           </div>
@@ -486,6 +492,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             rows={3}
             value={form.reportDescription}
             onChange={(e) => onChange('reportDescription', e.target.value)}
+            onBlur={() => onBlur?.('reportDescription')}
             placeholder="Mô tả ngắn gọn về báo cáo kiểm kê này..."
           />
         </div>
@@ -515,25 +522,21 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             <InputField
               label="Tên cơ sở"
               required
-              disabled={isEditingReport}
               value={form.facilityName}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('facilityName', e.target.value)
-              }
+              onChange={(e: any) => onChange('facilityName', e.target.value)}
+              onBlur={() => onBlur?.('facilityName')}
               placeholder="Nhập tên cơ sở..."
               error={errors.facilityName}
             />
             <InputField
-              type="number"
+              type="text"
               label="Công suất"
               required
-              disabled={isEditingReport}
               value={form.capacity}
               onChange={(e: any) => {
-                if (!isEditingReport) {
-                  onChange('capacity', e.target.value);
-                }
+                onChange('capacity', e.target.value);
               }}
+              onBlur={() => onBlur?.('capacity')}
               min={0}
               placeholder="VD: 1000"
               error={errors.capacity}
@@ -546,13 +549,11 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                 <select
                   className={`w-full px-3 py-2 bg-white border rounded-lg text-sm text-black shadow-sm focus:outline-none focus:ring-2 transition-all ${errors.provinceCode ? 'border-red-500 bg-red-50' : 'border-slate-300 focus:border-emerald-500'}`}
                   value={form.provinceCode || ''}
-                  disabled={isEditingReport}
                   onChange={(e) => {
-                    if (!isEditingReport) {
-                      onChange('provinceCode', e.target.value);
-                      onChange('districtCode', ''); // Reset district
-                    }
+                    onChange('provinceCode', e.target.value);
+                    onChange('districtCode', ''); // Reset district
                   }}
+                  onBlur={() => onBlur?.('provinceCode')}
                 >
                   <option value="">-- Chọn Tỉnh/Thành --</option>
                   {provinces.map((p: any) => (
@@ -574,10 +575,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                 <select
                   className={`w-full px-3 py-2 bg-white border rounded-lg text-sm text-black shadow-sm focus:outline-none focus:ring-2 transition-all ${errors.districtCode ? 'border-red-500 bg-red-50' : 'border-slate-300 focus:border-emerald-500'}`}
                   value={form.districtCode || ''}
-                  disabled={!form.provinceCode || isEditingReport}
-                  onChange={(e) =>
-                    !isEditingReport && onChange('districtCode', e.target.value)
-                  }
+                  disabled={!form.provinceCode}
+                  onChange={(e) => onChange('districtCode', e.target.value)}
+                  onBlur={() => onBlur?.('districtCode')}
                 >
                   <option value="">-- Chọn Quận/Huyện --</option>
                   {districts.map((d: any) => (
@@ -596,11 +596,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                 <InputField
                   label="Địa chỉ chi tiết (Số nhà, đường...)"
                   required
-                  disabled={isEditingReport}
                   value={form.address}
-                  onChange={(e: any) =>
-                    !isEditingReport && onChange('address', e.target.value)
-                  }
+                  onChange={(e: any) => onChange('address', e.target.value)}
+                  onBlur={() => onBlur?.('address')}
                   error={errors.address}
                 />
               </div>
@@ -609,11 +607,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             <InputField
               label="Giấy phép kinh doanh"
               required
-              disabled={isEditingReport}
               value={form.businessLicense}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('businessLicense', e.target.value)
-              }
+              onChange={(e: any) => onChange('businessLicense', e.target.value)}
+              onBlur={() => onBlur?.('businessLicense')}
               error={errors.businessLicense}
             />
           </div>
@@ -633,22 +629,18 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             <InputField
               label="Họ và tên"
               required
-              disabled={isEditingReport}
               value={form.repName}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('repName', e.target.value)
-              }
+              onChange={(e: any) => onChange('repName', e.target.value)}
+              onBlur={() => onBlur?.('repName')}
               error={errors.repName}
             />
             <InputField
               type="date"
               label="Ngày sinh"
               required
-              disabled={isEditingReport}
               value={form.repDob}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('repDob', e.target.value)
-              }
+              onChange={(e: any) => onChange('repDob', e.target.value)}
+              onBlur={() => onBlur?.('repDob')}
               error={errors.repDob}
             />
             <InputField
@@ -656,61 +648,37 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               required
               disabled={isEditingReport}
               value={form.repNationality}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('repNationality', e.target.value)
-              }
+              onChange={(e: any) => onChange('repNationality', e.target.value)}
+              onBlur={() => onBlur?.('repNationality')}
               error={errors.repNationality}
             />
-            <InputField
-              label="CCCD/CMND"
-              required
-              disabled={isEditingReport}
-              value={form.repCccd}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('repCccd', e.target.value)
-              }
-              error={errors.repCccd}
-            />
+            {/* REMOVED CCCD/CMND Input */}
             <InputField
               label="Số điện thoại"
               required
-              disabled={isEditingReport}
               value={form.repPhone}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('repPhone', e.target.value)
-              }
+              onChange={(e: any) => onChange('repPhone', e.target.value)}
+              onBlur={() => onBlur?.('repPhone')}
               error={errors.repPhone}
             />
-            <InputField
-              label="Email"
-              required
-              disabled={isEditingReport}
-              value={form.repEmail}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('repEmail', e.target.value)
-              }
-              error={errors.repEmail}
-            />
+            {/* REMOVED Email Input */}
             <InputField
               label="Chức danh"
               required
-              disabled={isEditingReport}
               value={form.repTitle}
-              onChange={(e: any) =>
-                !isEditingReport && onChange('repTitle', e.target.value)
-              }
+              onChange={(e: any) => onChange('repTitle', e.target.value)}
+              onBlur={() => onBlur?.('repTitle')}
               error={errors.repTitle}
             />
             <div className="md:col-span-2">
               <InputField
                 label="Địa chỉ liên lạc"
                 required
-                disabled={isEditingReport}
                 value={form.repContactAddress}
                 onChange={(e: any) =>
-                  !isEditingReport &&
                   onChange('repContactAddress', e.target.value)
                 }
+                onBlur={() => onBlur?.('repContactAddress')}
                 error={errors.repContactAddress}
               />
             </div>
@@ -752,11 +720,19 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               <thead className="bg-slate-50 font-semibold text-slate-600">
                 <tr>
                   <th className="p-3">STT</th>
-                  <th className="p-3">Tên thiết bị</th>
-                  <th className="p-3">Công suất</th>
+                  <th className="p-3">
+                    Tên thiết bị <span className="text-red-600 ml-1">*</span>
+                  </th>
+                  <th className="p-3">
+                    Công suất <span className="text-red-600 ml-1">*</span>
+                  </th>
                   <th className="p-3">Nhãn hiệu</th>
-                  <th className="p-3">Loại nhiên liệu</th>
-                  <th className="p-3 w-24">Số lượng</th>
+                  <th className="p-3">
+                    Loại nhiên liệu <span className="text-red-600 ml-1">*</span>
+                  </th>
+                  <th className="p-3 w-24">
+                    Số lượng <span className="text-red-600 ml-1">*</span>
+                  </th>
                   <th className="p-3 w-10"></th>
                 </tr>
               </thead>
@@ -799,6 +775,11 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                         }`}
                         placeholder="VD: 50kW"
                         value={item.capacity}
+                        onKeyDown={(e) => {
+                          if (['e', 'E', '+', '-'].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
                         onChange={(e) => {
                           onDeepChange(
                             'machineList',
@@ -825,9 +806,8 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                       />
                     </td>
                     <td className="p-3">
-                      <input
-                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20"
-                        placeholder="VD: Điện, Dầu DO..."
+                      <select
+                        className="w-full border border-slate-200 text-black rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 bg-white"
                         value={item.fuelType}
                         onChange={(e) =>
                           onDeepChange(
@@ -837,7 +817,18 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                             e.target.value,
                           )
                         }
-                      />
+                      >
+                        <option value="">Chọn loại nhiên liệu</option>
+                        <option value="Điện">Điện</option>
+                        <option value="Dầu DO">Dầu DO</option>
+                        <option value="Dầu FO">Dầu FO</option>
+                        <option value="Xăng">Xăng</option>
+                        <option value="Than đá">Than đá</option>
+                        <option value="Khí đốt (LPG/CNG)">
+                          Khí đốt (LPG/CNG)
+                        </option>
+                        <option value="Khác">Khác</option>
+                      </select>
                     </td>
                     <td className="p-3">
                       <input
@@ -850,13 +841,17 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                         }`}
                         placeholder="1"
                         value={item.quantity}
+                        onKeyDown={(e) => {
+                          if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+                            e.preventDefault();
+                          }
+                        }}
                         onChange={(e) => {
-                          onDeepChange(
-                            'machineList',
-                            idx,
-                            'quantity',
-                            e.target.value,
-                          );
+                          const val = e.target.value;
+                          // Allow empty or positive integers only
+                          if (val === '' || /^\d+$/.test(val)) {
+                            onDeepChange('machineList', idx, 'quantity', val);
+                          }
                         }}
                       />
                     </td>
@@ -1289,6 +1284,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               required
               value={form.boundaryEast}
               onChange={(e: any) => onChange('boundaryEast', e.target.value)}
+              onBlur={() => onBlur?.('boundaryEast')}
               error={errors.boundaryEast}
             />
             <InputField
@@ -1296,6 +1292,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               required
               value={form.boundaryWest}
               onChange={(e: any) => onChange('boundaryWest', e.target.value)}
+              onBlur={() => onBlur?.('boundaryWest')}
               error={errors.boundaryWest}
             />
             <InputField
@@ -1303,6 +1300,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               required
               value={form.boundarySouth}
               onChange={(e: any) => onChange('boundarySouth', e.target.value)}
+              onBlur={() => onBlur?.('boundarySouth')}
               error={errors.boundarySouth}
             />
             <InputField
@@ -1310,6 +1308,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               required
               value={form.boundaryNorth}
               onChange={(e: any) => onChange('boundaryNorth', e.target.value)}
+              onBlur={() => onBlur?.('boundaryNorth')}
               error={errors.boundaryNorth}
             />
           </div>
@@ -1362,6 +1361,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                       }`}
                       placeholder="Tên hạng mục..."
                       value={item.name}
+                      onBlur={() =>
+                        onBlur?.(`infrastructureList.${idx}.name` as any)
+                      }
                       onChange={(e) =>
                         onDeepChange(
                           'infrastructureList',
@@ -1385,6 +1387,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                       }`}
                       placeholder="0"
                       value={item.area ?? ''}
+                      onBlur={() =>
+                        onBlur?.(`infrastructureList.${idx}.area` as any)
+                      }
                       onChange={(e) => {
                         const v = e.target.value;
                         const onlyDigits = v.replace(/\D/g, '');
@@ -1425,6 +1430,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             onChange={(e: any) => {
               onChange('landArea', e.target.value);
             }}
+            onBlur={() => onBlur?.('landArea')}
+            onKeyDown={(e: any) => {
+              if (['e', 'E', '+', '-'].includes(e.key)) {
+                e.preventDefault();
+              }
+            }}
             min={0}
             placeholder="VD: 5000"
             error={errors.landArea}
@@ -1438,6 +1449,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             onChange={(e: any) => {
               onChange('designCapacity', e.target.value);
             }}
+            onBlur={() => onBlur?.('designCapacity')}
+            onKeyDown={(e: any) => {
+              if (['e', 'E', '+', '-'].includes(e.key)) {
+                e.preventDefault();
+              }
+            }}
             min={0}
             error={errors.designCapacity}
           />
@@ -1449,6 +1466,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             value={form.initialCapital}
             onChange={(e: any) => {
               onChange('initialCapital', e.target.value);
+            }}
+            onBlur={() => onBlur?.('initialCapital')}
+            onKeyDown={(e: any) => {
+              if (['e', 'E', '+', '-'].includes(e.key)) {
+                e.preventDefault();
+              }
             }}
             min={0}
             error={errors.initialCapital}
@@ -1462,6 +1485,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             onChange={(e: any) => {
               onChange('workerCount', e.target.value);
             }}
+            onBlur={() => onBlur?.('workerCount')}
+            onKeyDown={(e: any) => {
+              if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+                e.preventDefault();
+              }
+            }}
             min={0}
             error={errors.workerCount}
           />
@@ -1472,6 +1501,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               required
               value={form.projectLocation}
               onChange={(e: any) => onChange('projectLocation', e.target.value)}
+              onBlur={() => onBlur?.('projectLocation')}
               error={errors.projectLocation}
             />
           </div>
@@ -1492,6 +1522,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               onChange={(e: any) => {
                 onChange('workHoursPerShift', e.target.value);
               }}
+              onBlur={() => onBlur?.('workHoursPerShift')}
+              onKeyDown={(e: any) => {
+                if (['e', 'E', '+', '-'].includes(e.key)) {
+                  e.preventDefault();
+                }
+              }}
               min={0}
               max={24}
               placeholder="VD: 8"
@@ -1504,6 +1540,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               required
               value={form.shiftsPerDay}
               onChange={(e: any) => onChange('shiftsPerDay', e.target.value)}
+              onBlur={() => onBlur?.('shiftsPerDay')}
+              onKeyDown={(e: any) => {
+                if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+                  e.preventDefault();
+                }
+              }}
               min={0}
               max={5}
               placeholder="VD: 3"
@@ -1517,6 +1559,12 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
               value={form.workingDaysPerMonth}
               onChange={(e: any) => {
                 onChange('workingDaysPerMonth', e.target.value);
+              }}
+              onBlur={() => onBlur?.('workingDaysPerMonth')}
+              onKeyDown={(e: any) => {
+                if (['e', 'E', '+', '-'].includes(e.key)) {
+                  e.preventDefault();
+                }
               }}
               min={0}
               max={31}
@@ -1672,6 +1720,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                             e.target.value,
                           );
                         }}
+                        onBlur={() =>
+                          onBlur?.(`productOutputs.${idx}.productName` as any)
+                        }
                       />
                     </td>
                     <td className="p-4">
@@ -1692,6 +1743,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                             e.target.value,
                           );
                         }}
+                        onBlur={() =>
+                          onBlur?.(`productOutputs.${idx}.unit` as any)
+                        }
                       />
                     </td>
                     <td className="p-4">
@@ -1707,12 +1761,21 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                         placeholder="0"
                         value={item.outputAmount}
                         onChange={(e) => {
+                          const v = e.target.value;
                           onDeepChange(
                             'productOutputs',
                             idx,
                             'outputAmount',
-                            e.target.value,
+                            v,
                           );
+                        }}
+                        onBlur={() =>
+                          onBlur?.(`productOutputs.${idx}.outputAmount` as any)
+                        }
+                        onKeyDown={(e) => {
+                          if (['e', 'E', '+', '-'].includes(e.key)) {
+                            e.preventDefault();
+                          }
                         }}
                       />
                     </td>
@@ -1980,20 +2043,20 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
             />
           </div>
 
-          <div className="bg-slate-50/50 rounded-2xl border border-slate-200/60 overflow-hidden shadow-sm">
-            <table className="w-full text-xs text-left min-w-[1000px]">
+          <div className="bg-slate-50/50 rounded-2xl border border-slate-200/60 overflow-x-auto shadow-sm">
+            <table className="w-full text-xs text-left min-w-[1200px]">
               <thead>
                 <tr className="bg-white border-b border-slate-100">
-                  <th className="p-4 w-32 text-slate-400 font-bold uppercase tracking-wider">
+                  <th className="p-4 w-40 text-slate-400 font-bold uppercase tracking-wider">
                     Phạm vi
                   </th>
-                  <th className="p-4 w-48 text-slate-500 font-bold uppercase tracking-wider">
+                  <th className="p-4 w-64 text-slate-500 font-bold uppercase tracking-wider">
                     Nguồn phát thải
                   </th>
-                  <th className="p-4 w-48 text-slate-500 font-bold uppercase tracking-wider">
+                  <th className="p-4 w-64 text-slate-500 font-bold uppercase tracking-wider">
                     Loại nhiên liệu
                   </th>
-                  <th className="p-4 flex-1 text-slate-500 font-bold uppercase tracking-wider">
+                  <th className="p-4 flex-1 min-w-[200px] text-slate-500 font-bold uppercase tracking-wider">
                     Hoạt động/Thiết bị
                   </th>
                   <th className="p-4 w-40 text-slate-500 font-bold uppercase tracking-wider">
@@ -2013,14 +2076,17 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                   const hasSourceName = categoryConfig?.hasSourceName || false;
 
                   return (
-                    <tr key={idx} className="hover:bg-slate-50">
-                      <td className="p-3 w-24">
+                    <tr
+                      key={idx}
+                      className="hover:bg-white transition-colors group/row"
+                    >
+                      <td className="p-3 w-40">
                         <select
                           id={`emissionSources.${idx}.scope`}
-                          className={`w-full border rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:ring-1 shadow-sm ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`emissionSources.${idx}.scope`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.scope}
                           onChange={(e) => {
@@ -2038,19 +2104,22 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                             };
                             onChange('emissionSources', newItems);
                           }}
+                          onBlur={() =>
+                            onBlur?.(`emissionSources.${idx}.scope` as any)
+                          }
                         >
                           <option value="scope1">Phạm vi 1</option>
                           <option value="scope2">Phạm vi 2</option>
                           <option value="scope3">Phạm vi 3</option>
                         </select>
                       </td>
-                      <td className="p-3 w-32">
+                      <td className="p-3 w-64">
                         <select
                           id={`emissionSources.${idx}.category`}
-                          className={`w-full border rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:ring-1 shadow-sm ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`emissionSources.${idx}.category`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           value={item.category}
                           onChange={(e) => {
@@ -2070,7 +2139,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                               newItems[idx] = {
                                 ...newItems[idx],
                                 category: newCategory,
-                                source: '',
+                                source: newCategoryConfig.sources[0].label,
                                 ghg: newCategoryConfig.sources[0].ghg,
                               };
                             } else {
@@ -2083,6 +2152,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                             }
                             onChange('emissionSources', newItems);
                           }}
+                          onBlur={() =>
+                            onBlur?.(`emissionSources.${idx}.category` as any)
+                          }
                         >
                           <option value="">-- Chọn loại --</option>
                           {Object.entries(categories).map(
@@ -2094,14 +2166,14 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                           )}
                         </select>
                       </td>
-                      <td className="p-3 w-32">
+                      <td className="p-3 w-64">
                         {hasSourceName ? (
                           <select
                             id={`emissionSources.${idx}.source`}
-                            className={`w-full border rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:ring-1 shadow-sm ${
+                            className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                               errors[`emissionSources.${idx}.source`]
-                                ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                                : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white'
+                                ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                                : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                             }`}
                             value={item.source}
                             onChange={(e) => {
@@ -2124,6 +2196,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                               };
                               onChange('emissionSources', newItems);
                             }}
+                            onBlur={() =>
+                              onBlur?.(`emissionSources.${idx}.source` as any)
+                            }
                             disabled={!item.category}
                           >
                             <option value="">-- Chọn --</option>
@@ -2136,10 +2211,10 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                         ) : (
                           <input
                             id={`emissionSources.${idx}.source`}
-                            className={`w-full border rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:ring-1 shadow-sm ${
+                            className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                               errors[`emissionSources.${idx}.source`]
-                                ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                                : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20'
+                                ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                                : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                             }`}
                             placeholder="Nhập loại (nếu có)..."
                             value={item.source}
@@ -2151,16 +2226,20 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                                 e.target.value,
                               )
                             }
+                            onBlur={() =>
+                              onBlur?.(`emissionSources.${idx}.source` as any)
+                            }
+                            disabled={!item.category}
                           />
                         )}
                       </td>
-                      <td className="p-3 flex-1">
+                      <td className="p-3 flex-1 min-w-[200px]">
                         <input
                           id={`emissionSources.${idx}.activity`}
-                          className={`w-full border rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:ring-1 shadow-sm ${
+                          className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                             errors[`emissionSources.${idx}.activity`]
-                              ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                              : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20'
+                              ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                              : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                           }`}
                           placeholder="Nhập hoạt động/thiết bị..."
                           value={item.activity}
@@ -2172,16 +2251,19 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                               e.target.value,
                             )
                           }
+                          onBlur={() =>
+                            onBlur?.(`emissionSources.${idx}.activity` as any)
+                          }
                         />
                       </td>
                       <td className="p-3 w-40">
                         {item.scope === 'scope3' ? (
                           <select
                             id={`emissionSources.${idx}.ghg`}
-                            className={`w-full border rounded px-2 py-1.5 text-xs text-black focus:outline-none focus:ring-1 shadow-sm ${
+                            className={`w-full bg-white border rounded-xl px-3 py-2 text-xs text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 ${
                               errors[`emissionSources.${idx}.ghg`]
-                                ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                                : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-500/20 bg-white'
+                                ? 'border-rose-300 bg-rose-50/30 focus:border-rose-500 focus:ring-rose-500/10'
+                                : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/10 hover:border-slate-300'
                             }`}
                             value={item.ghg}
                             onChange={(e) =>
@@ -2191,6 +2273,9 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                                 'ghg',
                                 e.target.value,
                               )
+                            }
+                            onBlur={() =>
+                              onBlur?.(`emissionSources.${idx}.ghg` as any)
                             }
                             disabled={!item.source && hasSourceName}
                           >
@@ -2204,7 +2289,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                         ) : (
                           <input
                             disabled
-                            className="w-full bg-slate-100 border border-slate-300 rounded px-2 py-1.5 text-xs text-center font-semibold text-slate-700"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-center font-semibold text-slate-600 shadow-inner"
                             value={item.ghg}
                           />
                         )}

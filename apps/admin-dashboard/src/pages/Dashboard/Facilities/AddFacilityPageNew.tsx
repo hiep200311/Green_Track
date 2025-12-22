@@ -35,6 +35,7 @@ import OutputTab from './AddFacility/OutputTab';
 import {
   saveCompleteFacility,
   getEnabledCategories,
+  updateCompleteReport,
 } from '../../../services/facility.service';
 import { api } from '../../../services/api';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -64,6 +65,7 @@ const AddFacilityPage: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [provinces, setProvinces] = useState<any[]>([]);
   const [districts, setDistricts] = useState<any[]>([]);
+  const hasInteracted = React.useRef(false); // Track user interaction for autosave
 
   // --- INITIAL STATE ---
   const [form, setForm] = useState<FacilityFormData>({
@@ -156,10 +158,21 @@ const AddFacilityPage: React.FC = () => {
   useEffect(() => {
     const fetchProvinces = async () => {
       try {
-        const { data } = await api.get('/locations/provinces');
+        // Use external API for 2025 administrative data
+        const response = await fetch(
+          'https://provinces.open-api.vn/api/?depth=2',
+        );
+        const data = await response.json();
         setProvinces(data);
       } catch (error) {
         console.error('Error fetching provinces:', error);
+        // Fallback to internal API if external fails
+        try {
+          const { data } = await api.get('/locations/provinces');
+          setProvinces(data);
+        } catch (innerError) {
+          console.error('Error fetching internal provinces:', innerError);
+        }
       }
     };
     fetchProvinces();
@@ -173,28 +186,8 @@ const AddFacilityPage: React.FC = () => {
         (p) => p.code === provinceCode || p.code == form.provinceCode,
       );
 
-      if (selectedProvince) {
-        if (
-          selectedProvince.districts &&
-          Array.isArray(selectedProvince.districts)
-        ) {
-          setDistricts(selectedProvince.districts);
-        } else {
-          // Fallback: fetch details if districts missing (centralized logic)
-          api
-            .get(`/locations/provinces/${form.provinceCode}`)
-            .then(({ data }) => {
-              if (data && data.districts) {
-                setDistricts(data.districts);
-              } else {
-                setDistricts([]);
-              }
-            })
-            .catch((err) => {
-              console.error('Failed to fetch province districts:', err);
-              setDistricts([]);
-            });
-        }
+      if (selectedProvince && selectedProvince.districts) {
+        setDistricts(selectedProvince.districts);
       } else {
         setDistricts([]);
       }
@@ -521,8 +514,42 @@ const AddFacilityPage: React.FC = () => {
     loadReportData();
   }, [reportId]);
 
+  // --- AUTOSAVE EFFECT ---
+  useEffect(() => {
+    // Only autosave if:
+    // 1. We are editing an existing report (reportId exists)
+    // 2. The facility data has finished loading (!isLoadingFacility)
+    // 3. The user has actually interacted with the form (hasInteracted.current)
+    if (
+      !reportId ||
+      !form.selectedFacilityId ||
+      isLoadingFacility ||
+      !hasInteracted.current
+    ) {
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      console.log('💾 Autosaving changes...');
+      const result = await updateCompleteReport(
+        reportId,
+        form.selectedFacilityId!,
+        form,
+      );
+      if (result.success) {
+        console.log('✅ Autosave successful');
+        // Optional: show a small indicator or keep silent
+      } else {
+        console.error('❌ Autosave failed:', result.error);
+      }
+    }, 1500); // Debounce 1.5 seconds
+
+    return () => clearTimeout(timer);
+  }, [form, reportId, isLoadingFacility]);
+
   // --- HANDLERS ---
   const handleChange = (field: keyof FacilityFormData, value: any) => {
+    hasInteracted.current = true;
     setForm((prev) => ({ ...prev, [field]: value }));
 
     // Immediate validation logic for strictly positive numbers
@@ -626,6 +653,7 @@ const AddFacilityPage: React.FC = () => {
     field: string,
     value: any,
   ) => {
+    hasInteracted.current = true;
     setForm((prev) => ({
       ...prev,
       [list]: (prev[list] as any[]).map((item, i) =>
@@ -635,40 +663,17 @@ const AddFacilityPage: React.FC = () => {
 
     // Immediate validation for list items
     const errorKey = `${list}.${index}.${field}`;
-
-    // Check if it's a numeric field in a list that shouldn't be negative
-    const numericListFields = [
-      'quantity',
-      'capacity',
-      'area',
-      'outputAmount',
-      'areaHa',
-      'activityData',
-      'topUpAmount',
-      'val1',
-      'val2',
-      'emissionValue',
-    ];
-    if (numericListFields.includes(field)) {
-      const numVal = parseFloat(value);
-      if (value && numVal < 0) {
-        setErrors((prev) => ({ ...prev, [errorKey]: 'Giá trị không được âm' }));
-        return;
-      }
-    }
-
-    // Clear error for this nested field if it exists
-    // We already returned if error was found above, so here it is safe to clear
-    if (errors[errorKey]) {
-      setErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[errorKey];
-        return newErrors;
-      });
-    }
+    const error = validateSingleField(errorKey, value);
+    setErrors((prev) => {
+      if (error) return { ...prev, [errorKey]: error };
+      const newErrors = { ...prev };
+      delete newErrors[errorKey];
+      return newErrors;
+    });
   };
 
   const addRow = (list: keyof FacilityFormData, template: any) => {
+    hasInteracted.current = true;
     setForm((prev) => ({
       ...prev,
       [list]: [...(prev[list] as any[]), template],
@@ -680,6 +685,425 @@ const AddFacilityPage: React.FC = () => {
       ...prev,
       [list]: (prev[list] as any[]).filter((_, i) => i !== index),
     }));
+  };
+
+  // --- VALIDATION ON BLUR ---
+  // --- VALIDATION ON BLUR ---
+  const validateSingleField = (field: string, value: any): string => {
+    // Helper to get nested value if needed, but 'value' passed in should be the direct value.
+    let error = '';
+
+    // Check if it's a machineList field
+    if (field.startsWith('machineList.')) {
+      const parts = field.split('.'); // machineList.0.name
+      const subField = parts[2]; // name, capacity, fuelType, quantity
+
+      switch (subField) {
+        case 'name':
+          if (!value?.trim()) error = 'Vui lòng nhập tên thiết bị';
+          break;
+        case 'capacity':
+          if (!value?.toString().trim()) error = 'Vui lòng nhập công suất';
+          else if (parseFloat(value) <= 0) error = 'Công suất phải > 0';
+          break;
+        case 'fuelType':
+          if (!value?.trim()) error = 'Vui lòng chọn loại nhiên liệu';
+          break;
+        case 'quantity':
+          if (!value?.toString().trim()) error = 'Nhập số lượng';
+          else if (!Number.isInteger(Number(value)) || Number(value) <= 0)
+            error = 'SL phải là số nguyên > 0';
+          break;
+      }
+      return error;
+    }
+
+    // Check if it's an infrastructureList field
+    if (field.startsWith('infrastructureList.')) {
+      const parts = field.split('.'); // infrastructureList.0.name
+      const subField = parts[2]; // name, area
+
+      switch (subField) {
+        case 'name':
+          if (!value?.trim()) error = 'Vui lòng nhập tên hạng mục';
+          break;
+        case 'area':
+          if (!value?.toString().trim()) error = 'Vui lòng nhập diện tích';
+          else if (parseFloat(value) <= 0) error = 'Diện tích phải > 0';
+          break;
+      }
+      return error;
+    }
+
+    // Check if it's a productOutputs field
+    if (field.startsWith('productOutputs.')) {
+      const parts = field.split('.'); // productOutputs.0.productName
+      const subField = parts[2]; // productName, unit, outputAmount
+
+      switch (subField) {
+        case 'productName':
+          if (!value?.trim()) error = 'Vui lòng nhập tên sản phẩm';
+          break;
+        case 'unit':
+          if (!value?.trim()) error = 'Vui lòng nhập đơn vị tính';
+          break;
+        case 'outputAmount':
+          if (!value?.toString().trim()) error = 'Vui lòng nhập sản lượng';
+          else if (parseFloat(value) <= 0) error = 'Sản lượng phải > 0';
+          break;
+      }
+    }
+    return error;
+
+    // Check if it's a fixedCombustion field
+    if (field.startsWith('fixedCombustion.')) {
+      const parts = field.split('.');
+      const subField = parts[2]; // fuelType, activityData, dataSource
+      switch (subField) {
+        case 'fuelType':
+          if (!value?.trim()) error = 'Vui lòng chọn nhiên liệu';
+          break;
+        case 'activityData':
+          if (!value?.toString().trim()) error = 'Vui lòng nhập SL hoạt động';
+          else if (isNaN(parseFloat(value))) error = 'Vui lòng nhập số hợp lệ';
+          else if (parseFloat(value) <= 0) error = 'SL phải > 0';
+          break;
+        case 'dataSource':
+          if (!value?.trim()) error = 'Vui lòng chọn nguồn dữ liệu';
+          break;
+      }
+      return error;
+    }
+
+    // Check if it's a mobileCombustion field
+    if (field.startsWith('mobileCombustion.')) {
+      const parts = field.split('.');
+      const subField = parts[2];
+      switch (subField) {
+        case 'fuelType':
+          if (!value?.trim()) error = 'Vui lòng chọn nhiên liệu';
+          break;
+        case 'activityData':
+          if (!value?.toString().trim()) error = 'Vui lòng nhập SL hoạt động';
+          else if (isNaN(parseFloat(value))) error = 'Vui lòng nhập số hợp lệ';
+          else if (parseFloat(value) <= 0) error = 'SL phải > 0';
+          break;
+        case 'dataSource':
+          if (!value?.trim()) error = 'Vui lòng chọn nguồn dữ liệu';
+          break;
+      }
+      return error;
+    }
+
+    // Check if it's a fugitiveEmissions field
+    if (field.startsWith('fugitiveEmissions.')) {
+      const parts = field.split('.');
+      const subField = parts[2]; // sourceName, refrigerant, topUpAmount, quantity, dataSource
+      switch (subField) {
+        case 'sourceName':
+          if (!value?.trim()) error = 'Vui lòng nhập nguồn phát tán';
+          break;
+        case 'refrigerant':
+          if (!value?.trim()) error = 'Vui lòng chọn môi chất';
+          break;
+        case 'topUpAmount':
+          if (!value?.toString().trim()) error = 'Vui lòng nhập lượng nạp';
+          else if (isNaN(parseFloat(value))) error = 'Vui lòng nhập số hợp lệ';
+          else if (parseFloat(value) < 0) error = 'Lượng nạp không được âm';
+          break;
+        case 'quantity':
+          if (!value?.toString().trim()) error = 'Nhập số lượng';
+          else if (
+            isNaN(Number(value)) ||
+            !Number.isInteger(Number(value)) ||
+            Number(value) <= 0
+          )
+            error = 'SL phải là số nguyên > 0';
+          break;
+        case 'dataSource':
+          if (!value?.trim()) error = 'Vui lòng chọn nguồn dữ liệu';
+          break;
+      }
+      return error;
+    }
+
+    // Check if it's a wastewater field
+    if (field.startsWith('wastewater.')) {
+      const parts = field.split('.'); // wastewater.0.val1
+      const subField = parts[2]; // val1, val2, dataSource
+      switch (subField) {
+        case 'val1': // Số ngày làm việc
+          if (!value?.toString().trim()) error = 'Nhập số ngày';
+          else if (parseFloat(value) < 0 || parseFloat(value) > 31)
+            error = '0-31 ngày';
+          break;
+        case 'val2': // Số lượng nhân viên
+          if (!value?.toString().trim()) error = 'Nhập SL nhân viên';
+          else if (!Number.isInteger(Number(value)) || Number(value) < 0)
+            error = 'SL không âm';
+          break;
+        case 'dataSource':
+          if (!value?.trim()) error = 'Vui lòng chọn nguồn';
+          break;
+      }
+      return error;
+    }
+
+    // Check if it's an emissionSources field
+    if (field.startsWith('emissionSources.')) {
+      const parts = field.split('.'); // emissionSources.0.scope
+      const subField = parts[2]; // scope, category, source, activity, ghg
+
+      switch (subField) {
+        case 'scope':
+          if (!value?.trim()) error = 'Vui lòng chọn phạm vi';
+          break;
+        case 'category':
+          if (!value?.trim()) error = 'Vui lòng chọn nguồn phát thải';
+          break;
+        case 'source':
+          if (
+            value === undefined ||
+            value === null ||
+            value?.toString().trim() === ''
+          )
+            error = 'Vui lòng nhập/chọn loại nhiên liệu';
+          break;
+        case 'activity':
+          if (!value?.trim()) error = 'Vui lòng nhập hoạt động/thiết bị';
+          break;
+        case 'ghg':
+          if (!value?.trim()) error = 'Vui lòng chọn GHG';
+          break;
+      }
+      return error;
+    }
+    // let error = ''; // REMOVED DUPLICATE
+
+    // Regex for special characters (allow basic punctuation like - . , for addresses, but restrict for names)
+    // For names: Block most symbols. Allow letters, numbers, spaces.
+    const hasSpecialChars = (str: string) => {
+      return /[!@#$%^&*()_+\=\[\]{};':"\\|<>\/?]+/.test(str);
+    };
+
+    switch (field) {
+      case 'facilityName':
+        if (!value?.trim()) error = 'Vui lòng nhập tên cơ sở';
+        else if (hasSpecialChars(value))
+          error = 'Tên cơ sở không được chứa ký tự đặc biệt';
+        break;
+      case 'capacity':
+        if (!value?.toString().trim()) error = 'Vui lòng nhập công suất';
+        else if (!/^\d+(\.\d+)?$/.test(value.toString().trim()))
+          error =
+            'Vui lòng chỉ nhập số dương hợp lệ (không chứa ký tự đặc biệt)';
+        else if (parseFloat(value) <= 0) error = 'Công suất phải lớn hơn 0';
+        break;
+      case 'provinceCode':
+        if (!value) error = 'Vui lòng chọn Tỉnh/Thành phố';
+        break;
+      case 'districtCode':
+        if (!value) error = 'Vui lòng chọn Quận/Huyện';
+        break;
+      case 'address':
+        if (!value?.trim()) error = 'Vui lòng nhập địa chỉ chi tiết';
+        break;
+      case 'businessLicense':
+        if (!value?.trim()) error = 'Vui lòng nhập giấy phép kinh doanh';
+        else if (value.length < 10)
+          error = 'Mã số thuế/GPKD không hợp lệ (tối thiểu 10 ký tự)';
+        break;
+      case 'repName':
+        if (!value?.trim()) error = 'Vui lòng nhập tên người đại diện';
+        else if (/[!@#$%^&*()_+\=\[\]{};':"\\|,.<>\/?0-9]/.test(value))
+          error = 'Tên người đại diện không được chứa số hoặc ký tự đặc biệt';
+        break;
+      case 'repDob':
+        if (!value) error = 'Vui lòng nhập ngày sinh';
+        else {
+          const dob = new Date(value);
+          const today = new Date();
+          const age = today.getFullYear() - dob.getFullYear();
+          const monthDiff = today.getMonth() - dob.getMonth();
+          if (dob > today) error = 'Ngày sinh không được ở tương lai';
+          else if (age < 18 || (age === 18 && monthDiff < 0))
+            error = 'Người đại diện phải đủ 18 tuổi';
+          else if (age > 100) error = 'Ngày sinh không hợp lệ (trên 100 tuổi)';
+        }
+        break;
+      case 'repNationality':
+        if (!value?.trim()) error = 'Vui lòng nhập quốc tịch';
+        break;
+      // case 'repCccd': REMOVED
+      case 'repPhone':
+        if (!value?.trim()) error = 'Vui lòng nhập số điện thoại';
+        else if (!/(84|0[3-9])+([0-9]{8})\b/.test(value))
+          error = 'Số điện thoại không hợp lệ (VD: 0912345678)';
+        break;
+      // case 'repEmail': REMOVED
+      case 'repTitle':
+        if (!value?.trim()) error = 'Vui lòng nhập chức danh';
+        else if (/[!@#$%^&*()+\=\[\]{};':"\\|<>\/?]/.test(value))
+          error = 'Chức danh không được chứa ký tự đặc biệt';
+        break;
+      case 'repContactAddress':
+        if (!value?.trim()) error = 'Vui lòng nhập địa chỉ liên hệ';
+        break;
+      case 'reportPeriodStart':
+        if (!value) error = 'Vui lòng chọn ngày bắt đầu';
+        else if (
+          form.reportYear &&
+          new Date(value).getFullYear() !== form.reportYear
+        )
+          error = `Ngày bắt đầu phải thuộc năm ${form.reportYear}`;
+        break;
+      case 'reportPeriodEnd':
+        if (!value) error = 'Vui lòng chọn ngày kết thúc';
+        else if (
+          form.reportYear &&
+          new Date(value).getFullYear() !== form.reportYear
+        )
+          error = `Ngày kết thúc phải thuộc năm ${form.reportYear}`;
+        else if (
+          form.reportPeriodStart &&
+          new Date(value) < new Date(form.reportPeriodStart)
+        )
+          error = 'Ngày kết thúc phải sau ngày bắt đầu';
+        break;
+      case 'boundaryEast':
+        if (!value?.trim()) error = 'Vui lòng nhập ranh giới phía Đông';
+        else if (hasSpecialChars(value))
+          error = 'Không được chứa ký tự đặc biệt';
+        break;
+      case 'boundaryWest':
+        if (!value?.trim()) error = 'Vui lòng nhập ranh giới phía Tây';
+        else if (hasSpecialChars(value))
+          error = 'Không được chứa ký tự đặc biệt';
+        break;
+      case 'boundarySouth':
+        if (!value?.trim()) error = 'Vui lòng nhập ranh giới phía Nam';
+        else if (hasSpecialChars(value))
+          error = 'Không được chứa ký tự đặc biệt';
+        break;
+      case 'boundaryNorth':
+        if (!value?.trim()) error = 'Vui lòng nhập ranh giới phía Bắc';
+        else if (hasSpecialChars(value))
+          error = 'Không được chứa ký tự đặc biệt';
+        break;
+      case 'landArea':
+        if (!value?.toString().trim()) error = 'Vui lòng nhập diện tích';
+        else if (parseFloat(value) <= 0) error = 'Diện tích phải lớn hơn 0';
+        break;
+      case 'designCapacity':
+        if (!value?.toString().trim())
+          error = 'Vui lòng nhập công suất thiết kế';
+        else if (parseFloat(value) <= 0) error = 'CS thiết kế phải lớn hơn 0';
+        break;
+      case 'initialCapital':
+        if (!value?.toString().trim()) error = 'Vui lòng nhập vốn điều lệ';
+        else if (parseFloat(value) <= 0) error = 'Vốn điều lệ phải lớn hơn 0';
+        break;
+      case 'workerCount':
+        if (!value?.toString().trim())
+          error = 'Vui lòng nhập số lượng lao động';
+        else if (!Number.isInteger(Number(value)) || Number(value) <= 0)
+          error = 'Số lượng lao động phải là số nguyên dương';
+        break;
+      case 'projectLocation':
+        if (!value?.trim()) error = 'Vui lòng nhập vị trí dự án';
+        break;
+      case 'workHoursPerShift':
+        if (!value?.toString().trim()) error = 'Vui lòng nhập số giờ/ca';
+        else if (parseFloat(value) <= 0 || parseFloat(value) > 24)
+          error = 'Số giờ/ca phải từ 0 đến 24';
+        break;
+      case 'shiftsPerDay':
+        if (!value?.toString().trim()) error = 'Vui lòng nhập số ca/ngày';
+        else if (parseFloat(value) <= 0) error = 'Số ca/ngày phải lớn hơn 0';
+        else if (parseFloat(value) > 10)
+          error = 'Số ca/ngày không hợp lý (>10)';
+        break;
+      case 'workingDaysPerMonth':
+        if (!value?.toString().trim())
+          error = 'Vui lòng nhập số ngày hoạt động/tháng';
+        else if (parseFloat(value) <= 0 || parseFloat(value) > 31)
+          error = 'Số ngày/tháng phải từ 1 đến 31';
+        break;
+    }
+    return error;
+  };
+
+  const handleBlur = (field: string) => {
+    // For nested fields, we need to extract the value correctly from 'form' if it's not a top-level key
+    let value = form[field as keyof FacilityFormData];
+
+    if (field.startsWith('machineList.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.machineList[idx] as any)?.[key];
+      }
+    } else if (field.startsWith('infrastructureList.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.infrastructureList[idx] as any)?.[key];
+      }
+    } else if (field.startsWith('productOutputs.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.productOutputs[idx] as any)?.[key];
+      }
+    } else if (field.startsWith('emissionSources.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.emissionSources[idx] as any)?.[key];
+      }
+    } else if (field.startsWith('fixedCombustion.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.fixedCombustion[idx] as any)?.[key];
+      }
+    } else if (field.startsWith('mobileCombustion.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.mobileCombustion[idx] as any)?.[key];
+      }
+    } else if (field.startsWith('fugitiveEmissions.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.fugitiveEmissions[idx] as any)?.[key];
+      }
+    } else if (field.startsWith('wastewater.')) {
+      const parts = field.split('.');
+      if (parts.length === 3) {
+        const idx = parseInt(parts[1], 10);
+        const key = parts[2];
+        value = (form.wastewater[idx] as any)?.[key];
+      }
+    } else if (field === 'wastewaterDataSource') {
+      value = form.wastewater[0]?.dataSource || '';
+    }
+
+    const error = validateSingleField(field, value);
+    setErrors((prev) => {
+      if (error) return { ...prev, [field]: error };
+      const newErrors = { ...prev };
+      delete newErrors[field];
+      return newErrors;
+    });
   };
 
   // --- VALIDATION ---
@@ -766,17 +1190,9 @@ const AddFacilityPage: React.FC = () => {
           newErrors.repPhone = 'Số điện thoại không hợp lệ (VD: 0912345678)';
         }
 
-        if (!form.repEmail?.trim()) {
-          newErrors.repEmail = 'Vui lòng nhập email';
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.repEmail)) {
-          newErrors.repEmail = 'Email không hợp lệ';
-        }
+        /* REMOVED Email Validation */
 
-        if (!form.repCccd?.trim()) {
-          newErrors.repCccd = 'Vui lòng nhập CCCD/CMND';
-        } else if (!/^\d{9}$|^\d{12}$/.test(form.repCccd)) {
-          newErrors.repCccd = 'CCCD/CMND phải là 9 hoặc 12 chữ số';
-        }
+        /* REMOVED CCCD Validation */
 
         // Boundary
         if (!form.boundaryEast?.trim())
@@ -1070,15 +1486,40 @@ const AddFacilityPage: React.FC = () => {
         }
 
         // Validate Wastewater
-        const anyWastewaterData = form.wastewater.some(
-          (m) =>
-            m.val1?.toString().trim() !== '' ||
-            m.val2?.toString().trim() !== '',
-        );
-        const wastewaterDataSource = form.wastewater[0]?.dataSource;
+        // Validate Wastewater
+        for (let i = 0; i < form.wastewater.length; i++) {
+          const m = form.wastewater[i];
+          const hasVal1 =
+            m.val1 !== undefined &&
+            m.val1 !== null &&
+            m.val1?.toString().trim() !== '';
+          const hasVal2 =
+            m.val2 !== undefined &&
+            m.val2 !== null &&
+            m.val2?.toString().trim() !== '';
 
-        if (anyWastewaterData && !wastewaterDataSource) {
-          newErrors.wastewaterDataSource = 'Vui lòng chọn nguồn dữ liệu';
+          // If any data is entered for this month, validate all fields in the row
+          if (hasVal1 || hasVal2) {
+            if (!hasVal1) {
+              newErrors[`wastewater.${i}.val1`] = 'Nhập số ngày';
+            } else {
+              const days = parseFloat(m.val1);
+              if (days < 0 || days > 31)
+                newErrors[`wastewater.${i}.val1`] = '0-31 ngày';
+            }
+
+            if (!hasVal2) {
+              newErrors[`wastewater.${i}.val2`] = 'Nhập SL nhân viên';
+            } else {
+              const count = parseFloat(m.val2);
+              if (count < 0 || !Number.isInteger(count))
+                newErrors[`wastewater.${i}.val2`] = 'SL phải là số nguyên >= 0';
+            }
+
+            if (!m.dataSource) {
+              newErrors[`wastewater.${i}.dataSource`] = 'Vui lòng chọn nguồn';
+            }
+          }
         }
 
         setErrors(newErrors);
@@ -1299,6 +1740,7 @@ const AddFacilityPage: React.FC = () => {
             errors={errors}
             provinces={provinces}
             districts={districts}
+            onBlur={handleBlur}
           />
         );
       case 'scope1':
@@ -1420,6 +1862,9 @@ const AddFacilityPage: React.FC = () => {
           ]),
         );
         setCurrentTab('output');
+
+        // Reset interaction flag after manual save
+        hasInteracted.current = false;
       }
     } else {
       toast.error('Lưu thất bại', {

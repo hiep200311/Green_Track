@@ -19,6 +19,8 @@ import LoadingScreen from '@/components/ui/loading-screen';
 interface FormErrors {
   address?: string;
   sector?: string;
+  state?: string;
+  city?: string;
 }
 
 const BasicInfoTab = () => {
@@ -33,7 +35,15 @@ const BasicInfoTab = () => {
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
   const [postalCode, setPostalCode] = useState('');
+
   const [errors, setErrors] = useState<FormErrors>({});
+
+  // Province API state
+  const [provinces, setProvinces] = useState<any[]>([]);
+  const [districts, setDistricts] = useState<any[]>([]);
+  const [selectedProvinceCode, setSelectedProvinceCode] = useState<
+    number | null
+  >(null);
 
   useEffect(() => {
     if (user?.companyId) {
@@ -61,6 +71,48 @@ const BasicInfoTab = () => {
       setLoading(false);
     }
   };
+
+  // Fetch Provinces
+  useEffect(() => {
+    const fetchProvinces = async () => {
+      try {
+        const response = await fetch(
+          'https://provinces.open-api.vn/api/?depth=2',
+        );
+        const data = await response.json();
+        setProvinces(data);
+
+        // If state is already set (from DB), try to find matching province to load districts
+        if (state) {
+          const found = data.find(
+            (p: any) =>
+              p.name === state ||
+              state.includes(p.name) ||
+              p.name.includes(state),
+          );
+          if (found) {
+            setSelectedProvinceCode(found.code);
+            setDistricts(found.districts);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching provinces:', error);
+      }
+    };
+    fetchProvinces();
+  }, [state]); // Run when state loads (initially) or when corrected
+
+  // Update Districts when Province changes
+  useEffect(() => {
+    if (selectedProvinceCode) {
+      const province = provinces.find((p) => p.code === selectedProvinceCode);
+      if (province && province.districts) {
+        setDistricts(province.districts);
+      } else {
+        setDistricts([]);
+      }
+    }
+  }, [selectedProvinceCode, provinces]);
 
   const fieldRefs = {
     address: useRef<HTMLInputElement>(null),
@@ -297,13 +349,47 @@ const BasicInfoTab = () => {
               >
                 Tỉnh / Thành phố
               </Label>
-              <Input
-                id="state"
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                placeholder="Ví dụ: TP. Hồ Chí Minh"
-                className={getInputClass()}
-              />
+              <div className="relative">
+                <select
+                  id="state"
+                  className={cn(
+                    'w-full h-12 px-3 py-2 bg-white border border-slate-100 rounded-xl text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-400/20 focus:border-slate-300 transition-all appearance-none cursor-pointer',
+                    errors.state
+                      ? 'border-rose-200 bg-rose-50/20'
+                      : 'hover:border-slate-200',
+                  )}
+                  value={selectedProvinceCode || ''}
+                  onChange={(e) => {
+                    const code = Number(e.target.value);
+                    setSelectedProvinceCode(code);
+                    const p = provinces.find((prov) => prov.code === code);
+                    setState(p ? p.name : '');
+                    setCity(''); // Reset district when province changes
+                  }}
+                >
+                  <option value="">-- Chọn Tỉnh/Thành --</option>
+                  {provinces.map((p: any) => (
+                    <option key={p.code} value={p.code}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
+              </div>
             </div>
 
             {/* City/District */}
@@ -314,13 +400,42 @@ const BasicInfoTab = () => {
               >
                 Quận / Huyện
               </Label>
-              <Input
-                id="city"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Ví dụ: Quận 1"
-                className={getInputClass()}
-              />
+              <div className="relative">
+                <select
+                  id="city"
+                  className={cn(
+                    'w-full h-12 px-3 py-2 bg-white border border-slate-100 rounded-xl text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-400/20 focus:border-slate-300 transition-all appearance-none cursor-pointer disabled:bg-slate-50 disabled:text-slate-300',
+                    errors.city
+                      ? 'border-rose-200 bg-rose-50/20'
+                      : 'hover:border-slate-200',
+                  )}
+                  value={city || ''}
+                  onChange={(e) => setCity(e.target.value)}
+                  disabled={!selectedProvinceCode}
+                >
+                  <option value="">-- Chọn Quận/Huyện --</option>
+                  {districts.map((d: any) => (
+                    <option key={d.code} value={d.name}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
+              </div>
             </div>
 
             {/* Address */}

@@ -111,18 +111,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const updateProfile = async (data: Partial<User>) => {
     setIsLoading(true);
     try {
-      // Simulate update
-      setUser((prev) => {
-        if (!prev) return null;
-        const updated = {
-          ...prev,
-          ...data,
-          updatedAt: new Date().toISOString(),
-        };
-        localStorage.setItem('user', JSON.stringify(updated));
-        return updated;
-      });
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      const updatedUser = await authService.updateProfile(data);
+      setUser(updatedUser);
     } finally {
       setIsLoading(false);
     }

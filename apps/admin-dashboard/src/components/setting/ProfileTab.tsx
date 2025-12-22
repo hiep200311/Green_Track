@@ -43,8 +43,8 @@ const ProfileTab = () => {
     try {
       await updateProfile({
         fullName: name,
-        googleEmail: googleEmail,
         avatar: avatar || undefined,
+        googleEmail: googleEmail,
       });
 
       toast.dismiss(loadingToastId);
@@ -235,7 +235,6 @@ const ProfileTab = () => {
         </div>
       </CardContent>
     </Card>
-
   );
 };
 

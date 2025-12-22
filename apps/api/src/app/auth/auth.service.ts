@@ -136,10 +136,10 @@ export class AuthService {
       where: {
         OR: [
           { googleId: googleAuthDto.googleId },
-          { googleEmail: googleAuthDto.email }
-        ]
+          { googleEmail: googleAuthDto.email },
+        ],
       },
-      include: { company: true }
+      include: { company: true },
     });
 
     if (!user) {
@@ -147,7 +147,7 @@ export class AuthService {
       const company = await this.prismaService.company.create({
         data: {
           name: `Company_${Date.now()}`,
-        }
+        },
       });
 
       // Initialize emission categories for the new company
@@ -165,7 +165,7 @@ export class AuthService {
           isActive: true,
           phone: '',
         },
-        include: { company: true }
+        include: { company: true },
       });
     } else if (!user.googleId) {
       // Existing googleEmail user, link with Google account
@@ -177,17 +177,21 @@ export class AuthService {
           picture: googleAuthDto.picture,
           lastLogin: new Date(),
         },
-        include: { company: true }
+        include: { company: true },
       });
     } else {
       // Returning OAuth user, just update lastLogin
       await this.prismaService.user.update({
         where: { id: user.id },
-        data: { lastLogin: new Date() }
+        data: { lastLogin: new Date() },
       });
     }
 
-    const tokens = await this.generateTokens(user.id.toString(), user.googleEmail, user.role);
+    const tokens = await this.generateTokens(
+      user.id.toString(),
+      user.googleEmail,
+      user.role,
+    );
 
     return {
       ...tokens,
@@ -286,6 +290,54 @@ export class AuthService {
     };
   }
 
+  async updateProfile(
+    userId: string,
+    data: {
+      fullName?: string;
+      phone?: string;
+      avatar?: string;
+      googleEmail?: string;
+    },
+  ) {
+    const user = await this.prismaService.user.update({
+      where: { id: BigInt(userId) },
+      data: {
+        fullName: data.fullName,
+        phone: data.phone,
+        googleEmail: data.googleEmail,
+        picture: data.avatar,
+        updatedAt: new Date(),
+      },
+      select: {
+        id: true,
+        companyId: true,
+        googleEmail: true,
+        fullName: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        lastLogin: true,
+        picture: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return {
+      id: user.id.toString(),
+      companyId: user.companyId?.toString(),
+      googleEmail: user.googleEmail,
+      fullName: user.fullName,
+      phone: user.phone,
+      role: user.role,
+      isActive: user.isActive,
+      lastLogin: user.lastLogin,
+      avatar: user.picture,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
+  }
+
   private async initializeEmissionCategories(companyId: bigint) {
     const defaultCategories = [
       { categoryCode: 'S1_STATIONARY', scope: 'SCOPE1', isEnabled: true },
@@ -306,7 +358,11 @@ export class AuthService {
     });
   }
 
-  private async generateTokens(userId: string, googleEmail: string, role: string) {
+  private async generateTokens(
+    userId: string,
+    googleEmail: string,
+    role: string,
+  ) {
     const payload = { sub: userId, googleEmail, role };
 
     const [accessToken, refreshToken] = await Promise.all([

@@ -34,6 +34,12 @@ export interface AuthResponse {
   user: User;
 }
 
+export interface UpdateProfileRequest {
+  fullName?: string;
+  phone?: string;
+  avatar?: string;
+}
+
 export const authService = {
   /**
    * Login user
@@ -46,6 +52,12 @@ export const authService = {
     localStorage.setItem('refreshToken', response.data.refreshToken);
     localStorage.setItem('user', JSON.stringify(response.data.user));
 
+    return response.data;
+  },
+
+  updateProfile: async (data: UpdateProfileRequest): Promise<User> => {
+    const response = await api.patch<User>('/auth/me', data);
+    localStorage.setItem('user', JSON.stringify(response.data));
     return response.data;
   },
 
@@ -140,5 +152,4 @@ export const authService = {
   isCompanyAdmin: (): boolean => {
     return authService.hasRole('COMPANY_ADMIN');
   },
-  
 };
