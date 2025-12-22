@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, API_BASE_URL } from './api';
 
 export interface Facility {
   id: number;
@@ -126,25 +126,8 @@ export const generateGoogleDocsWithProgress = (
     token ? `${token.substring(0, 20)}...` : 'NO TOKEN FOUND',
   );
 
-  // Use smart API base URL detection (same as api.ts)
-  const getApiBaseUrl = (): string => {
-    const envApiUrl = (import.meta as any).env?.VITE_API_BASE_URL;
-    if (envApiUrl && envApiUrl !== 'http://localhost:3000') {
-      return envApiUrl;
-    }
-    const hostname = window.location.hostname;
-    if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
-      // Always use HTTP for API in development
-      let apiHostname = hostname;
-      if (hostname.includes('devtunnels.ms') || hostname.includes('-')) {
-        apiHostname = hostname.replace(/-\d+\./, '-3000.');
-      }
-      return `http://${apiHostname}:3000`;
-    }
-    return 'http://localhost:3000';
-  };
-
-  const baseUrl = getApiBaseUrl();
+  // Use API base URL from shared api.ts (respects VITE_API_BASE_URL or same-origin in production)
+  const baseUrl = API_BASE_URL;
 
   // Create EventSource URL with token and userEmail as query params
   let url = `${baseUrl}/api/v1/reports/${reportId}/generate-google-docs-stream`;

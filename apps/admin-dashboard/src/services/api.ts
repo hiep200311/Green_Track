@@ -6,36 +6,24 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
  * - If accessing via network IP (not localhost), use the same IP for API
  * - Otherwise, default to localhost:3000
  */
-const getApiBaseUrl = (): string => {
-  // Priority 1: Use environment variable if set
+export const getApiBaseUrl = (): string => {
   const envApiUrl = import.meta.env.VITE_API_BASE_URL;
   if (envApiUrl && envApiUrl !== 'http://localhost:3000') {
     return envApiUrl;
   }
 
-  // Priority 2: Auto-detect network access
   const hostname = window.location.hostname;
 
-  // If accessing via IP address or domain (not localhost), use same host for API
-  if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
-    // Always use HTTP for API in development (backend doesn't support HTTPS)
-    // Even if frontend is accessed via HTTPS (e.g., devtunnels)
-
-    // Handle devtunnels URLs: replace port in hostname (e.g., mq66wn3j-4200 -> mq66wn3j-3000)
-    let apiHostname = hostname;
-    if (hostname.includes('devtunnels.ms') || hostname.includes('-')) {
-      // Replace -XXXX with -3000 (for devtunnels like mq66wn3j-4200.asse.devtunnels.ms)
-      apiHostname = hostname.replace(/-\d+\./, '-3000.');
-    }
-
-    return `http://${apiHostname}:3000`;
+  // For local development use the backend on localhost:3000
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:3000';
   }
 
-  // Priority 3: Default to localhost
-  return 'http://localhost:3000';
+  // In production or staging use the same origin (no forced :3000)
+  return window.location.origin;
 };
 
-const API_BASE_URL = getApiBaseUrl();
+export const API_BASE_URL = getApiBaseUrl();
 
 // Log for debugging (only in development)
 if (import.meta.env.DEV) {

@@ -43,8 +43,8 @@ const LoginPage = () => {
     };
 
     const handleGoogleLogin = () => {
-        // Redirect to backend Google OAuth endpoint
-        window.location.href = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/auth/google`;
+        // Redirect to backend Google OAuth endpoint (use configured API base or same origin)
+        window.location.href = `${import.meta.env.VITE_API_BASE_URL || window.location.origin}/api/v1/auth/google`; 
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {

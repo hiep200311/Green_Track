@@ -2,6 +2,7 @@ import React from "react";
 import { FacilityFormData } from "./types";
 import { Building2, User, Cog, Image, Droplets, MapPin, Layers, Zap, Flame, Wind, Globe } from "lucide-react";
 import { SCOPE3_CATEGORIES } from "./Scope3Tab";
+import { API_BASE_URL } from '@/services/api';
 
 // Helper function to get Scope 3 category label from SCOPE3_CATEGORIES
 const getScope3CategoryLabel = (category: string): string => {
@@ -132,7 +133,7 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
                   <img 
                     src={
                       process.imageUrl 
-                        ? (process.imageUrl.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)
+                        ? (process.imageUrl.startsWith('http') ? process.imageUrl : `${API_BASE_URL}${process.imageUrl}`)
                         : (process.image ? URL.createObjectURL(process.image) : '')
                     } 
                     alt={`Production process ${idx + 1}`} 
@@ -171,7 +172,7 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ form }) => {
                   <img 
                     src={
                       process.imageUrl
-                        ? (process.imageUrl.startsWith('http') ? process.imageUrl : `http://localhost:3000${process.imageUrl}`)
+                        ? (process.imageUrl.startsWith('http') ? process.imageUrl : `${API_BASE_URL}${process.imageUrl}`)
                         : (process.image ? URL.createObjectURL(process.image) : '')
                     } 
                     alt={`Treatment process ${idx + 1}`} 

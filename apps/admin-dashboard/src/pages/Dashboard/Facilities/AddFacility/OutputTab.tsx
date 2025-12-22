@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FileBarChart, PieChart, TrendingUp } from 'lucide-react';
+import { API_BASE_URL } from '@/services/api';
 import { EmissionResults } from './types';
 
 interface EmissionSourceDetail {
@@ -87,25 +88,8 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
     setLoading(true);
     setError(null);
     try {
-      // Smart API base URL detection
-      const getApiBaseUrl = (): string => {
-        const envApiUrl = import.meta.env.VITE_API_BASE_URL;
-        if (envApiUrl && envApiUrl !== 'http://localhost:3000') {
-          return envApiUrl;
-        }
-        const hostname = window.location.hostname;
-        if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
-          // Always use HTTP for API in development
-          let apiHostname = hostname;
-          if (hostname.includes('devtunnels.ms') || hostname.includes('-')) {
-            apiHostname = hostname.replace(/-\d+\./, '-3000.');
-          }
-          return `http://${apiHostname}:3000`;
-        }
-        return 'http://localhost:3000';
-      };
-
-      const apiBaseUrl = getApiBaseUrl();
+      // Use centralized API base URL (respects VITE_API_BASE_URL or same-origin in production)
+      const apiBaseUrl = API_BASE_URL;
       const response = await fetch(
         `${apiBaseUrl}/api/v1/ghg-reports/${ghgReportId}/output`,
       );

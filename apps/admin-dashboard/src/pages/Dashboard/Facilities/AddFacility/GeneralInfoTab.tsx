@@ -21,6 +21,7 @@ import {
 } from './types';
 import { EMISSION_SOURCE_CONFIG } from './emissionSourceConfig';
 import { uploadProcessImage } from '../../../../services/facility.service';
+import { API_BASE_URL } from '@/services/api';
 
 // Treatment Type Options
 const TREATMENT_TYPE_OPTIONS: { value: TreatmentType; label: string }[] = [
@@ -962,7 +963,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                                 ? URL.createObjectURL(process.image)
                                 : process.imageUrl?.startsWith('http')
                                   ? process.imageUrl
-                                  : `http://localhost:3000${process.imageUrl}`
+                                  : `${API_BASE_URL}${process.imageUrl}`
                             }
                             className="h-full object-contain"
                             alt={`Production process ${index + 1}`}
@@ -1193,7 +1194,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                                 ? URL.createObjectURL(process.image)
                                 : process.imageUrl?.startsWith('http')
                                   ? process.imageUrl
-                                  : `http://localhost:3000${process.imageUrl}`
+                                  : `${API_BASE_URL}${process.imageUrl}`
                             }
                             className="h-full object-contain"
                             alt={`Treatment process ${index + 1}`}
@@ -1552,7 +1553,7 @@ const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({
                     ? URL.createObjectURL(form.orgChartImage)
                     : form.orgChartImageUrl?.startsWith('http')
                       ? form.orgChartImageUrl
-                      : `http://localhost:3000${form.orgChartImageUrl}`
+                      : `${API_BASE_URL}${form.orgChartImageUrl}`
                 }
                 className="h-full object-contain"
                 alt="Org chart"

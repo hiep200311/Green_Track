@@ -222,6 +222,7 @@ const ProfileTab = () => {
               />
             </div>
           </div>
+        </div>
 
         <div className="flex justify-end pt-10 border-t border-slate-50">
           <Button
@@ -234,6 +235,7 @@ const ProfileTab = () => {
         </div>
       </CardContent>
     </Card>
+
   );
 };
 
