@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Scope2EmissionCalculationService } from './scope2-emission-calculation.service';
 import { Decimal } from '@prisma/client/runtime/library';
@@ -11,10 +15,12 @@ import {
 export class ElectricityEmissionService {
   constructor(
     private prisma: PrismaService,
-    private calculationService: Scope2EmissionCalculationService
+    private calculationService: Scope2EmissionCalculationService,
   ) {}
 
-  async create(dto: CreateElectricityEmissionDto): Promise<ElectricityEmissionResponseDto> {
+  async create(
+    dto: CreateElectricityEmissionDto,
+  ): Promise<ElectricityEmissionResponseDto> {
     // 1. Validate GHG Report exists
     const ghgReport = await this.prisma.ghgReport.findUnique({
       where: { id: BigInt(dto.ghgReportId) },
@@ -25,15 +31,16 @@ export class ElectricityEmissionService {
     }
 
     // 2. Lookup electricity factor (latest active factor for VN)
-    const electricityFactor = await this.prisma.electricityEmissionFactor.findFirst({
-      where: {
-        country: 'VN',
-        isActive: true,
-      },
-      orderBy: {
-        year: 'desc',
-      },
-    });
+    const electricityFactor =
+      await this.prisma.electricityEmissionFactor.findFirst({
+        where: {
+          country: 'VN',
+          isActive: true,
+        },
+        orderBy: {
+          year: 'desc',
+        },
+      });
 
     if (!electricityFactor) {
       throw new BadRequestException('Electricity emission factor not found');
@@ -43,7 +50,7 @@ export class ElectricityEmissionService {
     const emissionCo2e = this.calculationService.calculateElectricityEmission(
       new Decimal(dto.electricityAmount),
       electricityFactor.efCo2PerKwh,
-      electricityFactor.unitType || 'kgCO2/kWh'
+      electricityFactor.unitType || 'kgCO2/kWh',
     );
 
     // 4. Save to database
@@ -65,7 +72,9 @@ export class ElectricityEmissionService {
     return this.mapToResponseDto(record);
   }
 
-  async findByReport(ghgReportId: string): Promise<ElectricityEmissionResponseDto[]> {
+  async findByReport(
+    ghgReportId: string,
+  ): Promise<ElectricityEmissionResponseDto[]> {
     const records = await this.prisma.scope2ElectricityEmission.findMany({
       where: { ghgReportId: BigInt(ghgReportId) },
       orderBy: [{ month: 'asc' }, { createdAt: 'desc' }],
@@ -81,7 +90,18 @@ export class ElectricityEmissionService {
     });
   }
 
-  private mapToResponseDto(record: any): ElectricityEmissionResponseDto {
+  private mapToResponseDto(record: {
+    id: bigint;
+    ghgReportId: bigint;
+    month: number;
+    electricityAmount: Decimal;
+    unit: string;
+    dataSource: string | null;
+    efCo2PerKwh: Decimal | null;
+    emissionCo2e: Decimal | null;
+    createdAt: Date;
+    updatedAt: Date;
+  }): ElectricityEmissionResponseDto {
     return {
       id: record.id.toString(),
       ghgReportId: record.ghgReportId.toString(),

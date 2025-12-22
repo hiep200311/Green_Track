@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Decimal } from '@prisma/client/runtime/library';
 import { Scope1EmissionCalculationService } from './emission-calculation.service';
 import {
   CreateWastewaterEmissionDto,
@@ -10,10 +15,12 @@ import {
 export class WastewaterEmissionService {
   constructor(
     private prisma: PrismaService,
-    private calculationService: Scope1EmissionCalculationService
+    private calculationService: Scope1EmissionCalculationService,
   ) {}
 
-  async create(dto: CreateWastewaterEmissionDto): Promise<WastewaterEmissionResponseDto> {
+  async create(
+    dto: CreateWastewaterEmissionDto,
+  ): Promise<WastewaterEmissionResponseDto> {
     // 1. Validate GHG Report exists
     const ghgReport = await this.prisma.ghgReport.findUnique({
       where: { id: BigInt(dto.ghgReportId) },
@@ -36,12 +43,13 @@ export class WastewaterEmissionService {
     }
 
     // 3. Calculate emissions
-    const { wastewaterVolume, emissionCo2e } = this.calculationService.calculateWastewaterEmission(
-      dto.workingDays,
-      dto.employeeCount,
-      wastewaterFactor.waterPerEmpDay,
-      wastewaterFactor.efCo2ePerM3
-    );
+    const { wastewaterVolume, emissionCo2e } =
+      this.calculationService.calculateWastewaterEmission(
+        dto.workingDays,
+        dto.employeeCount,
+        wastewaterFactor.waterPerEmpDay,
+        wastewaterFactor.efCo2ePerM3,
+      );
 
     // 4. Save to database
     const record = await this.prisma.domesticWastewaterEmission.create({
@@ -64,7 +72,9 @@ export class WastewaterEmissionService {
     return this.mapToResponseDto(record);
   }
 
-  async findByReport(ghgReportId: string): Promise<WastewaterEmissionResponseDto[]> {
+  async findByReport(
+    ghgReportId: string,
+  ): Promise<WastewaterEmissionResponseDto[]> {
     const records = await this.prisma.domesticWastewaterEmission.findMany({
       where: { ghgReportId: BigInt(ghgReportId) },
       orderBy: [{ month: 'asc' }, { createdAt: 'desc' }],
@@ -80,7 +90,20 @@ export class WastewaterEmissionService {
     });
   }
 
-  private mapToResponseDto(record: any): WastewaterEmissionResponseDto {
+  private mapToResponseDto(record: {
+    id: bigint;
+    ghgReportId: bigint;
+    month: number;
+    workingDays: number;
+    employeeCount: number;
+    dataSource: string | null;
+    waterPerEmpDay: Decimal | null;
+    efCo2ePerM3: Decimal | null;
+    wastewaterVolume: Decimal | null;
+    emissionCo2e: Decimal | null;
+    createdAt: Date;
+    updatedAt: Date;
+  }): WastewaterEmissionResponseDto {
     return {
       id: record.id.toString(),
       ghgReportId: record.ghgReportId.toString(),

@@ -1,5 +1,9 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+} from '@nestjs/common';
+import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,7 +14,7 @@ export class AuthService {
   constructor(
     private prismaService: PrismaService,
     private jwtService: JwtService,
-    private configService: ConfigService
+    private configService: ConfigService,
   ) {}
 
   // async register(registerDto: RegisterDto) {
@@ -259,15 +263,17 @@ export class AuthService {
     }
 
     // Check if company information is complete
-    const hasCompanyInfo = user.company && 
-      user.company.name && 
+    const hasCompanyInfo =
+      user.company &&
+      user.company.name &&
       user.company.name !== `Company_${user.companyId}` && // Not placeholder name
       !user.company.name.startsWith('Company_') && // Not auto-generated
       user.company.sector &&
       user.company.address;
 
     // Check if at least one facility exists
-    const hasFacility = user.company?.facilities && user.company.facilities.length > 0;
+    const hasFacility =
+      user.company?.facilities && user.company.facilities.length > 0;
 
     const isComplete = hasCompanyInfo && hasFacility;
 
@@ -287,14 +293,16 @@ export class AuthService {
       { categoryCode: 'S1_FUGITIVE', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S1_WASTEWATER', scope: 'SCOPE1', isEnabled: true },
       { categoryCode: 'S2_ELECTRICITY', scope: 'SCOPE2', isEnabled: true },
-      { categoryCode: null, scope: 'SCOPE3', isEnabled: true }, // Scope 3 has no categoryCode
+      { categoryCode: null as string | null, scope: 'SCOPE3', isEnabled: true },
     ];
 
+    // Create all categories including SCOPE3
     await this.prismaService.companyEmissionCategory.createMany({
       data: defaultCategories.map((cat) => ({
         companyId,
         ...cat,
       })),
+      skipDuplicates: true,
     });
   }
 
@@ -305,11 +313,11 @@ export class AuthService {
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('jwt.secret'),
         expiresIn: this.configService.get('jwt.expiresIn') || '7d',
-      } as any),
+      } as JwtSignOptions),
       this.jwtService.signAsync(payload, {
         secret: this.configService.get<string>('jwt.refreshSecret'),
         expiresIn: this.configService.get('jwt.refreshExpiresIn') || '30d',
-      } as any),
+      } as JwtSignOptions),
     ]);
 
     return {

@@ -11,9 +11,22 @@ const RegisterPage = () => {
     window.location.href = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/v1/auth/google`;
   };
 
+  // Password validation
+  const validatePassword = (password: string) => {
+    return {
+      minLength: password.length >= 8,
+      hasLowercase: /[a-z]/.test(password),
+      hasUppercase: /[A-Z]/.test(password),
+      hasNumber: /[0-9]/.test(password),
+      hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(password),
+    };
+  };
+
+  const passwordValidation = validatePassword(formData.password);
+  const isPasswordValid = Object.values(passwordValidation).every(Boolean);
+
   return (
     <div className="w-full min-h-screen lg:grid lg:grid-cols-2 font-sans text-slate-900">
-
       {/* --- LEFT SIDE: BRANDING (Đổi bên so với Login để tạo cảm giác mới) --- */}
       <div className="hidden lg:flex relative bg-green-800 flex-col justify-center p-12 overflow-hidden text-white">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?q=80&w=2041&auto=format&fit=crop')] bg-cover bg-center opacity-10 mix-blend-overlay"></div>
@@ -28,11 +41,17 @@ const RegisterPage = () => {
             Bắt đầu hành trình <br /> Net Zero của bạn.
           </h1>
           <p className="text-lg text-green-100/80 leading-relaxed">
-            Tham gia cùng hàng ngàn doanh nghiệp tiên phong cam kết vì một tương lai xanh. Quản lý dữ liệu, tạo báo cáo và tối ưu hóa năng lượng trên cùng một nền tảng.
+            Tham gia cùng hàng ngàn doanh nghiệp tiên phong cam kết vì một tương
+            lai xanh. Quản lý dữ liệu, tạo báo cáo và tối ưu hóa năng lượng trên
+            cùng một nền tảng.
           </p>
 
           <div className="grid gap-4 py-4">
-            {["Dùng thử miễn phí 14 ngày", "Không yêu cầu thẻ tín dụng", "Hỗ trợ kỹ thuật 24/7"].map((item, i) => (
+            {[
+              'Dùng thử miễn phí 14 ngày',
+              'Không yêu cầu thẻ tín dụng',
+              'Hỗ trợ kỹ thuật 24/7',
+            ].map((item, i) => (
               <div key={i} className="flex items-center gap-3">
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500/20 border border-green-500/50">
                   <Check className="h-3 w-3 text-green-400" />
@@ -44,18 +63,21 @@ const RegisterPage = () => {
         </div>
       </div>
 
-
       {/* --- RIGHT SIDE: FORM --- */}
       <div className="flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="mx-auto w-full max-w-[450px] space-y-8">
-
           {/* Header */}
           <div className="text-center">
-            <Link to="/" className="inline-flex items-center gap-2 font-bold text-xl text-slate-900 mb-6 lg:hidden">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 font-bold text-xl text-slate-900 mb-6 lg:hidden"
+            >
               <Package2 className="h-6 w-6 text-green-600" />
               GreenTrack
             </Link>
-            <h2 className="text-3xl font-bold tracking-tight">Tạo tài khoản mới</h2>
+            <h2 className="text-3xl font-bold tracking-tight">
+              Tạo tài khoản mới
+            </h2>
             <p className="text-slate-500 mt-2">
               Đăng ký nhanh chóng với tài khoản Google
             </p>
@@ -111,8 +133,11 @@ const RegisterPage = () => {
           </div>
 
           <div className="text-center text-sm text-slate-500">
-            Đã có tài khoản?{" "}
-            <Link to="/login" className="font-semibold text-green-600 hover:text-green-500 hover:underline">
+            Đã có tài khoản?{' '}
+            <Link
+              to="/login"
+              className="font-semibold text-green-600 hover:text-green-500 hover:underline"
+            >
               Đăng nhập ngay
             </Link>
           </div>

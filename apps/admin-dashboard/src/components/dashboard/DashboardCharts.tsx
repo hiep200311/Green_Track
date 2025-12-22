@@ -328,35 +328,6 @@ export const InteractiveDonutChart: React.FC<DonutChartProps> = ({
           )}
         </div>
       </div>
-
-      {/* Legend - Stacked nicely */}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 w-full xl:w-auto">
-        {data.map((item, i) => (
-          <div
-            key={i}
-            className={`flex items-center gap-2 text-xs p-1.5 rounded transition-colors ${hoveredSlice === item ? 'bg-slate-50' : ''}`}
-            onMouseEnter={() => setHoveredSlice(item)}
-            onMouseLeave={() => setHoveredSlice(null)}
-          >
-            <div
-              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-              style={{ backgroundColor: item.color }}
-            ></div>
-            <div className="flex flex-col">
-              <span className="text-slate-500 font-medium truncate max-w-[80px]">
-                {item.label}
-              </span>
-              <span className="font-bold text-slate-800">
-                {/* Calculate percentage for display or show value */}
-                {totalValue > 0
-                  ? Math.round((item.value / totalValue) * 100)
-                  : 0}
-                %
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 };

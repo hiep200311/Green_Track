@@ -1,43 +1,43 @@
 // Infrastructure Item
-export interface InfrastructureItem { 
-  name: string; 
-  area: string; 
+export interface InfrastructureItem {
+  name: string;
+  area: string;
 }
 
 // Machine/Equipment Item
-export interface MachineItem { 
-  name: string; 
-  capacity: string; 
-  brand: string; 
-  fuelType: string; 
-  quantity: string; 
+export interface MachineItem {
+  name: string;
+  capacity: string;
+  brand: string;
+  fuelType: string;
+  quantity: string;
 }
 
 // Combustion Item (Fixed or Mobile)
-export interface CombustionItem { 
-  fuelType: string; 
-  unit: string; 
-  activityData: string; 
-  dataSource: string; 
-  factor?: number; 
+export interface CombustionItem {
+  fuelType: string;
+  unit: string;
+  activityData: string;
+  dataSource: string;
+  factor?: number;
 }
 
 // Fugitive Emission Item
-export interface FugitiveItem { 
-  sourceName: string; 
-  refrigerant: string; 
-  topUpAmount: string; 
-  quantity: string; 
-  dataSource: string; 
-  gwp?: number; 
+export interface FugitiveItem {
+  sourceName: string;
+  refrigerant: string;
+  topUpAmount: string;
+  quantity: string;
+  dataSource: string;
+  gwp?: number;
 }
 
 // Monthly Data (for wastewater, electricity)
-export interface MonthlyData { 
-  month: number; 
-  val1: string; 
-  val2: string; 
-  dataSource?: string; 
+export interface MonthlyData {
+  month: number;
+  val1: string;
+  val2: string;
+  dataSource?: string;
 }
 
 // Scope 3 Emission Item (user inputs emission value directly)
@@ -67,7 +67,11 @@ export interface ProductionProcessItem {
 }
 
 // Wastewater Treatment Type
-export type TreatmentType = 'WASTEWATER' | 'AIR_EMISSION' | 'SOLID_WASTE' | 'OTHER';
+export type TreatmentType =
+  | 'WASTEWATER'
+  | 'AIR_EMISSION'
+  | 'SOLID_WASTE'
+  | 'OTHER';
 
 // Wastewater Treatment Process Item (Quy trình xử lý nước thải/khí thải/chất thải rắn)
 export interface WastewaterProcessItem {
@@ -111,16 +115,21 @@ export interface FacilityFormData {
 
   // ========== FACILITY-LEVEL DATA (persists across years) ==========
   // 1. Thông tin chung
-  facilityName: string; 
-  capacity: string; 
-  address: string; 
+  facilityName: string;
+  capacity: string;
+  address: string;
+  provinceCode?: string;
+  districtCode?: string;
   businessLicense: string;
-  
+
   // 2. Đại diện pháp luật
-  repName: string; 
-  repDob: string; 
-  repNationality: string; 
-  repTitle: string; 
+  repName: string;
+  repDob: string;
+  repNationality: string;
+  repCccd: string;
+  repPhone: string;
+  repEmail: string;
+  repTitle: string;
   repContactAddress: string;
 
   // 3. Danh mục thiết bị
@@ -133,7 +142,7 @@ export interface FacilityFormData {
 
   // 5. Xử lý nước thải/khí thải/chất thải rắn (multiple processes)
   wastewaterProcesses: WastewaterProcessItem[];
-  
+
   // ========== REPORT-LEVEL DATA (reset each year) ==========
   // 6. Quy mô & Ranh giới
   landArea: string;
@@ -154,11 +163,11 @@ export interface FacilityFormData {
   carbonSinks: CarbonSinkItem[]; // Bể hấp thụ KNK
 
   // 7. Ranh giới địa lý
-  boundaryEast: string; 
-  boundaryWest: string; 
-  boundarySouth: string; 
+  boundaryEast: string;
+  boundaryWest: string;
+  boundarySouth: string;
   boundaryNorth: string;
-  
+
   // 8. Hạ tầng
   infrastructureList: InfrastructureItem[];
 
@@ -176,7 +185,13 @@ export interface FacilityFormData {
 }
 
 // Tab Navigation
-export type TabType = 'general' | 'scope1' | 'scope2' | 'scope3' | 'overview' | 'output';
+export type TabType =
+  | 'general'
+  | 'scope1'
+  | 'scope2'
+  | 'scope3'
+  | 'overview'
+  | 'output';
 
 // Emission Results
 export interface EmissionResults {

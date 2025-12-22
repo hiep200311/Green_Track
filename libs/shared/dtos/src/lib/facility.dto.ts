@@ -5,7 +5,7 @@
 export interface CreateLegalRepresentativeDto {
   facilityId: bigint;
   fullName: string;
-  dateOfBirth?: Date;
+  dateOfBirth?: Date | string; // Accept both Date and string (YYYY-MM-DD)
   nationality?: string;
   positionTitle?: string;
   contactAddress?: string;
@@ -15,7 +15,7 @@ export interface CreateLegalRepresentativeDto {
 
 export interface UpdateLegalRepresentativeDto {
   fullName?: string;
-  dateOfBirth?: Date;
+  dateOfBirth?: Date | string; // Accept both Date and string (YYYY-MM-DD)
   nationality?: string;
   positionTitle?: string;
   contactAddress?: string;
@@ -101,7 +101,11 @@ export interface ProductionProcessResponseDto {
 // WASTEWATER TREATMENT PROCESS DTOs
 // ==========================================
 
-export type TreatmentType = 'WASTEWATER' | 'AIR_EMISSION' | 'SOLID_WASTE' | 'OTHER';
+export type TreatmentType =
+  | 'WASTEWATER'
+  | 'AIR_EMISSION'
+  | 'SOLID_WASTE'
+  | 'OTHER';
 
 export interface CreateWastewaterTreatmentProcessDto {
   facilityId: bigint;

@@ -19,6 +19,7 @@ import { EmissionFactorsModule } from './emission-factors/emission-factors.modul
 import { EmissionsModule } from './emissions/emissions.module';
 import { QueueModule } from './queue/queue.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { LocationModule } from './location/location.module';
 import { allConfig } from '@green-track/shared/config';
 
 @Module({
@@ -49,6 +50,7 @@ import { allConfig } from '@green-track/shared/config';
     EmissionsModule,
     QueueModule,
     DashboardModule,
+    LocationModule,
   ],
   controllers: [AppController],
   providers: [
@@ -60,4 +62,3 @@ import { allConfig } from '@green-track/shared/config';
   ],
 })
 export class AppModule {}
-

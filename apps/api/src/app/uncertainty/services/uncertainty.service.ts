@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ReportUncertaintyItem } from '@prisma/client';
 import {
   CreateReportUncertaintyItemDto,
   ReportUncertaintyItemDto,
@@ -17,7 +18,7 @@ export class UncertaintyService {
    * Dựa trên dữ liệu Scope1, Scope2, Scope3 đã có trong database
    */
   async calculateUncertaintyForReport(
-    ghgReportId: bigint
+    ghgReportId: bigint,
   ): Promise<CalculateUncertaintyResponseDto> {
     // 1. Xóa các uncertainty items cũ của báo cáo này (nếu có)
     await this.prisma.reportUncertaintyItem.deleteMany({
@@ -48,33 +49,43 @@ export class UncertaintyService {
         include: { fuelEmissionFactor: true },
       });
 
-    const stationaryByFuel = new Map<string, {
-      totalEmission: number;
-      fuelName: string;
-      dataSource: string;
-      fSourceCode: string;
-      source: string;
-    }>();
+    const stationaryByFuel = new Map<
+      string,
+      {
+        totalEmission: number;
+        fuelName: string;
+        dataSource: string;
+        fSourceCode: string;
+        source: string;
+      }
+    >();
 
     for (const item of stationaryCombustions) {
       const fuelType = item.fuelEmissionFactor?.fuelType || 'Không xác định';
       const emission = Number(item.emissionCo2e || 0);
-      
+
       if (!stationaryByFuel.has(fuelType)) {
         stationaryByFuel.set(fuelType, {
           totalEmission: 0,
           fuelName: fuelType,
           dataSource: item.dataSource || '',
-          fSourceCode: item.fuelEmissionFactor?.fSourceCode || 'country_adjusted',
+          fSourceCode:
+            item.fuelEmissionFactor?.fSourceCode || 'country_adjusted',
           source: item.fuelEmissionFactor?.source || '',
         });
       }
-      
-      const current = stationaryByFuel.get(fuelType)!;
+
+      const current = stationaryByFuel.get(fuelType) as {
+        totalEmission: number;
+        fuelName: string;
+        dataSource: string;
+        fSourceCode: string;
+        source: string;
+      };
       current.totalEmission += emission;
     }
 
-    for (const [fuelType, data] of stationaryByFuel) {
+    for (const [, data] of stationaryByFuel) {
       const sharePercentK = (data.totalEmission / totalEmissionCo2e) * 100;
 
       const mMethod = await this.getMMethodFromDataSource(data.dataSource);
@@ -104,39 +115,50 @@ export class UncertaintyService {
     }
 
     // 4. Thu thập và aggregate dữ liệu từ Scope1 Mobile Combustion (group by fuelType)
-    const mobileCombustions =
-      await this.prisma.scope1MobileCombustion.findMany({
+    const mobileCombustions = await this.prisma.scope1MobileCombustion.findMany(
+      {
         where: { ghgReportId },
         include: { fuelEmissionFactor: true },
-      });
+      },
+    );
 
-    const mobileByFuel = new Map<string, {
-      totalEmission: number;
-      fuelName: string;
-      dataSource: string;
-      fSourceCode: string;
-      source: string;
-    }>();
+    const mobileByFuel = new Map<
+      string,
+      {
+        totalEmission: number;
+        fuelName: string;
+        dataSource: string;
+        fSourceCode: string;
+        source: string;
+      }
+    >();
 
     for (const item of mobileCombustions) {
       const fuelType = item.fuelEmissionFactor?.fuelType || 'Không xác định';
       const emission = Number(item.emissionCo2e || 0);
-      
+
       if (!mobileByFuel.has(fuelType)) {
         mobileByFuel.set(fuelType, {
           totalEmission: 0,
           fuelName: fuelType,
           dataSource: item.dataSource || '',
-          fSourceCode: item.fuelEmissionFactor?.fSourceCode || 'country_adjusted',
+          fSourceCode:
+            item.fuelEmissionFactor?.fSourceCode || 'country_adjusted',
           source: item.fuelEmissionFactor?.source || '',
         });
       }
-      
-      const current = mobileByFuel.get(fuelType)!;
+
+      const current = mobileByFuel.get(fuelType) as {
+        totalEmission: number;
+        fuelName: string;
+        dataSource: string;
+        fSourceCode: string;
+        source: string;
+      };
       current.totalEmission += emission;
     }
 
-    for (const [fuelType, data] of mobileByFuel) {
+    for (const [, data] of mobileByFuel) {
       const sharePercentK = (data.totalEmission / totalEmissionCo2e) * 100;
 
       const mMethod = await this.getMMethodFromDataSource(data.dataSource);
@@ -172,33 +194,43 @@ export class UncertaintyService {
         include: { refrigerantFactor: true },
       });
 
-    const refrigerantByType = new Map<string, {
-      totalEmission: number;
-      refrigerantType: string;
-      dataSource: string;
-      fSourceCode: string;
-      source: string;
-    }>();
+    const refrigerantByType = new Map<
+      string,
+      {
+        totalEmission: number;
+        refrigerantType: string;
+        dataSource: string;
+        fSourceCode: string;
+        source: string;
+      }
+    >();
 
     for (const item of refrigerantLeakages) {
       const refrigerantType = item.refrigerantType;
       const emission = Number(item.emissionCo2e || 0);
-      
+
       if (!refrigerantByType.has(refrigerantType)) {
         refrigerantByType.set(refrigerantType, {
           totalEmission: 0,
           refrigerantType: refrigerantType,
           dataSource: item.dataSource || '',
-          fSourceCode: item.refrigerantFactor?.fSourceCode || 'country_adjusted',
+          fSourceCode:
+            item.refrigerantFactor?.fSourceCode || 'country_adjusted',
           source: item.refrigerantFactor?.source || '',
         });
       }
-      
-      const current = refrigerantByType.get(refrigerantType)!;
+
+      const current = refrigerantByType.get(refrigerantType) as {
+        totalEmission: number;
+        refrigerantType: string;
+        dataSource: string;
+        fSourceCode: string;
+        source: string;
+      };
       current.totalEmission += emission;
     }
 
-    for (const [refrigerantType, data] of refrigerantByType) {
+    for (const [, data] of refrigerantByType) {
       const sharePercentK = (data.totalEmission / totalEmissionCo2e) * 100;
 
       const mMethod = await this.getMMethodFromDataSource(data.dataSource);
@@ -237,16 +269,19 @@ export class UncertaintyService {
     if (wastewaterEmissions.length > 0) {
       const totalWastewaterEmission = wastewaterEmissions.reduce(
         (sum, item) => sum + Number(item.emissionCo2e || 0),
-        0
+        0,
       );
 
       if (totalWastewaterEmission > 0) {
         const firstItem = wastewaterEmissions[0];
-        const sharePercentK = (totalWastewaterEmission / totalEmissionCo2e) * 100;
+        const sharePercentK =
+          (totalWastewaterEmission / totalEmissionCo2e) * 100;
 
-        const mMethod = await this.getMMethodFromDataSource(firstItem.dataSource);
+        const mMethod = await this.getMMethodFromDataSource(
+          firstItem.dataSource,
+        );
         const fSource = await this.getFSourceFromCode(
-          firstItem.wastewaterFactor?.fSourceCode || 'country_adjusted'
+          firstItem.wastewaterFactor?.fSourceCode || 'country_adjusted',
         );
 
         if (mMethod && fSource) {
@@ -283,16 +318,19 @@ export class UncertaintyService {
     if (electricityEmissions.length > 0) {
       const totalElectricityEmission = electricityEmissions.reduce(
         (sum, item) => sum + Number(item.emissionCo2e || 0),
-        0
+        0,
       );
 
       if (totalElectricityEmission > 0) {
         const firstItem = electricityEmissions[0];
-        const sharePercentK = (totalElectricityEmission / totalEmissionCo2e) * 100;
+        const sharePercentK =
+          (totalElectricityEmission / totalEmissionCo2e) * 100;
 
-        const mMethod = await this.getMMethodFromDataSource(firstItem.dataSource);
+        const mMethod = await this.getMMethodFromDataSource(
+          firstItem.dataSource,
+        );
         const fSource = await this.getFSourceFromCode(
-          firstItem.electricityFactor?.fSourceCode || 'country_adjusted'
+          firstItem.electricityFactor?.fSourceCode || 'country_adjusted',
         );
 
         if (mMethod && fSource) {
@@ -320,10 +358,9 @@ export class UncertaintyService {
     }
 
     // 8. Thu thập dữ liệu từ Scope3 Indirect Emissions (nếu có)
-    const scope3Emissions =
-      await this.prisma.scope3IndirectEmission.findMany({
-        where: { ghgReportId },
-      });
+    const scope3Emissions = await this.prisma.scope3IndirectEmission.findMany({
+      where: { ghgReportId },
+    });
 
     for (const item of scope3Emissions) {
       const emission = Number(item.emissionValue || 0);
@@ -380,14 +417,14 @@ export class UncertaintyService {
             sharePercentK: item.sharePercentK,
             uScore: item.uScore,
           },
-        })
-      )
+        }),
+      ),
     );
 
     // 10. Tính tổng U score
     const totalUScore = createdItems.reduce(
       (sum, item) => sum + Number(item.uScore),
-      0
+      0,
     );
 
     // 11. Xác định uncertainty level
@@ -408,7 +445,7 @@ export class UncertaintyService {
    * Lấy tổng hợp uncertainty cho 1 báo cáo
    */
   async getUncertaintySummary(
-    ghgReportId: bigint
+    ghgReportId: bigint,
   ): Promise<ReportUncertaintySummaryDto> {
     const items = await this.prisma.reportUncertaintyItem.findMany({
       where: { ghgReportId },
@@ -417,7 +454,7 @@ export class UncertaintyService {
 
     const totalUScore = items.reduce(
       (sum, item) => sum + Number(item.uScore),
-      0
+      0,
     );
     const level = await this.determineUncertaintyLevel(totalUScore);
 
@@ -489,7 +526,7 @@ export class UncertaintyService {
    */
   private calculateSharePercent(
     itemEmission: Decimal | null,
-    totalEmission: number
+    totalEmission: number,
   ): number {
     if (!itemEmission || totalEmission === 0) return 0;
     return (Number(itemEmission) / totalEmission) * 100;
@@ -503,19 +540,30 @@ export class UncertaintyService {
 
     const lowerSource = dataSource.toLowerCase();
 
-    if (lowerSource.includes('đo liên tục') || lowerSource.includes('continuous')) {
+    if (
+      lowerSource.includes('đo liên tục') ||
+      lowerSource.includes('continuous')
+    ) {
       return this.prisma.uncertaintyMMethod.findFirst({
         where: { code: 'continuous_meter' },
       });
     }
 
-    if (lowerSource.includes('đếm') || lowerSource.includes('meter') || lowerSource.includes('test')) {
+    if (
+      lowerSource.includes('đếm') ||
+      lowerSource.includes('meter') ||
+      lowerSource.includes('test')
+    ) {
       return this.prisma.uncertaintyMMethod.findFirst({
         where: { code: 'meter_reading' },
       });
     }
 
-    if (lowerSource.includes('hóa đơn') || lowerSource.includes('billing') || lowerSource.includes('ghi chép')) {
+    if (
+      lowerSource.includes('hóa đơn') ||
+      lowerSource.includes('billing') ||
+      lowerSource.includes('ghi chép')
+    ) {
       return this.prisma.uncertaintyMMethod.findFirst({
         where: { code: 'billing' },
       });
@@ -560,7 +608,7 @@ export class UncertaintyService {
   /**
    * Map Prisma entity to DTO
    */
-  private mapToDto(item: any): ReportUncertaintyItemDto {
+  private mapToDto(item: ReportUncertaintyItem): ReportUncertaintyItemDto {
     return {
       id: item.id.toString(),
       ghgReportId: item.ghgReportId.toString(),

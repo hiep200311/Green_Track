@@ -1,6 +1,3 @@
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { EmissionCategory, scopes } from '@/mocks/emissionsData';
 import StationaryEmissionTable from './categories/StationaryEmissionTable';
@@ -36,8 +33,14 @@ const DetailView = ({
   const renderContent = () => {
     if (!reportId) {
       return (
-        <div className="p-8 text-center text-slate-500">
-          Chưa có báo cáo khí nhà kính cho cơ sở này.
+        <div className="bg-white rounded-[2rem] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)] p-20 text-center">
+          <FileText className="h-16 w-16 text-slate-100 mx-auto mb-6" />
+          <h4 className="font-black text-slate-900 uppercase tracking-tight text-lg">
+            Hồ sơ trống
+          </h4>
+          <p className="text-slate-400 font-medium text-sm mt-1">
+            Chưa có dữ liệu báo cáo KNK cho cơ sở này trong năm {selectedYear}.
+          </p>
         </div>
       );
     }
@@ -61,55 +64,59 @@ const DetailView = ({
         return <Scope3EmissionTable reportId={reportId} />;
       default:
         return (
-          <div className="p-8 text-center text-slate-500">
-            Chưa có dữ liệu chi tiết cho danh mục này.
+          <div className="bg-white rounded-[2rem] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.02)] p-20 text-center">
+            <h4 className="font-black text-slate-900 uppercase tracking-tight text-lg">
+              Tính năng đang phát triển
+            </h4>
+            <p className="text-slate-400 font-medium text-sm mt-1">
+              Dữ liệu chi tiết cho danh mục này sẽ sớm được cập nhật.
+            </p>
           </div>
         );
     }
   };
 
   return (
-    <div className="w-full min-w-0 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
+    <div className="w-full min-w-0 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* Premium Back Button & Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+        <div className="flex items-start gap-5">
+          <button
             onClick={onBack}
-            className="hover:bg-slate-100 -ml-2"
+            className="p-4 bg-white hover:bg-slate-50 border border-slate-100 shadow-sm rounded-2xl text-slate-600 transition-all hover:scale-105 active:scale-95 group"
           >
-            <ArrowLeft className="h-5 w-5 text-slate-600" />
-          </Button>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900">
+            <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
+          </button>
+
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <span className="px-3 py-1 bg-slate-900 text-white text-[9px] font-black uppercase tracking-[0.2em] rounded-lg">
+                {scope?.title}
+              </span>
+              {facility && (
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  / {facility.name}
+                </span>
+              )}
+            </div>
+            <h1 className="text-4xl font-black text-slate-900 tracking-tighter uppercase">
               {category.title}
             </h1>
-            {facility && (
-              <Badge
-                variant="outline"
-                className="text-slate-600 border-slate-300 font-normal"
-              >
-                {facility.name}
-              </Badge>
-            )}
-            <Badge className={`${scope?.badgeColor} text-white border-0`}>
-              {scope?.title}
-            </Badge>
           </div>
+        </div>
+
+        <div className="hidden lg:flex items-center gap-3 px-4 py-2 bg-white rounded-2xl border border-slate-100 shadow-sm">
+          <FileText className="w-4 h-4 text-slate-300" />
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            Dữ liệu chi tiết {selectedYear}
+          </span>
         </div>
       </div>
 
-      {/* Main Content Card */}
-      <Card className="border-slate-200 shadow-sm overflow-hidden w-full">
-        <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
-          <FileText className="h-4 w-4 text-slate-500" />
-          <span className="text-sm font-medium text-slate-700">
-            Chi tiết số liệu hoạt động ({selectedYear})
-          </span>
-        </div>
+      {/* Main Content Area */}
+      <div className="bg-white rounded-[2.5rem] border-0 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
         <div className="w-full relative">{renderContent()}</div>
-      </Card>
+      </div>
     </div>
   );
 };

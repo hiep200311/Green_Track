@@ -30,6 +30,7 @@ import OffsetsPage from '../pages/Offsets';
 import ReportsPage from '../pages/Dashboard/report/ReportPage';
 import AnalyticsPage from '../pages/Dashboard/analytics/Analytics';
 import SettingsPage from '../pages/Dashboard/setting/Settings';
+import { CarbonCalculator } from '../components/tools/CarbonCalculator';
 const AppRoutes = () => {
   return (
     <Routes>
@@ -46,41 +47,58 @@ const AppRoutes = () => {
       {/* ==================================================== */}
       {/* ONBOARDING ROUTES (Protected but not wrapped in MainLayout) */}
       {/* ==================================================== */}
-      <Route path="/onboarding/company" element={
-        <ProtectedRoute>
-          <OnboardingGuard>
-            <CompanySetupPage />
-          </OnboardingGuard>
-        </ProtectedRoute>
-      } />
-      
-      <Route path="/onboarding/facility" element={
-        <ProtectedRoute>
-          <OnboardingGuard>
-            <AddFacilityPage />
-          </OnboardingGuard>
-        </ProtectedRoute>
-      } />
+      <Route
+        path="/onboarding/company"
+        element={
+          <ProtectedRoute>
+            <OnboardingGuard>
+              <CompanySetupPage />
+            </OnboardingGuard>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/onboarding/facility"
+        element={
+          <ProtectedRoute>
+            <OnboardingGuard>
+              <AddFacilityPage />
+            </OnboardingGuard>
+          </ProtectedRoute>
+        }
+      />
 
       {/* ==================================================== */}
       {/* 2. PROTECTED ROUTES (Yêu cầu đăng nhập, Có Sidebar)  */}
       {/* ==================================================== */}
       {/* Protected Routes - Require Authentication */}
-      <Route element={
-        <ProtectedRoute>
-          <OnboardingGuard>
-            <MainLayout />
-          </OnboardingGuard>
-        </ProtectedRoute>
-      }>
+      <Route
+        element={
+          <ProtectedRoute>
+            <OnboardingGuard>
+              <MainLayout />
+            </OnboardingGuard>
+          </ProtectedRoute>
+        }
+      >
         {/* Dashboard Overview */}
         <Route path="/dashboard" element={<Dashboard />} />
         {/* Facilities Management */}
         <Route path="/facilities" element={<FacilitiesPage />} />
         <Route path="/facilities/new" element={<AddFacilityPage />} />
-        <Route path="/facilities/edit-info/:facilityId" element={<EditFacilityPage />} />
-        <Route path="/facilities/view/:reportId" element={<AddFacilityPage />} />
-        <Route path="/facilities/edit/:facilityId/report/:reportId" element={<EditReportPage />} />
+        <Route
+          path="/facilities/edit-info/:facilityId"
+          element={<EditFacilityPage />}
+        />
+        <Route
+          path="/facilities/view/:reportId"
+          element={<AddFacilityPage />}
+        />
+        <Route
+          path="/facilities/edit/:facilityId/report/:reportId"
+          element={<EditReportPage />}
+        />
         {/* Add Company - Only SYSTEM_ADMIN can access */}
         <Route
           path="/add-company"
@@ -93,6 +111,7 @@ const AppRoutes = () => {
         <Route path="/emissions" element={<EmissionsPage />} />
         <Route path="/offsets" element={<OffsetsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/carbon-calculator" element={<CarbonCalculator />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>

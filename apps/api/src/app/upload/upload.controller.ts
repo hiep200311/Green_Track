@@ -13,10 +13,16 @@ export class UploadController {
   constructor(private readonly uploadService: UploadService) {}
 
   @Post('process-image')
-  @UseInterceptors(
-    FileInterceptor('file', UploadService.getMulterOptions())
-  )
-  uploadProcessImage(@UploadedFile() file: any) {
+  @UseInterceptors(FileInterceptor('file', UploadService.getMulterOptions()))
+  uploadProcessImage(
+    @UploadedFile()
+    file: {
+      filename: string;
+      originalname: string;
+      size: number;
+      mimetype: string;
+    },
+  ) {
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
