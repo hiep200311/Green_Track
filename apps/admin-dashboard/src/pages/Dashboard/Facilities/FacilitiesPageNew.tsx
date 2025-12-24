@@ -255,7 +255,7 @@ const FacilityRowActions: React.FC<{
           className="flex items-center gap-2 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-emerald-600 bg-emerald-50 hover:bg-emerald-600 hover:text-white rounded-xl transition-all shadow-sm border border-emerald-100"
         >
           <FilePlus className="h-3 w-3" />
-          Báo cáo
+          Thêm báo cáo
         </button>
         <button
           onClick={(e) => {

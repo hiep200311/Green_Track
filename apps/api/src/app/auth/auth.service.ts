@@ -130,6 +130,31 @@ export class AuthService {
   //   };
   // }
 
+  async loginWithGoogle(user: any) {
+    const payload = {
+      sub: user.googleId,
+      email: user.email,
+    };
+
+    // Generate both tokens
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(payload, {
+        secret: this.configService.get<string>('jwt.secret'),
+        expiresIn: this.configService.get('jwt.expiresIn') || '7d',
+      } as JwtSignOptions),
+      this.jwtService.signAsync(payload, {
+        secret: this.configService.get<string>('jwt.refreshSecret'),
+        expiresIn: this.configService.get('jwt.refreshExpiresIn') || '30d',
+      } as JwtSignOptions),
+    ]);
+
+    return {
+      accessToken,
+      refreshToken,
+      user,
+    };
+  }
+
   async googleLogin(googleAuthDto: GoogleAuthDto) {
     // Find user by googleId or googleEmail
     let user = await this.prismaService.user.findFirst({

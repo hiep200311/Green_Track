@@ -245,44 +245,57 @@ const Dashboard: React.FC = () => {
             <Factory size={120} />
           </div>
           <div className="relative z-10 h-full flex flex-col">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="w-1 h-5 bg-emerald-500 rounded-full" />
-              <h3 className="font-bold text-slate-800 text-base uppercase tracking-tight">
-                Xếp hạng cơ sở
-              </h3>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-5 bg-emerald-500 rounded-full" />
+                <h3 className="font-bold text-slate-800 text-base uppercase tracking-tight">
+                  Xếp hạng cơ sở
+                </h3>
+              </div>
+              <Link
+                to="/facilities"
+                className="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded-md uppercase tracking-widest hover:bg-emerald-100 transition-colors"
+              >
+                Xem tất cả
+              </Link>
             </div>
 
-            <div className="space-y-3 flex-1">
-              {facilities.slice(0, 3).map((facility, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 transition-all border border-transparent hover:border-emerald-100 group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center font-black text-xs text-slate-400 border border-slate-100 group-hover:text-emerald-600 group-hover:border-emerald-200 transition-all">
-                      {index + 1}
+            <div className="space-y-3 flex-1 overflow-y-auto max-h-[300px] pr-1 custom-scrollbar">
+              {[...facilities]
+                .sort((a, b) => (b.totalCo2e || 0) - (a.totalCo2e || 0))
+                .slice(0, 10)
+                .map((facility, index) => (
+                  <div
+                    key={facility.id}
+                    className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50/50 transition-all border border-transparent hover:border-emerald-100 group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center font-black text-xs text-slate-400 border border-slate-100 group-hover:text-emerald-600 group-hover:border-emerald-200 transition-all shrink-0">
+                        {index + 1}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-700 truncate max-w-[120px]">
+                          {facility.name}
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-medium truncate">
+                          {facility.address}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-700 truncate max-w-[120px]">
-                        {facility.name}
-                      </p>
-                      <p className="text-[10px] text-slate-400 font-medium">
-                        Báo cáo gần nhất: T12/2024
+                    <div className="text-right shrink-0">
+                      <p className="text-xs font-black text-slate-900">
+                        {(facility.totalCo2e || 0).toLocaleString('vi-VN', {
+                          maximumFractionDigits: 1,
+                        })}{' '}
+                        <span className="text-[9px] text-slate-400 font-bold">
+                          tCO₂e
+                        </span>
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs font-black text-slate-900">
-                      855.2 tCO₂e
-                    </p>
-                    <div className="flex items-center justify-end gap-1 text-[9px] font-bold text-rose-500">
-                      <ArrowUpRight size={10} /> 2.4%
-                    </div>
-                  </div>
-                </div>
-              ))}
+                ))}
               {facilities.length === 0 && (
-                <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-2 opacity-50">
+                <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-2 opacity-50 py-10">
                   <AlertCircle size={32} strokeWidth={1} />
                   <p className="text-[10px] font-bold uppercase tracking-widest">
                     Không tìm thấy cơ sở

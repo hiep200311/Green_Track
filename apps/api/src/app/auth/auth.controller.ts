@@ -23,6 +23,19 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   // ... (existing code)
+  @Get('google')
+  @UseGuards(AuthGuard('google'))
+  async googleAuth(@Req() req) {}
+
+  @Get('google/callback')
+  @UseGuards(AuthGuard('google'))
+  async googleAuthRedirect(@Req() req, @Res() res: Response) {
+    const { accessToken, refreshToken, user } =
+      await this.authService.loginWithGoogle(req.user);
+    res.redirect(
+      `${process.env.VITE_APP_URL || 'http://localhost:4200'}/auth/callback?token=${accessToken}&refreshToken=${refreshToken}`,
+    );
+  }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
