@@ -8,6 +8,7 @@ interface WastewaterProps {
   errors: Record<string, string>;
   onValidate?: (field: string) => void;
   path: string; // e.g. 'wastewater'
+  onItemChange?: (index: number, field: keyof MonthlyData, value: any) => void;
 }
 
 export const Wastewater: React.FC<WastewaterProps> = ({
@@ -16,6 +17,7 @@ export const Wastewater: React.FC<WastewaterProps> = ({
   errors,
   onValidate,
   path,
+  onItemChange,
 }) => {
   const [wastewaterDataSource, setWastewaterDataSource] =
     React.useState<string>('');
@@ -34,9 +36,13 @@ export const Wastewater: React.FC<WastewaterProps> = ({
     field: keyof MonthlyData,
     value: any,
   ) => {
-    const newItems = [...items];
-    newItems[index] = { ...newItems[index], [field]: value };
-    onChange(newItems);
+    if (onItemChange) {
+      onItemChange(index, field, value);
+    } else {
+      const newItems = [...items];
+      newItems[index] = { ...newItems[index], [field]: value };
+      onChange(newItems);
+    }
   };
 
   return (

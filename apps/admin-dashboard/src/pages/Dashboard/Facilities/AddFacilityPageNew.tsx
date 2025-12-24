@@ -40,6 +40,7 @@ import {
 import { api } from '../../../services/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { emissionCategoryHelper } from '../../../services/emission-category-helper';
+import { companyEmissionCategoryService } from '../../../services/company-emission-category.service';
 
 const AddFacilityPage: React.FC = () => {
   const navigate = useNavigate();
@@ -52,14 +53,54 @@ const AddFacilityPage: React.FC = () => {
   // Check if this is onboarding flow
   const isOnboarding = location.pathname === '/onboarding/facility';
 
-  const [currentTab, setCurrentTab] = useState<TabType>('general');
-  const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(new Set());
-  const [ghgReportId, setGhgReportId] = useState<string | undefined>(undefined);
-  const [existingReportYears, setExistingReportYears] = useState<number[]>([]);
   const [isLoadingFacility, setIsLoadingFacility] = useState(false);
   const [isViewingOutput, setIsViewingOutput] = useState(false);
   const [enabledCategories, setEnabledCategories] = useState<string[]>([]);
   const [scope3Enabled, setScope3Enabled] = useState(true);
+
+  // State variables for report tracking
+  const [ghgReportId, setGhgReportId] = useState<string | undefined>(undefined);
+  const [existingReportYears, setExistingReportYears] = useState<number[]>([]);
+
+  // Storage Key
+
+  // Storage Key
+  const STORAGE_KEY = 'green_track_new_facility_data';
+
+  // Helper to load initial state
+  const loadInitialState = (key: string, defaultVal: any) => {
+    // Only load from storage if creating NEW facility (no ID) and NOT editing a report
+    if (facilityId || reportId) return defaultVal;
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const storedValue = parsed[key];
+
+        if (storedValue === undefined) return defaultVal;
+
+        // If loading form, shallow merge with default to ensure new fields/arrays exist
+        if (key === 'form' && typeof storedValue === 'object') {
+          return { ...defaultVal, ...storedValue };
+        }
+
+        return storedValue;
+      }
+    } catch (e) {
+      console.error('Error loading state from storage', e);
+    }
+    return defaultVal;
+  };
+
+  const [currentTab, setCurrentTab] = useState<TabType>(() =>
+    loadInitialState('currentTab', 'general'),
+  );
+
+  const [completedTabs, setCompletedTabs] = useState<Set<TabType>>(() => {
+    const saved = loadInitialState('completedTabs', []);
+    return new Set(saved);
+  });
 
   // Validation & Address State
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -68,91 +109,108 @@ const AddFacilityPage: React.FC = () => {
   const hasInteracted = React.useRef(false); // Track user interaction for autosave
 
   // --- INITIAL STATE ---
-  const [form, setForm] = useState<FacilityFormData>({
-    // NEW: Facility & Report Selection
-    selectedFacilityId: facilityId || undefined,
-    reportYear: new Date().getFullYear(),
-    reportPeriodStart: `${new Date().getFullYear()}-01-01`,
-    reportPeriodEnd: `${new Date().getFullYear()}-12-31`,
-    reportControlMethod: 'control',
-    reportDescription: '',
+  const [form, setForm] = useState<FacilityFormData>(() => {
+    const defaultForm: FacilityFormData = {
+      // NEW: Facility & Report Selection
+      selectedFacilityId: facilityId || undefined,
+      reportYear: new Date().getFullYear(),
+      reportPeriodStart: `${new Date().getFullYear()}-01-01`,
+      reportPeriodEnd: `${new Date().getFullYear()}-12-31`,
+      reportControlMethod: 'control',
+      reportDescription: '',
 
-    // FACILITY-LEVEL DATA (persists across years)
-    // 1. Thông tin chung
-    facilityName: '',
-    capacity: '',
-    address: '',
-    businessLicense: '',
-    repName: '',
-    repDob: '',
-    repNationality: 'Việt Nam',
-    repCccd: '',
-    repPhone: '',
-    repEmail: '',
-    repTitle: '',
-    repContactAddress: '',
+      // FACILITY-LEVEL DATA (persists across years)
+      // 1. Thông tin chung
+      facilityName: '',
+      capacity: '',
+      address: '',
+      businessLicense: '',
+      repName: '',
+      repDob: '',
+      repNationality: 'Việt Nam',
+      repCccd: '',
+      repPhone: '',
+      repEmail: '',
+      repTitle: '',
+      repContactAddress: '',
 
-    // 2. Danh mục thiết bị
-    machineList: [],
+      // 2. Danh mục thiết bị
+      machineList: [],
 
-    // 3. Quy trình sản xuất (multiple processes)
-    productionProcesses: [],
+      // 3. Quy trình sản xuất (multiple processes)
+      productionProcesses: [],
 
-    // 4. Công trình xử lý (nước thải/khí thải/chất thải rắn)
-    wastewaterProcesses: [],
+      // 4. Công trình xử lý (nước thải/khí thải/chất thải rắn)
+      wastewaterProcesses: [],
 
-    // REPORT-LEVEL DATA (reset each year)
-    // 5. Quy mô
-    landArea: '',
-    boundaryMethod: 'OPERATIONAL_CONTROL',
-    projectLocation: '',
-    reportBoundaryDescription: '',
-    emissionSources: [], // Phạm vi nhận diện nguồn phát thải
-    workerCount: '',
-    designCapacity: '',
-    initialCapital: '',
-    // Thông tin thời gian làm việc
-    workHoursPerShift: '',
-    shiftsPerDay: '',
-    workingDaysPerMonth: '',
-    orgChartImage: null,
-    orgChartImageUrl: undefined,
-    productOutputs: [], // Sản phẩm/Sản lượng
-    carbonSinks: [], // Bể hấp thụ KNK
+      // REPORT-LEVEL DATA (reset each year)
+      // 5. Quy mô
+      landArea: '',
+      boundaryMethod: 'OPERATIONAL_CONTROL',
+      projectLocation: '',
+      reportBoundaryDescription: '',
+      emissionSources: [], // Phạm vi nhận diện nguồn phát thải
+      workerCount: '',
+      designCapacity: '',
+      initialCapital: '',
+      // Thông tin thời gian làm việc
+      workHoursPerShift: '',
+      shiftsPerDay: '',
+      workingDaysPerMonth: '',
+      orgChartImage: null,
+      orgChartImageUrl: undefined,
+      productOutputs: [], // Sản phẩm/Sản lượng
+      carbonSinks: [], // Bể hấp thụ KNK
 
-    // 6. Địa lý
-    boundaryEast: '',
-    boundaryWest: '',
-    boundarySouth: '',
-    boundaryNorth: '',
+      // 6. Địa lý
+      boundaryEast: '',
+      boundaryWest: '',
+      boundarySouth: '',
+      boundaryNorth: '',
 
-    // 7. Hạ tầng
-    infrastructureList: [
-      { name: 'Nhà xưởng', area: '' },
-      { name: 'Văn phòng', area: '' },
-    ],
+      // 7. Hạ tầng
+      infrastructureList: [
+        { name: 'Nhà xưởng', area: '' },
+        { name: 'Văn phòng', area: '' },
+      ],
 
-    // 8. Scope 1 Data
-    fixedCombustion: [],
-    mobileCombustion: [],
-    fugitiveEmissions: [],
-    wastewater: Array.from({ length: 12 }, (_, i) => ({
-      month: i + 1,
-      val1: '',
-      val2: '',
-    })),
+      // 8. Scope 1 Data
+      fixedCombustion: [],
+      mobileCombustion: [],
+      fugitiveEmissions: [],
+      wastewater: Array.from({ length: 12 }, (_, i) => ({
+        month: i + 1,
+        val1: '',
+        val2: '',
+      })),
 
-    // 9. Scope 2 Data
-    electricity: Array.from({ length: 12 }, (_, i) => ({
-      month: i + 1,
-      val1: '',
-      val2: '',
-      dataSource: 'Hóa đơn điện lực',
-    })),
+      // 9. Scope 2 Data
+      electricity: Array.from({ length: 12 }, (_, i) => ({
+        month: i + 1,
+        val1: '',
+        val2: '',
+        dataSource: 'Hóa đơn điện lực',
+      })),
 
-    // 10. Scope 3 Data
-    scope3Emissions: [],
+      // 10. Scope 3 Data
+      scope3Emissions: [],
+    };
+
+    return loadInitialState('form', defaultForm);
   });
+
+  // --- PERSIST STATE TO LOCAL STORAGE ---
+  useEffect(() => {
+    // Only persist if creating NEW facility (no ID) and NOT editing a report
+    if (!facilityId && !reportId) {
+      const dataToSave = {
+        form,
+        currentTab,
+        completedTabs: Array.from(completedTabs),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+    }
+  }, [form, currentTab, completedTabs, facilityId, reportId]);
 
   // --- FETCH PROVINCES & HANDLE ADDRESS ---
   useEffect(() => {
@@ -197,101 +255,135 @@ const AddFacilityPage: React.FC = () => {
   }, [form.provinceCode, provinces]);
 
   // --- FETCH FACILITY DATA WHEN facilityId IS PROVIDED ---
+  // --- FETCH DATA (Facility or Company Defaults) ---
   useEffect(() => {
-    const loadFacilityData = async () => {
-      if (!facilityId) return;
+    const loadData = async () => {
+      // If we have neither facilityId nor companyId, we can't do much about categories
+      if (!facilityId && !user?.companyId) return;
 
       setIsLoadingFacility(true);
       try {
-        // Load enabled categories
-        const categories = await getEnabledCategories(facilityId);
-        setEnabledCategories(categories);
+        if (facilityId) {
+          // --- EXISTING FACILITY FLOW ---
+          // Load enabled categories
+          const categories = await getEnabledCategories(facilityId);
+          setEnabledCategories(categories);
 
-        // Check if Scope 3 is enabled
-        if (user?.companyId) {
-          const isEnabled = await emissionCategoryHelper.isScope3Enabled(
-            parseInt(user.companyId),
+          // Check if Scope 3 is enabled
+          if (user?.companyId) {
+            const isEnabled = await emissionCategoryHelper.isScope3Enabled(
+              parseInt(user.companyId),
+            );
+            setScope3Enabled(isEnabled);
+          }
+
+          const response = await api.get(`/facilities/${facilityId}`);
+          const facilityData = response.data;
+
+          // Get existing report years to prevent duplicates
+          const reportYears =
+            facilityData.ghgReports?.map((r: any) => r.reportYear) || [];
+          setExistingReportYears(reportYears);
+
+          // Pre-fill facility-level fields (editable, not read-only)
+          setForm((prev) => ({
+            ...prev,
+            selectedFacilityId: facilityId,
+            // 1. Thông tin chung
+            facilityName: facilityData.name || '',
+            capacity: facilityData.capacity || '',
+            address: facilityData.address || '',
+            businessLicense: facilityData.businessLicense || '',
+
+            // 2. Đại diện pháp luật (lấy người đầu tiên)
+            repName: facilityData.legalRepresentatives?.[0]?.fullName || '',
+            repDob: facilityData.legalRepresentatives?.[0]?.dateOfBirth
+              ? new Date(facilityData.legalRepresentatives[0].dateOfBirth)
+                  .toISOString()
+                  .split('T')[0]
+              : '',
+            repNationality:
+              facilityData.legalRepresentatives?.[0]?.nationality || 'Việt Nam',
+            repTitle:
+              facilityData.legalRepresentatives?.[0]?.positionTitle || '',
+            repContactAddress:
+              facilityData.legalRepresentatives?.[0]?.contactAddress || '',
+
+            // 3. Danh mục thiết bị
+            machineList:
+              facilityData.equipments?.map((eq: any) => ({
+                equipmentName: eq.equipmentName,
+                brand: eq.brand || '',
+                capacity: eq.capacity || '',
+                fuelType: eq.fuelType || '',
+                quantity: eq.quantity?.toString() || '',
+                notes: eq.notes || '',
+              })) || [],
+
+            // 4. Quy trình sản xuất (multiple processes)
+            productionProcesses:
+              facilityData.productionProcesses?.map((p: any) => ({
+                id: p.id?.toString(),
+                image: null,
+                imageUrl: p.processImageUrl,
+                description: p.description || '',
+              })) || [],
+
+            // 5. Công trình xử lý (multiple processes)
+            wastewaterProcesses:
+              facilityData.wastewaterTreatmentProcesses?.map((p: any) => ({
+                id: p.id?.toString(),
+                treatmentType: p.treatmentType || 'WASTEWATER',
+                hasTreatment: p.hasTreatment || true,
+                image: null,
+                imageUrl: p.processImageUrl,
+                description: p.description || '',
+              })) || [],
+          }));
+
+          console.log('✅ Loaded facility data for new report:', facilityData);
+          console.log('📅 Existing report years:', reportYears);
+        } else if (user?.companyId) {
+          // --- NEW FACILITY FLOW ---
+          // Load company-wide enabled categories
+          const companyId = parseInt(user.companyId);
+          console.log(`🏢 Loading default categories for company ${companyId}`);
+
+          const categories =
+            await companyEmissionCategoryService.getCompanyCategories(
+              companyId,
+            );
+
+          const enabledCodes = categories
+            .filter((c) => c.isEnabled && c.categoryCode)
+            .map((c) => c.categoryCode as string);
+
+          setEnabledCategories(enabledCodes);
+
+          const scope3 = categories.find(
+            (c) => c.scope === 'SCOPE3' && !c.categoryCode,
           );
-          setScope3Enabled(isEnabled);
+          const isScope3Enabled = scope3?.isEnabled ?? true;
+          setScope3Enabled(isScope3Enabled);
+
+          // Manually add S3_INDIRECT to enabled categories if Scope 3 is enabled
+          // This is required because Scope3Tab checks for this specific code
+          if (isScope3Enabled) {
+            enabledCodes.push('S3_INDIRECT');
+          }
+
+          setEnabledCategories(enabledCodes);
         }
-
-        const response = await api.get(`/facilities/${facilityId}`);
-        const facilityData = response.data;
-
-        // Get existing report years to prevent duplicates
-        const reportYears =
-          facilityData.ghgReports?.map((r: any) => r.reportYear) || [];
-        setExistingReportYears(reportYears);
-
-        // Pre-fill facility-level fields (editable, not read-only)
-        setForm((prev) => ({
-          ...prev,
-          selectedFacilityId: facilityId,
-          // 1. Thông tin chung
-          facilityName: facilityData.name || '',
-          capacity: facilityData.capacity || '',
-          address: facilityData.address || '',
-          businessLicense: facilityData.businessLicense || '',
-
-          // 2. Đại diện pháp luật (lấy người đầu tiên)
-          repName: facilityData.legalRepresentatives?.[0]?.fullName || '',
-          repDob: facilityData.legalRepresentatives?.[0]?.dateOfBirth
-            ? new Date(facilityData.legalRepresentatives[0].dateOfBirth)
-                .toISOString()
-                .split('T')[0]
-            : '',
-          repNationality:
-            facilityData.legalRepresentatives?.[0]?.nationality || 'Việt Nam',
-          repTitle: facilityData.legalRepresentatives?.[0]?.positionTitle || '',
-          repContactAddress:
-            facilityData.legalRepresentatives?.[0]?.contactAddress || '',
-
-          // 3. Danh mục thiết bị
-          machineList:
-            facilityData.equipments?.map((eq: any) => ({
-              equipmentName: eq.equipmentName,
-              brand: eq.brand || '',
-              capacity: eq.capacity || '',
-              fuelType: eq.fuelType || '',
-              quantity: eq.quantity?.toString() || '',
-              notes: eq.notes || '',
-            })) || [],
-
-          // 4. Quy trình sản xuất (multiple processes)
-          productionProcesses:
-            facilityData.productionProcesses?.map((p: any) => ({
-              id: p.id?.toString(),
-              image: null,
-              imageUrl: p.processImageUrl,
-              description: p.description || '',
-            })) || [],
-
-          // 5. Công trình xử lý (multiple processes)
-          wastewaterProcesses:
-            facilityData.wastewaterTreatmentProcesses?.map((p: any) => ({
-              id: p.id?.toString(),
-              treatmentType: p.treatmentType || 'WASTEWATER',
-              hasTreatment: p.hasTreatment || true,
-              image: null,
-              imageUrl: p.processImageUrl,
-              description: p.description || '',
-            })) || [],
-
-          // Keep report-level fields empty for new report
-        }));
-
-        console.log('✅ Loaded facility data for new report:', facilityData);
-        console.log('📅 Existing report years:', reportYears);
       } catch (error) {
-        console.error('❌ Error loading facility:', error);
-        alert('Lỗi khi tải thông tin cơ sở');
+        console.error('❌ Error loading data:', error);
+        alert('Lỗi khi tải thông tin');
       } finally {
         setIsLoadingFacility(false);
       }
     };
 
-    loadFacilityData();
-  }, [facilityId]);
+    loadData();
+  }, [facilityId, user?.companyId]);
 
   // --- FETCH REPORT DATA WHEN reportId IS PROVIDED (FOR VIEWING OUTPUT) ---
   useEffect(() => {
@@ -1865,12 +1957,41 @@ const AddFacilityPage: React.FC = () => {
 
         // Reset interaction flag after manual save
         hasInteracted.current = false;
+
+        // Clear local storage on success
+        localStorage.removeItem(STORAGE_KEY);
       }
     } else {
+      console.error('Save error details:', result.error);
+
+      let errorMessage = 'Đã có lỗi xảy ra trong quá trình lưu.';
+      let errorDetails: string[] = [];
+
+      if (Array.isArray(result.error)) {
+        errorMessage = 'Vui lòng kiểm tra lại các thông tin sau:';
+        errorDetails = result.error;
+      } else if (typeof result.error === 'string') {
+        errorMessage = result.error;
+      }
+
       toast.error('Lưu thất bại', {
-        description: `Đã có lỗi xảy ra: ${result.error}`,
-        className: 'rounded-3xl border-0 shadow-2xl p-6 bg-white',
-        icon: <AlertCircle className="text-rose-500" size={18} />,
+        description: (
+          <div className="flex flex-col gap-1.5 mt-1">
+            <span className="font-semibold text-slate-700">{errorMessage}</span>
+            {errorDetails.length > 0 && (
+              <ul className="list-disc pl-4 text-xs space-y-1 text-rose-600 bg-rose-50 p-2 rounded-lg border border-rose-100">
+                {errorDetails.map((err, idx) => (
+                  <li key={idx} className="leading-tight">
+                    {err}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ),
+        className: 'rounded-2xl border-0 shadow-2xl p-5 bg-white',
+        icon: <AlertCircle className="text-rose-500 mt-1" size={20} />,
+        duration: Math.max(5000, errorDetails.length * 1000), // Adjust duration based on error length
       });
     }
   };
@@ -1939,14 +2060,12 @@ const AddFacilityPage: React.FC = () => {
           </div>
 
           {/* Tab Navigation */}
-          <div className="px-6 pt-4">
-            <TabNavigation
-              currentTab={currentTab}
-              onTabChange={setCurrentTab}
-              completedTabs={completedTabs}
-              scope3Enabled={scope3Enabled}
-            />
-          </div>
+          <TabNavigation
+            currentTab={currentTab}
+            onTabChange={setCurrentTab}
+            completedTabs={completedTabs}
+            scope3Enabled={scope3Enabled}
+          />
 
           {/* Content */}
           <div className="px-6 pb-6">
@@ -1976,9 +2095,10 @@ const AddFacilityPage: React.FC = () => {
                     }
                   }
                 }}
-                className="px-6 py-3 bg-white border-2 border-slate-200 rounded-lg font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition-all"
               >
-                {currentTab === 'general' ? 'Quay lại công ty' : 'Quay lại'}
+                <ArrowLeft size={20} />
+                <span>Quay lại</span>
               </button>
 
               {currentTab !== 'output' && currentTab !== 'overview' && (
@@ -2071,6 +2191,8 @@ const AddFacilityPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   if (currentTab === 'general') {
+                    // Clear storage if user cancels explicitly
+                    localStorage.removeItem(STORAGE_KEY);
                     // If onboarding, go back to company setup, else to facilities list
                     navigate(
                       isOnboarding ? '/onboarding/company' : '/facilities',
@@ -2099,13 +2221,10 @@ const AddFacilityPage: React.FC = () => {
                     }
                   }
                 }}
-                className="px-4 sm:px-6 py-2.5 sm:py-3 bg-white border border-slate-300 rounded-lg font-medium text-sm sm:text-base text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition-all"
               >
-                {currentTab === 'general'
-                  ? 'Hủy bỏ'
-                  : currentTab === 'output'
-                    ? 'Quay lại danh sách'
-                    : 'Quay lại'}
+                <ArrowLeft size={20} />
+                <span>Quay lại</span>
               </button>
 
               <div className="flex gap-3">
@@ -2115,7 +2234,7 @@ const AddFacilityPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="px-4 sm:px-6 py-2.5 sm:py-3 bg-emerald-600 text-white rounded-lg text-sm sm:text-base font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all"
+                      className="px-6 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-lg flex items-center gap-2 transition-all"
                     >
                       Tiếp theo <ChevronRight size={18} />
                     </button>
@@ -2125,17 +2244,19 @@ const AddFacilityPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleSave}
-                    className="px-4 sm:px-6 md:px-8 py-2.5 sm:py-3 bg-emerald-600 text-white rounded-lg text-sm sm:text-base font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all"
+                    className="px-8 py-3 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 shadow-lg flex items-center gap-2 transition-all"
                   >
-                    <Save size={18} /> Lưu & Hoàn thành
+                    <Save size={18} /> Hoàn tất thiết lập
                   </button>
                 )}
 
                 {currentTab === 'output' && !isViewingOutput && (
                   <button
                     type="button"
-                    onClick={handleNext}
-                    className="px-4 sm:px-6 py-2.5 sm:py-3 bg-slate-600 text-white rounded-lg text-sm sm:text-base font-bold hover:bg-slate-700 shadow-lg flex items-center justify-center gap-2 transition-all"
+                    onClick={() =>
+                      navigate(isOnboarding ? '/dashboard' : '/facilities')
+                    }
+                    className="px-6 py-3 bg-slate-600 text-white rounded-lg font-bold hover:bg-slate-700 shadow-lg flex items-center gap-2 transition-all"
                   >
                     Xem kết quả <ChevronRight size={18} />
                   </button>

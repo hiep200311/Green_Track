@@ -1,14 +1,51 @@
 import React from 'react';
-import { Package, Plus, Trash2 } from 'lucide-react';
+import {
+  Package,
+  Plus,
+  Trash2,
+  Truck,
+  Zap,
+  ShoppingBag,
+  MoreHorizontal,
+  Info,
+} from 'lucide-react';
 import { FacilityFormData } from './types';
 import { DATA_SOURCES } from './constants';
 
-// Scope3 Categories matching backend enum
+// Scope3 Categories matching backend enum with Icons and Colors
 export const SCOPE3_CATEGORIES = [
-  { value: 'CAT3_TRANSPORT', label: 'Dịch vụ vận tải' },
-  { value: 'CAT4_EXTERNAL_USE', label: 'Sử dụng sản phẩm bên ngoài' },
-  { value: 'CAT5_ORG_PRODUCTS', label: 'Sử dụng sản phẩm của tổ chức' },
-  { value: 'CAT6_OTHER', label: 'Các nguồn khác' },
+  {
+    value: 'CAT3_TRANSPORT',
+    label: 'Dịch vụ vận tải',
+    icon: Truck,
+    color: 'text-blue-600',
+    bg: 'bg-blue-50',
+    border: 'border-blue-100',
+  },
+  {
+    value: 'CAT4_EXTERNAL_USE',
+    label: 'Sử dụng sản phẩm bên ngoài',
+    icon: ShoppingBag,
+    color: 'text-amber-600',
+    bg: 'bg-amber-50',
+    border: 'border-amber-100',
+  },
+  {
+    value: 'CAT5_ORG_PRODUCTS',
+    label: 'Sử dụng sản phẩm của tổ chức',
+    icon: Package,
+    color: 'text-emerald-600',
+    bg: 'bg-emerald-50',
+    border: 'border-emerald-100',
+  },
+  {
+    value: 'CAT6_OTHER',
+    label: 'Các nguồn khác',
+    icon: MoreHorizontal,
+    color: 'text-slate-600',
+    bg: 'bg-slate-50',
+    border: 'border-slate-100',
+  },
 ];
 
 interface Scope3TabProps {
@@ -32,20 +69,16 @@ const SectionCard: React.FC<{
   icon: any;
   children: React.ReactNode;
 }> = ({ title, subtitle, icon: Icon, children }) => (
-  <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-6">
-    <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/80">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-white border border-slate-200 rounded-lg shadow-sm text-purple-600">
-          <Icon size={20} strokeWidth={2.5} />
-        </div>
-        <div>
-          <h3 className="text-lg font-bold text-slate-800 uppercase tracking-tight">
-            {title}
-          </h3>
-          {subtitle && (
-            <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
-          )}
-        </div>
+  <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-8">
+    <div className="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex items-start gap-4">
+      <div className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-sm text-purple-600 mt-0.5">
+        <Icon size={24} strokeWidth={2} />
+      </div>
+      <div className="flex-1">
+        <h3 className="text-lg font-bold text-slate-800 tracking-tight">
+          {title}
+        </h3>
+        {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
       </div>
     </div>
     <div className="p-6">{children}</div>
@@ -94,54 +127,73 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({
     <div>
       <SectionCard
         title="Scope 3 - Phát thải gián tiếp khác"
-        subtitle="Phát thải từ hoạt động thuê ngoài, dịch vụ bên thứ 3, xử lý chất thải, vận tải..."
+        subtitle="Quản lý các nguồn phát thải từ chuỗi giá trị (Category 3-6)"
         icon={Package}
       >
         {/* Info Box */}
-        <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-6">
-          <h4 className="font-semibold text-purple-900 mb-2">
-            📋 Hướng dẫn nhập liệu Scope 3
-          </h4>
-          <p className="text-sm text-purple-800">
-            Scope 3 bao gồm các nguồn phát thải gián tiếp khác (Category 3-6).
-            Đây là phát thải mà công ty tự tính toán hoặc nhận từ nhà cung cấp
-            dịch vụ.
-            <strong className="block mt-2">
-              Người dùng tự nhập kết quả phát thải đã tính sẵn (đơn vị: tCO₂e)
-            </strong>
-          </p>
+        <div className="bg-purple-50/50 border border-purple-100 rounded-xl p-4 mb-8 flex gap-3">
+          <Info className="text-purple-600 shrink-0 mt-0.5" size={20} />
+          <div className="text-sm text-purple-900">
+            <h4 className="font-semibold mb-1">Hướng dẫn nhập liệu Scope 3</h4>
+            <p className="text-purple-800/80 leading-relaxed">
+              Nhập kết quả phát thải (tCO₂e) đã tính toán từ các hoạt động gián
+              tiếp khác. Bao gồm: dịch vụ vận tải, sử dụng sản phẩm, và các
+              nguồn khác trong chuỗi cung ứng.
+            </p>
+          </div>
         </div>
 
         {/* Category Summary */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {totalByCategory.map((cat) => (
             <div
               key={cat.value}
-              className="bg-slate-50 rounded-lg p-3 border border-slate-200"
+              className={`rounded-xl p-4 border ${cat.border} ${cat.bg} relative overflow-hidden group hover:shadow-md transition-all duration-300`}
             >
-              <div
-                className="text-xs text-slate-500 mb-1 truncate"
-                title={cat.label}
-              >
-                {cat.label.replace('Category ', 'Cat ')}
+              <div className="flex justify-between items-start mb-3">
+                <div
+                  className={`p-2 bg-white rounded-lg shadow-sm ${cat.color}`}
+                >
+                  <cat.icon size={18} />
+                </div>
+                <div
+                  className={`text-xs font-bold px-2 py-1 rounded-full bg-white/60 ${cat.color}`}
+                >
+                  {cat.count} nguồn
+                </div>
               </div>
-              <div className="text-lg font-bold text-slate-800">
-                {cat.total.toLocaleString('vi-VN', {
-                  maximumFractionDigits: 4,
-                })}{' '}
-                <span className="text-xs font-normal">tCO₂e</span>
+              <div className="relative z-10">
+                <div
+                  className="text-xs text-slate-500 font-medium mb-1 truncate"
+                  title={cat.label}
+                >
+                  {cat.label}
+                </div>
+                <div className="text-xl font-bold text-slate-800 tracking-tight">
+                  {cat.total.toLocaleString('vi-VN', {
+                    maximumFractionDigits: 4,
+                  })}{' '}
+                  <span className="text-xs font-normal text-slate-500">
+                    tCO₂e
+                  </span>
+                </div>
               </div>
-              <div className="text-xs text-slate-400">{cat.count} mục</div>
             </div>
           ))}
         </div>
 
-        {/* Add New Emission Button */}
-        <div className="flex justify-between items-center mb-4">
-          <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-            Danh sách nguồn phát thải Scope 3
-          </h5>
+        {/* Action Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
+          <div>
+            <h5 className="text-base font-bold text-slate-800 flex items-center gap-2">
+              <div className="w-2 h-6 rounded-full bg-purple-600"></div>
+              Chi tiết các nguồn phát thải
+            </h5>
+            <p className="text-xs text-slate-500 mt-1 pl-4">
+              Thêm và quản lý chi tiết từng nguồn phát thải trong danh sách bên
+              dưới
+            </p>
+          </div>
           <button
             onClick={() =>
               onAddRow('scope3Emissions', {
@@ -152,152 +204,221 @@ const Scope3Tab: React.FC<Scope3TabProps> = ({
                 dataSource: '',
               })
             }
-            className="text-xs bg-purple-600 text-white hover:bg-purple-700 px-3 py-1.5 rounded font-medium flex items-center gap-1"
+            className="group flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all active:scale-95"
           >
-            <Plus size={14} /> Thêm nguồn phát thải
+            <Plus
+              size={16}
+              className="group-hover:rotate-90 transition-transform"
+            />
+            Thêm nguồn mới
           </button>
         </div>
 
-        {/* Emissions Table */}
-        <div className="border border-slate-200 rounded-lg overflow-hidden">
+        {/* Data Table */}
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 font-semibold text-slate-600 text-xs uppercase">
+            <thead className="bg-slate-50/80 border-b border-slate-200">
               <tr>
-                <th className="p-3" style={{ width: '40%' }}>
-                  Loại nguồn (Category) <span className="text-red-500">*</span>
+                <th
+                  className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  style={{ width: '40%' }}
+                >
+                  Loại nguồn (Category) <span className="text-rose-500">*</span>
                 </th>
-                <th className="p-3" style={{ width: '25%' }}>
-                  Phát thải (tCO₂e) <span className="text-red-500">*</span>
+                <th
+                  className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  style={{ width: '25%' }}
+                >
+                  Phát thải (tCO₂e) <span className="text-rose-500">*</span>
                 </th>
-                <th className="p-3" style={{ width: '25%' }}>
-                  Nguồn dữ liệu <span className="text-red-500">*</span>
+                <th
+                  className="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  style={{ width: '25%' }}
+                >
+                  Nguồn dữ liệu <span className="text-rose-500">*</span>
                 </th>
-                <th className="p-3" style={{ width: '10%' }}></th>
+                <th className="px-4 py-3" style={{ width: '10%' }}></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {!form.scope3Emissions || form.scope3Emissions.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-slate-400">
-                    <Package size={40} className="mx-auto mb-2 opacity-50" />
-                    <p>Chưa có nguồn phát thải Scope 3 nào</p>
-                    <p className="text-xs mt-1">
-                      Nhấn "Thêm nguồn phát thải" để bắt đầu
-                    </p>
+                  <td colSpan={4} className="py-12 text-center">
+                    <div className="flex flex-col items-center justify-center text-slate-400">
+                      <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
+                        <Package size={32} className="opacity-50" />
+                      </div>
+                      <p className="font-medium text-slate-600">
+                        Chưa có dữ liệu phát thải
+                      </p>
+                      <p className="text-xs mt-1 max-w-xs mx-auto">
+                        Chọn loại nguồn và nhập giá trị phát thải tCO₂e từ các
+                        hoạt động gián tiếp của bạn
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : (
-                form.scope3Emissions.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50">
-                    <td className="p-3" style={{ width: '40%' }}>
-                      <select
-                        id={`scope3Emissions.${idx}.category`}
-                        className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 text-sm ${
-                          errors[`scope3Emissions.${idx}.category`]
-                            ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                            : 'border-slate-200 focus:border-purple-500 focus:ring-purple-500/20'
-                        }`}
-                        value={item.category}
-                        onChange={(e) => {
-                          const newItems = [...form.scope3Emissions];
-                          const selectedCategory = SCOPE3_CATEGORIES.find(
-                            (cat) => cat.value === e.target.value,
-                          );
-                          newItems[idx] = {
-                            ...newItems[idx],
-                            category: e.target.value,
-                            itemName: selectedCategory?.label || '', // Auto-fill itemName with label
-                          };
-                          setForm({ ...form, scope3Emissions: newItems });
-                        }}
+                form.scope3Emissions.map((item, idx) => {
+                  // Find current category details for styling
+                  const currentCat = SCOPE3_CATEGORIES.find(
+                    (c) => c.value === item.category,
+                  );
+
+                  return (
+                    <tr
+                      key={idx}
+                      className="hover:bg-purple-50/30 transition-colors group"
+                    >
+                      <td className="px-4 py-4 align-top">
+                        <div className="relative">
+                          <select
+                            id={`scope3Emissions.${idx}.category`}
+                            className={`w-full appearance-none bg-white border rounded-lg px-3 py-2.5 text-sm text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-purple-500/10 ${
+                              errors[`scope3Emissions.${idx}.category`]
+                                ? 'border-rose-300 focus:border-rose-500'
+                                : 'border-slate-200 focus:border-purple-500 hover:border-slate-300'
+                            }`}
+                            value={item.category}
+                            onChange={(e) => {
+                              const newItems = [...form.scope3Emissions];
+                              const selectedCategory = SCOPE3_CATEGORIES.find(
+                                (cat) => cat.value === e.target.value,
+                              );
+                              newItems[idx] = {
+                                ...newItems[idx],
+                                category: e.target.value,
+                                itemName: selectedCategory?.label || '',
+                              };
+                              setForm({ ...form, scope3Emissions: newItems });
+                            }}
+                          >
+                            {SCOPE3_CATEGORIES.map((cat) => (
+                              <option key={cat.value} value={cat.value}>
+                                {cat.label}
+                              </option>
+                            ))}
+                          </select>
+                          {/* Icon decorator inside select */}
+                          <div className="absolute right-3 top-2.5 pointer-events-none text-slate-400">
+                            {currentCat ? (
+                              <currentCat.icon size={16} />
+                            ) : (
+                              <Package size={16} />
+                            )}
+                          </div>
+                        </div>
+                        {errors[`scope3Emissions.${idx}.category`] && (
+                          <div className="text-rose-500 text-[10px] font-medium mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                            <Info size={10} />
+                            {errors[`scope3Emissions.${idx}.category`]}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-4 align-top">
+                        <div className="relative">
+                          <input
+                            id={`scope3Emissions.${idx}.emissionValue`}
+                            type="number"
+                            min="0"
+                            step="0.0001"
+                            className={`w-full bg-white border rounded-lg px-3 py-2.5 text-sm text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-purple-500/10 ${
+                              errors[`scope3Emissions.${idx}.emissionValue`]
+                                ? 'border-rose-300 bg-rose-50/20 focus:border-rose-500'
+                                : 'border-slate-200 focus:border-purple-500 hover:border-slate-300'
+                            }`}
+                            placeholder="0.0000"
+                            value={item.emissionValue}
+                            onChange={(e) => {
+                              const value =
+                                e.target.value === ''
+                                  ? ''
+                                  : parseFloat(e.target.value).toString();
+                              onDeepChange(
+                                'scope3Emissions',
+                                idx,
+                                'emissionValue',
+                                value,
+                              );
+                            }}
+                          />
+                          <span className="absolute right-3 top-2.5 text-xs font-semibold text-slate-400">
+                            tCO₂e
+                          </span>
+                        </div>
+                        {errors[`scope3Emissions.${idx}.emissionValue`] && (
+                          <div className="text-rose-500 text-[10px] font-medium mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                            <Info size={10} />
+                            {errors[`scope3Emissions.${idx}.emissionValue`]}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-4 align-top">
+                        <select
+                          id={`scope3Emissions.${idx}.dataSource`}
+                          className={`w-full bg-white border rounded-lg px-3 py-2.5 text-sm text-slate-700 shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-purple-500/10 ${
+                            errors[`scope3Emissions.${idx}.dataSource`]
+                              ? 'border-rose-300 focus:border-rose-500'
+                              : 'border-slate-200 focus:border-purple-500 hover:border-slate-300'
+                          }`}
+                          value={item.dataSource || ''}
+                          onChange={(e) =>
+                            onDeepChange(
+                              'scope3Emissions',
+                              idx,
+                              'dataSource',
+                              e.target.value,
+                            )
+                          }
+                        >
+                          <option value="">-- Chọn nguồn --</option>
+                          {DATA_SOURCES.map((d) => (
+                            <option key={d.code} value={d.code}>
+                              {d.label}
+                            </option>
+                          ))}
+                        </select>
+                        {errors[`scope3Emissions.${idx}.dataSource`] && (
+                          <div className="text-rose-500 text-[10px] font-medium mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                            <Info size={10} />
+                            {errors[`scope3Emissions.${idx}.dataSource`]}
+                          </div>
+                        )}
+                      </td>
+                      <td
+                        className="px-4 py-4 align-top text-center"
+                        style={{ width: '10%' }}
                       >
-                        {SCOPE3_CATEGORIES.map((cat) => (
-                          <option key={cat.value} value={cat.value}>
-                            {cat.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="p-3" style={{ width: '25%' }}>
-                      <input
-                        id={`scope3Emissions.${idx}.emissionValue`}
-                        type="number"
-                        min="0"
-                        step="0.0001"
-                        className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 ${
-                          errors[`scope3Emissions.${idx}.emissionValue`]
-                            ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                            : 'border-slate-200 focus:border-purple-500 focus:ring-purple-500/20'
-                        }`}
-                        placeholder="0.0000"
-                        value={item.emissionValue}
-                        onChange={(e) => {
-                          const value =
-                            e.target.value === ''
-                              ? ''
-                              : parseFloat(e.target.value).toString();
-                          onDeepChange(
-                            'scope3Emissions',
-                            idx,
-                            'emissionValue',
-                            value,
-                          );
-                        }}
-                      />
-                    </td>
-                    <td className="p-3" style={{ width: '25%' }}>
-                      <select
-                        id={`scope3Emissions.${idx}.dataSource`}
-                        className={`w-full border rounded p-2 text-black focus:outline-none focus:ring-1 text-sm ${
-                          errors[`scope3Emissions.${idx}.dataSource`]
-                            ? 'border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200'
-                            : 'border-slate-200 focus:border-purple-500 focus:ring-purple-500/20'
-                        }`}
-                        value={item.dataSource || ''}
-                        onChange={(e) =>
-                          onDeepChange(
-                            'scope3Emissions',
-                            idx,
-                            'dataSource',
-                            e.target.value,
-                          )
-                        }
-                      >
-                        <option value="">-- Chọn nguồn --</option>
-                        {DATA_SOURCES.map((d) => (
-                          <option key={d.code} value={d.code}>
-                            {d.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="p-3 text-center" style={{ width: '10%' }}>
-                      <button
-                        onClick={() => onRemoveRow('scope3Emissions', idx)}
-                        className="text-red-500 hover:bg-red-50 p-2 rounded transition-colors"
-                        title="Xóa nguồn này"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                        <button
+                          onClick={() => onRemoveRow('scope3Emissions', idx)}
+                          className="h-10 w-10 flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all"
+                          title="Xóa nguồn này"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
             {form.scope3Emissions && form.scope3Emissions.length > 0 && (
-              <tfoot className="bg-purple-50 font-bold text-slate-700">
+              <tfoot className="bg-slate-50 border-t border-slate-200">
                 <tr>
-                  <td className="p-3" style={{ width: '40%' }}>
-                    Tổng Scope 3
+                  <td className="px-4 py-4 font-bold text-slate-700">
+                    Tổng phát thải Scope 3
                   </td>
-                  <td className="p-3 text-purple-700" style={{ width: '25%' }}>
-                    {grandTotal.toLocaleString('vi-VN', {
-                      maximumFractionDigits: 4,
-                    })}{' '}
-                    tCO₂e
+                  <td className="px-4 py-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-lg border border-purple-200 shadow-sm">
+                      <span className="font-bold text-base">
+                        {grandTotal.toLocaleString('vi-VN', {
+                          maximumFractionDigits: 4,
+                        })}
+                      </span>
+                      <span className="text-xs font-semibold">tCO₂e</span>
+                    </div>
                   </td>
-                  <td className="p-3" style={{ width: '25%' }}></td>
-                  <td className="p-3" style={{ width: '10%' }}></td>
+                  <td colSpan={2}></td>
                 </tr>
               </tfoot>
             )}

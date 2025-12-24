@@ -73,10 +73,36 @@ const Scope2Tab: React.FC<Scope2TabProps> = ({
         icon={Zap}
       >
         <div>
-          <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
-            <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-            Điện mua từ lưới quốc gia (kWh)
-          </h5>
+          <div className="flex justify-between items-center mb-3">
+            <h5 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+              Điện mua từ lưới quốc gia (kWh)
+            </h5>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Thiết lập nguồn chung:
+              </label>
+              <select
+                className="text-xs bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value) {
+                    form.electricity.forEach((_, idx) => {
+                      onDeepChange('electricity', idx, 'dataSource', value);
+                    });
+                  }
+                }}
+                defaultValue=""
+              >
+                <option value="">-- Chọn nguồn --</option>
+                {DATA_SOURCES.map((d) => (
+                  <option key={d.code} value={d.label}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
           <div className="border border-slate-200 rounded-lg overflow-hidden">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 font-semibold text-slate-600 text-xs uppercase">

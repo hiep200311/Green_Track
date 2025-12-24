@@ -26,6 +26,7 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
   enabledCategories = [],
   errors = {},
   onValidate,
+  onDeepChange,
 }) => {
   const isCategoryEnabled = (code: string) => enabledCategories.includes(code);
 
@@ -85,6 +86,9 @@ const Scope1Tab: React.FC<Scope1TabProps> = ({
             errors={errors}
             onValidate={onValidate}
             path="wastewater"
+            onItemChange={(idx, field, val) =>
+              onDeepChange && onDeepChange('wastewater', idx, field, val)
+            }
           />
         )}
       </SectionCard>
