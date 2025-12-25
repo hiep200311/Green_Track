@@ -25,54 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-
-// Mock Data
-const mockNotifications = [
-
-  {
-    id: 2,
-    title: 'Báo cáo hoàn thành',
-    content: 'Báo cáo kiểm kê KNK năm 2024 đã được tạo thành công.',
-    time: '1 giờ trước',
-    read: false,
-    type: 'success',
-  },
-  {
-    id: 3,
-    title: 'Cập nhật hệ thống',
-    content: 'Hệ thống sẽ bảo trì vào lúc 22:00 tối nay.',
-    time: '1 ngày trước',
-    read: true,
-    type: 'info',
-  },
-];
-
-const mockMessages = [
-  {
-    id: 1,
-    sender: 'Nguyễn Văn A',
-    avatar: '',
-    content: 'Đã cập nhật số liệu điện năng tháng 10, nhờ anh kiểm tra giúp.',
-    time: '10 phút trước',
-    unread: true,
-  },
-  {
-    id: 2,
-    sender: 'Hỗ trợ kỹ thuật',
-    avatar: '',
-    content: 'Yêu cầu hỗ trợ #1234 của bạn đã được xử lý.',
-    time: '2 giờ trước',
-    unread: true,
-  },
-  {
-    id: 3,
-    sender: 'Trần Thị B',
-    avatar: '',
-    content: 'Gửi anh bản nháp báo cáo ESG quý 3.',
-    time: '1 ngày trước',
-    unread: true,
-  },
-];
+import { API_BASE_URL } from '@/services/api';
 
 const Header: React.FC = () => {
   const { toggle } = useSidebar();
@@ -82,32 +35,10 @@ const Header: React.FC = () => {
   const [isFocused, setIsFocused] = useState(false);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
-  // --- STATE FOR NOTIFICATIONS & MESSAGES ---
-  // const [notifications, setNotifications] = useState(mockNotifications);
-  // const [messages, setMessages] = useState(mockMessages);
-
-  // const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
-  // const unreadMessagesCount = messages.filter((m) => m.unread).length;
-
-  // const markAllNotificationsRead = () => {
-  //   setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  // };
-
-  // const markNotificationRead = (id: number) => {
-  //   setNotifications((prev) =>
-  //     prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
-  //   );
-  // };
-
-  // const markAllMessagesRead = () => {
-  //   setMessages((prev) => prev.map((m) => ({ ...m, unread: false })));
-  // };
-
-  // const markMessageRead = (id: number) => {
-  //   setMessages((prev) =>
-  //     prev.map((m) => (m.id === id ? { ...m, unread: false } : m)),
-  //   );
-  // };
+  // Helper for rendering avatar
+  const avatarSrc = user?.avatar?.startsWith('/')
+    ? `${API_BASE_URL}${user.avatar}`
+    : user?.avatar || '';
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -306,7 +237,7 @@ const Header: React.FC = () => {
               <div className="relative h-11 w-11 p-0.5 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 group-hover:from-slate-900 group-hover:to-slate-800 transition-all duration-500 transform active:scale-95">
                 <Avatar className="h-full w-full rounded-[0.9rem] border-2 border-white shadow-sm overflow-hidden bg-white">
                   <AvatarImage
-                    src={user?.avatar || ''}
+                    src={avatarSrc}
                     alt={user?.fullName || 'User'}
                     className="object-cover"
                   />
@@ -326,10 +257,7 @@ const Header: React.FC = () => {
             <div className="p-4 bg-slate-50/50 rounded-[1.5rem] mb-2">
               <div className="flex items-center gap-4">
                 <Avatar className="h-14 w-14 rounded-2xl border-4 border-white shadow-md bg-white overflow-hidden">
-                  <AvatarImage
-                    src={user?.avatar || ''}
-                    className="object-cover"
-                  />
+                  <AvatarImage src={avatarSrc} className="object-cover" />
                   <AvatarFallback className="text-slate-900 font-black text-xl flex items-center justify-center">
                     {user?.fullName?.charAt(0) || 'U'}
                   </AvatarFallback>

@@ -22,7 +22,7 @@ interface AuthContextType {
   }) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
-  updateProfile: (data: Partial<User>) => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<User | undefined>;
   isSystemAdmin: boolean;
   isCompanyAdmin: boolean;
 }
@@ -113,6 +113,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const updatedUser = await authService.updateProfile(data);
       setUser(updatedUser);
+      return updatedUser;
     } finally {
       setIsLoading(false);
     }

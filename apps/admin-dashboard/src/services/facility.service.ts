@@ -67,6 +67,8 @@ export interface CompleteFacilityPayload {
   facilityName: string;
   capacity: string;
   address: string;
+  provinceCode?: string;
+  districtCode?: string;
   businessLicense: string;
 
   legalRep: {
@@ -248,6 +250,8 @@ export const transformFormToPayload = async (
     facilityName: form.facilityName,
     capacity: form.capacity,
     address: form.address,
+    provinceCode: form.provinceCode,
+    districtCode: form.districtCode,
     businessLicense: form.businessLicense,
 
     legalRep: {
@@ -550,6 +554,8 @@ export const updateCompleteReport = async (
       name: form.facilityName,
       capacity: form.capacity,
       address: form.address,
+      provinceCode: form.provinceCode,
+      districtCode: form.districtCode,
       businessLicense: form.businessLicense,
     });
 

@@ -12,8 +12,13 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { FacilityService } from './facility.service';
-import { CreateFacilityDto, UpdateFacilityDto, FacilityResponseDto } from './dto/facility.dto';
+import {
+  CreateFacilityDto,
+  UpdateFacilityDto,
+  FacilityResponseDto,
+} from './dto/facility.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @Controller('facilities')
 @UseGuards(JwtAuthGuard)
@@ -31,8 +36,16 @@ export class FacilityController {
   }
 
   @Get()
-  async findAll(@Query('companyId') companyId?: string): Promise<FacilityResponseDto[]> {
-    return this.facilityService.findAll(companyId);
+  async findAll(
+    @CurrentUser() user: any,
+    @Query('companyId') queryCompanyId?: string,
+  ): Promise<FacilityResponseDto[]> {
+    // If user belongs to a company, force filter by their companyId
+    // If system admin (no companyId or special role), allow querying by companyId or getting all
+    const companyIdToUse = user.companyId
+      ? user.companyId.toString()
+      : queryCompanyId;
+    return this.facilityService.findAll(companyIdToUse);
   }
 
   @Get(':id')
@@ -41,7 +54,10 @@ export class FacilityController {
   }
 
   @Put(':id')
-  async update(@Param('id') id: string, @Body() dto: UpdateFacilityDto): Promise<FacilityResponseDto> {
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateFacilityDto,
+  ): Promise<FacilityResponseDto> {
     return this.facilityService.update(id, dto);
   }
 

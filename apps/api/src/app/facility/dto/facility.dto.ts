@@ -20,6 +20,14 @@ export class CreateFacilityDto {
 
   @IsString()
   @IsOptional()
+  provinceCode?: string;
+
+  @IsString()
+  @IsOptional()
+  districtCode?: string;
+
+  @IsString()
+  @IsOptional()
   @MaxLength(255)
   businessLicense?: string;
 }
@@ -41,6 +49,14 @@ export class UpdateFacilityDto {
 
   @IsString()
   @IsOptional()
+  provinceCode?: string;
+
+  @IsString()
+  @IsOptional()
+  districtCode?: string;
+
+  @IsString()
+  @IsOptional()
   @MaxLength(255)
   businessLicense?: string;
 }
@@ -52,6 +68,8 @@ export class FacilityResponseDto {
   name: string;
   capacity?: string;
   address?: string;
+  provinceCode?: string;
+  districtCode?: string;
   businessLicense?: string;
   totalCo2e?: number;
   createdAt: Date;

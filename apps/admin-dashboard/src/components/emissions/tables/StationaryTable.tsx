@@ -1,6 +1,5 @@
 import { useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Filter, Settings2, FileSpreadsheet } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
 import {
   TableBody,
   TableCell,
@@ -50,25 +49,6 @@ export const StationaryTable = ({ data }: StationaryTableProps) => {
           <p className="text-sm text-slate-500 mt-1">
             Quản lý chi tiết số liệu hoạt động và hệ số phát thải theo tháng
           </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="hidden sm:flex gap-2 text-slate-600 hover:bg-slate-50"
-          >
-            <Filter className="w-4 h-4" />
-            Bộ lọc
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="hidden sm:flex gap-2 text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700 hover:border-green-300"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Xuất Excel
-          </Button>
         </div>
       </div>
 

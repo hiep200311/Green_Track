@@ -86,49 +86,60 @@ export class AuthService {
   //   };
   // }
 
-  // async login(loginDto: LoginDto) {
-  //   const user = await this.prismaService.user.findUnique({
-  //     where: { googleEmail: loginDto.googleEmail },
-  //   });
+  async login(loginDto: LoginDto) {
+    const user = await this.prismaService.user.findFirst({
+      where: { googleEmail: loginDto.email },
+    });
 
-  //   if (!user) {
-  //     throw new UnauthorizedException('Invalid credentials');
-  //   }
+    if (!user) {
+      throw new UnauthorizedException('Thông tin đăng nhập không chính xác');
+    }
 
-  //   if (!user.isActive) {
-  //     throw new UnauthorizedException('Account is inactive');
-  //   }
+    if (!user.isActive) {
+      throw new UnauthorizedException('Tài khoản đã bị khóa');
+    }
 
-  //   const isPasswordValid = await bcrypt.compare(loginDto.password, user.passwordHash);
+    if (!user.password) {
+      throw new UnauthorizedException('Tài khoản này đăng nhập bằng Google');
+    }
 
-  //   if (!isPasswordValid) {
-  //     throw new UnauthorizedException('Invalid credentials');
-  //   }
+    const isPasswordValid = await bcrypt.compare(
+      loginDto.password,
+      user.password,
+    );
 
-  //   // Update last login
-  //   await this.prismaService.user.update({
-  //     where: { id: user.id },
-  //     data: { lastLogin: new Date() },
-  //   });
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Thông tin đăng nhập không chính xác');
+    }
 
-  //   const tokens = await this.generateTokens(user.id.toString(), user.googleEmail, user.role);
+    // Update last login
+    await this.prismaService.user.update({
+      where: { id: user.id },
+      data: { lastLogin: new Date() },
+    });
 
-  //   return {
-  //     ...tokens,
-  //     user: {
-  //       id: user.id.toString(),
-  //       companyId: user.companyId?.toString(),
-  //       googleEmail: user.googleEmail,
-  //       fullName: user.fullName,
-  //       phone: user.phone,
-  //       role: user.role,
-  //       isActive: user.isActive,
-  //       lastLogin: user.lastLogin,
-  //       createdAt: user.createdAt,
-  //       updatedAt: user.updatedAt,
-  //     },
-  //   };
-  // }
+    const tokens = await this.generateTokens(
+      user.id.toString(),
+      user.googleEmail,
+      user.role,
+    );
+
+    return {
+      ...tokens,
+      user: {
+        id: user.id.toString(),
+        companyId: user.companyId?.toString(),
+        googleEmail: user.googleEmail,
+        fullName: user.fullName,
+        phone: user.phone,
+        role: user.role,
+        isActive: user.isActive,
+        lastLogin: user.lastLogin,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+    };
+  }
 
   async loginWithGoogle(user: any) {
     const payload = {
@@ -226,7 +237,7 @@ export class AuthService {
         fullName: user.fullName,
         phone: user.phone,
         role: user.role,
-        picture: user.picture,
+        avatar: user.picture,
         isActive: user.isActive,
         lastLogin: user.lastLogin,
         createdAt: user.createdAt,
@@ -247,6 +258,7 @@ export class AuthService {
         role: true,
         isActive: true,
         lastLogin: true,
+        picture: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -265,6 +277,7 @@ export class AuthService {
       role: user.role,
       isActive: user.isActive,
       lastLogin: user.lastLogin,
+      avatar: user.picture,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
@@ -361,6 +374,43 @@ export class AuthService {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
+  }
+
+  async changePassword(userId: string, dto: any) {
+    const user = await this.prismaService.user.findUnique({
+      where: { id: BigInt(userId) },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    if (!user.password) {
+      throw new ConflictException(
+        'User does not have a password set (External Auth)',
+      );
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      dto.currentPassword,
+      user.password,
+    );
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Mật khẩu hiện tại không đúng');
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+
+    await this.prismaService.user.update({
+      where: { id: BigInt(userId) },
+      data: {
+        password: hashedPassword,
+        updatedAt: new Date(),
+      },
+    });
+
+    return { message: 'Password changed successfully' };
   }
 
   private async initializeEmissionCategories(companyId: bigint) {

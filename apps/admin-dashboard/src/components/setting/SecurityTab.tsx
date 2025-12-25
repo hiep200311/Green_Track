@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { authService } from '@/services/auth.service';
+
 const SecurityTab = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -21,7 +23,7 @@ const SecurityTab = () => {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const handlePasswordChange = () => {
+  const handlePasswordChange = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
       toast.error('Thiếu thông tin', {
         description: 'Vui lòng điền đầy đủ các trường mật khẩu.',
@@ -50,8 +52,12 @@ const SecurityTab = () => {
       description: 'Hệ thống đang thay đổi mật khẩu quản trị viên.',
     });
 
-    // Implement password change logic...
-    setTimeout(() => {
+    try {
+      await authService.changePassword({
+        currentPassword,
+        newPassword,
+      });
+
       toast.dismiss(loadingToastId);
       toast.success(
         <div className="flex flex-col gap-1 pr-2">
@@ -84,7 +90,20 @@ const SecurityTab = () => {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    }, 1500);
+    } catch (error: any) {
+      console.error('Change password failed', error);
+      toast.dismiss(loadingToastId);
+      toast.error('Lỗi thay đổi mật khẩu', {
+        description:
+          error.response?.data?.message ||
+          'Không thể thay đổi mật khẩu. Vui lòng thử lại.',
+        icon: (
+          <div className="w-10 h-10 bg-rose-50 rounded-2xl flex items-center justify-center border border-rose-100/30 shadow-sm">
+            <AlertCircle size={18} className="text-rose-500" />
+          </div>
+        ),
+      });
+    }
   };
 
   const inputClass =

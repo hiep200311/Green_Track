@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { authService } from '@/services/auth.service';
+
+import { API_BASE_URL } from '@/services/api';
 
 const ProfileTab = () => {
   const { user, updateProfile } = useAuth();
@@ -22,6 +25,7 @@ const ProfileTab = () => {
   const [name, setName] = useState(user?.fullName || '');
   const [googleEmail, setGoogleEmail] = useState(user?.googleEmail || '');
   const [avatar, setAvatar] = useState<string | null>(user?.avatar || null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -30,9 +34,11 @@ const ProfileTab = () => {
     if (user) {
       setName(user.fullName || '');
       setGoogleEmail(user.googleEmail || '');
-      setAvatar(user.avatar || null);
+      if (!avatarFile) {
+        setAvatar(user.avatar || null);
+      }
     }
-  }, [user]);
+  }, [user, avatarFile]);
 
   const handleUpdate = async () => {
     const loadingToastId = toast.loading('Đang lưu hồ sơ...', {
@@ -41,15 +47,35 @@ const ProfileTab = () => {
 
     setLoading(true);
     try {
-      await updateProfile({
+      let avatarUrl = avatar;
+
+      // Upload new avatar if selected
+      if (avatarFile) {
+        try {
+          avatarUrl = await authService.uploadAvatar(avatarFile);
+        } catch (uploadError) {
+          console.error('Avatar upload failed', uploadError);
+          toast.error('Lỗi tải ảnh', {
+            description: 'Không thể tải ảnh đại diện lên.',
+          });
+          // Continue updating profile without new avatar
+        }
+      }
+
+      const updatedUser = await updateProfile({
         fullName: name,
-        avatar: avatar || undefined,
+        avatar: avatarUrl || undefined,
         googleEmail: googleEmail,
       });
 
+      // Force refresh user from context
+      if (avatarUrl && updatedUser) {
+        setAvatar(updatedUser.avatar || avatarUrl);
+      }
+
       toast.dismiss(loadingToastId);
       toast.success('Thao tác thành công', {
-        description: 'Hồ sơ cá nhân đã được ghi nhận thành công.',
+        description: 'Hồ sơ cá nhân và ảnh đại diện đã được cập nhật.',
         icon: (
           <div className="w-11 h-11 bg-emerald-50 rounded-[1.25rem] flex items-center justify-center border border-emerald-100/30 shadow-sm shrink-0">
             <CheckCircle2
@@ -60,6 +86,8 @@ const ProfileTab = () => {
           </div>
         ),
       });
+      // Clear file selection after success
+      setAvatarFile(null);
     } catch (error) {
       console.error('Update failed', error);
       toast.dismiss(loadingToastId);
@@ -81,6 +109,7 @@ const ProfileTab = () => {
     if (file) {
       const imageUrl = URL.createObjectURL(file);
       setAvatar(imageUrl);
+      setAvatarFile(file);
     }
   };
 
@@ -99,10 +128,13 @@ const ProfileTab = () => {
 
           <div className="relative group shrink-0 animate-in zoom-in duration-1000 ease-out">
             <div className="absolute inset-x-0 inset-y-0 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 opacity-20 blur-md group-hover:opacity-40 transition-opacity duration-500" />
-
             <Avatar className="h-28 w-28 border-4 border-slate-800 shadow-2xl transition-all duration-700 group-hover:scale-105 group-hover:rotate-1 relative z-10">
               <AvatarImage
-                src={avatar || ''}
+                src={
+                  avatar?.startsWith('/')
+                    ? `${API_BASE_URL}${avatar}`
+                    : avatar || ''
+                }
                 alt="User Avatar"
                 className="object-cover"
               />
@@ -115,7 +147,6 @@ const ProfileTab = () => {
                   .toUpperCase()}
               </AvatarFallback>
             </Avatar>
-
             <button
               onClick={triggerFileInput}
               className="absolute -bottom-1 -right-1 z-20 p-2.5 bg-white rounded-2xl shadow-xl border-0 hover:bg-slate-50 hover:scale-110 active:scale-95 transition-all text-slate-900 group/btn"

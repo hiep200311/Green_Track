@@ -21,6 +21,7 @@ model User {
   phone        String?   @db.VarChar(50)
   role         UserRole  @default(COMPANY_ADMIN)
   isActive     Boolean   @default(true) @map("is_active")
+  password     String?   @map("password_hash") @db.VarChar(255)
   lastLogin    DateTime? @map("last_login")
   
   // Google OAuth fields
@@ -97,6 +98,8 @@ model Facility {
   name            String    @db.VarChar(255)
   capacity        String?   @db.VarChar(255)
   address         String?   @db.Text
+  provinceCode    String?   @map("province_code") @db.VarChar(50)
+  districtCode    String?   @map("district_code") @db.VarChar(50)
   businessLicense String?   @map("business_license") @db.VarChar(255)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")

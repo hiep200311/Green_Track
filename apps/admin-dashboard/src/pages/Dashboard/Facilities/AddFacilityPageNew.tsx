@@ -293,6 +293,8 @@ const AddFacilityPage: React.FC = () => {
             facilityName: facilityData.name || '',
             capacity: facilityData.capacity || '',
             address: facilityData.address || '',
+            provinceCode: facilityData.provinceCode || '',
+            districtCode: facilityData.districtCode || '',
             businessLicense: facilityData.businessLicense || '',
 
             // 2. Đại diện pháp luật (lấy người đầu tiên)

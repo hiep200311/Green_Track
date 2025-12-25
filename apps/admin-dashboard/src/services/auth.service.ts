@@ -57,8 +57,40 @@ export const authService = {
 
   updateProfile: async (data: UpdateProfileRequest): Promise<User> => {
     const response = await api.patch<User>('/auth/me', data);
-    localStorage.setItem('user', JSON.stringify(response.data));
-    return response.data;
+    const updatedUser = response.data;
+
+    // Merge new data with existing user data in localStorage to preserve other fields
+    const storedUser = authService.getStoredUser();
+    if (storedUser) {
+      localStorage.setItem(
+        'user',
+        JSON.stringify({ ...storedUser, ...updatedUser }),
+      );
+    } else {
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    }
+
+    return updatedUser;
+  },
+
+  changePassword: async (data: any): Promise<void> => {
+    await api.post('/auth/change-password', data);
+  },
+
+  /**
+   * Upload avatar image
+   */
+  uploadAvatar: async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await api.post('/upload/process-image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return response.data.url;
   },
 
   /**

@@ -1,29 +1,11 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import {
-  Package2,
-  Check
-} from "lucide-react";
+import { Link } from 'react-router-dom';
+import { Package2, Check } from 'lucide-react';
 
 const RegisterPage = () => {
   const handleGoogleSignUp = () => {
     // Redirect to backend Google OAuth endpoint (use configured API base or same origin)
-    window.location.href = `${import.meta.env.VITE_API_BASE_URL || window.location.origin}/api/v1/auth/google`; 
+    window.location.href = `${import.meta.env.VITE_API_BASE_URL || window.location.origin}/api/v1/auth/google`;
   };
-
-  // Password validation
-  const validatePassword = (password: string) => {
-    return {
-      minLength: password.length >= 8,
-      hasLowercase: /[a-z]/.test(password),
-      hasUppercase: /[A-Z]/.test(password),
-      hasNumber: /[0-9]/.test(password),
-      hasSpecialChar: /[!@#$%^&*(),.?":{}|<>]/.test(password),
-    };
-  };
-
-  const passwordValidation = validatePassword(formData.password);
-  const isPasswordValid = Object.values(passwordValidation).every(Boolean);
 
   return (
     <div className="w-full min-h-screen lg:grid lg:grid-cols-2 font-sans text-slate-900">

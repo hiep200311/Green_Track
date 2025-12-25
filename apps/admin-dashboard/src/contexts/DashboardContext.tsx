@@ -41,23 +41,31 @@ export const DashboardProvider: React.FC<{ children: ReactNode }> = ({
     setError(null);
 
     try {
-      const facilitiesResponse = await api.get('/facilities');
+      const facilitiesResponse = await api.get('/facilities', {
+        params: { companyId: user?.companyId },
+      });
       const facilitiesData = facilitiesResponse.data;
       setFacilities(facilitiesData);
 
       if (facilitiesData.length > 0) {
-        const summariesPromises = facilitiesData.map((f: any) =>
-          api
-            .get(`/emissions/facility/${f.id}`)
-            .then((res) => res.data)
-            .catch(() => null),
-        );
-
-        const summariesResults = await Promise.all(summariesPromises);
-        const validSummaries = summariesResults.filter(
-          (s): s is FacilityEmissionSummary => s !== null,
-        );
-        setEmissionSummaries(validSummaries);
+        // Optimize: Fetch all summaries in one request instead of N requests
+        if (user?.companyId) {
+          try {
+            const summariesResponse = await api.get(
+              `/emissions/company/${user.companyId}`,
+            );
+            setEmissionSummaries(summariesResponse.data);
+          } catch (error) {
+            console.error('Failed to fetch company emission summaries:', error);
+            // Fallback or empty on error
+            setEmissionSummaries([]);
+          }
+        } else {
+          // Fallback for cases without companyId (e.g., admin view or mixed)
+          // For now, avoid spamming the API.
+          console.warn('No companyId found for bulk emission fetch');
+          setEmissionSummaries([]);
+        }
       } else {
         setEmissionSummaries([]);
       }
@@ -68,7 +76,7 @@ export const DashboardProvider: React.FC<{ children: ReactNode }> = ({
       setLoading(false);
       setInitialized(true);
     }
-  }, []);
+  }, [user]);
 
   // Fetch on mount (if user exists)
   useEffect(() => {

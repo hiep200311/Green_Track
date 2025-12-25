@@ -76,36 +76,55 @@ const OutputTab: React.FC<OutputTabProps> = ({ results, ghgReportId }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchOutputData = React.useCallback(
+    async (id: string, signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const apiBaseUrl = API_BASE_URL;
+        const response = await fetch(
+          `${apiBaseUrl}/api/v1/ghg-reports/${id}/output`,
+          { signal },
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          // Prevent setting state if component unmounted (though AbortController handles most cases)
+          if (!signal?.aborted) {
+            setOutputData(data);
+          }
+        } else {
+          if (response.status === 429) {
+            throw new Error(
+              'Gửi quá nhiều yêu cầu. Vui lòng thử lại sau giây lát.',
+            );
+          }
+          throw new Error('Không thể tải dữ liệu báo cáo');
+        }
+      } catch (error: any) {
+        if (error.name !== 'AbortError') {
+          console.error('Failed to fetch output data:', error);
+          setError(error.message || 'Lỗi khi tải dữ liệu');
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (ghgReportId) {
-      fetchOutputData();
-    }
-  }, [ghgReportId]);
+      const controller = new AbortController();
+      fetchOutputData(ghgReportId, controller.signal);
 
-  const fetchOutputData = async () => {
-    if (!ghgReportId) return;
-
-    setLoading(true);
-    setError(null);
-    try {
-      // Use centralized API base URL (respects VITE_API_BASE_URL or same-origin in production)
-      const apiBaseUrl = API_BASE_URL;
-      const response = await fetch(
-        `${apiBaseUrl}/api/v1/ghg-reports/${ghgReportId}/output`,
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setOutputData(data);
-      } else {
-        throw new Error('Không thể tải dữ liệu báo cáo');
-      }
-    } catch (error: any) {
-      console.error('Failed to fetch output data:', error);
-      setError(error.message || 'Lỗi khi tải dữ liệu');
-    } finally {
-      setLoading(false);
+      return () => {
+        controller.abort();
+      };
     }
-  };
+  }, [ghgReportId, fetchOutputData]);
 
   // Tạo default empty data structure
   const emptyData = {

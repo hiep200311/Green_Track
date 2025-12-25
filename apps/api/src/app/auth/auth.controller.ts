@@ -22,6 +22,12 @@ import { Request, Response } from 'express';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  login(@Body() loginDto: LoginDto) {
+    return this.authService.login(loginDto);
+  }
+
   // ... (existing code)
   @Get('google')
   @UseGuards(AuthGuard('google'))
@@ -56,5 +62,13 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async getOnboardingStatus(@CurrentUser() user: any) {
     return this.authService.getOnboardingStatus(user.userId);
+  }
+  @Post('change-password')
+  @UseGuards(JwtAuthGuard)
+  async changePassword(
+    @CurrentUser() user: any,
+    @Body() changePasswordDto: any, // Using any temporarily, should use DTO
+  ) {
+    return this.authService.changePassword(user.userId, changePasswordDto);
   }
 }

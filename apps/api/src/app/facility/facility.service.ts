@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateFacilityDto, UpdateFacilityDto, FacilityResponseDto } from './dto/facility.dto';
+import {
+  CreateFacilityDto,
+  UpdateFacilityDto,
+  FacilityResponseDto,
+} from './dto/facility.dto';
 
 @Injectable()
 export class FacilityService {
@@ -21,6 +25,8 @@ export class FacilityService {
         name: dto.name,
         capacity: dto.capacity,
         address: dto.address,
+        provinceCode: dto.provinceCode,
+        districtCode: dto.districtCode,
         businessLicense: dto.businessLicense,
       },
       include: {
@@ -50,17 +56,23 @@ export class FacilityService {
         name: dto.name,
         capacity: dto.capacity,
         address: dto.address,
+        provinceCode: dto.provinceCode,
+        districtCode: dto.districtCode,
         businessLicense: dto.businessLicense,
-        legalRepresentatives: dto.legalRepresentatives ? {
-          create: dto.legalRepresentatives.map((rep: any) => ({
-            fullName: rep.fullName,
-            dateOfBirth: rep.dateOfBirth ? new Date(rep.dateOfBirth) : undefined,
-            nationality: rep.nationality,
-            positionTitle: rep.positionTitle,
-            phone: rep.phone,
-            email: rep.email,
-          })),
-        } : undefined,
+        legalRepresentatives: dto.legalRepresentatives
+          ? {
+              create: dto.legalRepresentatives.map((rep: any) => ({
+                fullName: rep.fullName,
+                dateOfBirth: rep.dateOfBirth
+                  ? new Date(rep.dateOfBirth)
+                  : undefined,
+                nationality: rep.nationality,
+                positionTitle: rep.positionTitle,
+                phone: rep.phone,
+                email: rep.email,
+              })),
+            }
+          : undefined,
       },
       include: {
         company: {
@@ -191,7 +203,10 @@ export class FacilityService {
     return this.mapToResponseDto(facility);
   }
 
-  async update(id: string, dto: UpdateFacilityDto): Promise<FacilityResponseDto> {
+  async update(
+    id: string,
+    dto: UpdateFacilityDto,
+  ): Promise<FacilityResponseDto> {
     const existing = await this.prisma.facility.findUnique({
       where: { id: BigInt(id) },
     });
@@ -206,7 +221,15 @@ export class FacilityService {
         ...(dto.name && { name: dto.name }),
         ...(dto.capacity !== undefined && { capacity: dto.capacity }),
         ...(dto.address !== undefined && { address: dto.address }),
-        ...(dto.businessLicense !== undefined && { businessLicense: dto.businessLicense }),
+        ...(dto.provinceCode !== undefined && {
+          provinceCode: dto.provinceCode,
+        }),
+        ...(dto.districtCode !== undefined && {
+          districtCode: dto.districtCode,
+        }),
+        ...(dto.businessLicense !== undefined && {
+          businessLicense: dto.businessLicense,
+        }),
       },
       include: {
         company: {
@@ -297,6 +320,8 @@ export class FacilityService {
       name: facility.name,
       capacity: facility.capacity,
       address: facility.address,
+      provinceCode: facility.provinceCode,
+      districtCode: facility.districtCode,
       businessLicense: facility.businessLicense,
       totalCo2e: totalCo2e,
       createdAt: facility.createdAt,
@@ -329,13 +354,15 @@ export class FacilityService {
         processImageUrl: p.processImageUrl,
         description: p.description,
       })),
-      wastewaterTreatmentProcesses: facility.wastewaterTreatmentProcesses?.map((p: any) => ({
-        id: p.id?.toString(),
-        treatmentType: p.treatmentType,
-        hasTreatment: p.hasTreatment,
-        processImageUrl: p.processImageUrl,
-        description: p.description,
-      })),
+      wastewaterTreatmentProcesses: facility.wastewaterTreatmentProcesses?.map(
+        (p: any) => ({
+          id: p.id?.toString(),
+          treatmentType: p.treatmentType,
+          hasTreatment: p.hasTreatment,
+          processImageUrl: p.processImageUrl,
+          description: p.description,
+        }),
+      ),
     };
   }
 
@@ -363,7 +390,7 @@ export class FacilityService {
 
     return {
       facilityId: facility.companyId.toString(),
-      enabledCategories: categories.map(cat => cat.categoryCode),
+      enabledCategories: categories.map((cat) => cat.categoryCode),
     };
   }
 }
